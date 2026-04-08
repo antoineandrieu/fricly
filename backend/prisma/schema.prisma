@@ -1,0 +1,187 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+  VIEWER
+  USER
+}
+
+enum AccountType {
+  CURRENT
+  SAVINGS
+  CREDIT
+  INVESTMENT
+  OTHER
+}
+
+enum TransactionType {
+  DEBIT
+  CREDIT
+}
+
+enum BudgetPeriod {
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  householdMemberships HouseholdMember[]
+}
+
+model Household {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members           HouseholdMember[]
+  bankConnections   BankConnection[]
+  accounts          Account[]
+  transactions      Transaction[]
+  tags              Tag[]
+  budgets           Budget[]
+}
+
+model HouseholdMember {
+  id          String   @id @default(uuid())
+  userId      String
+  householdId String
+  role        Role     @default(MEMBER)
+  joinedAt    DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id])
+  household Household @relation(fields: [householdId], references: [id])
+
+  @@unique([userId, householdId])
+}
+
+model BankConnection {
+  id             String   @id @default(uuid())
+  householdId    String
+  connectionId   String
+  connectionData Json?
+  lastSyncAt     DateTime?
+  status         String   @default("active")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  household Household @relation(fields: [householdId], references: [id])
+  accounts  Account[]
+
+  @@unique([householdId, connectionId])
+}
+
+model Account {
+  id               String   @id @default(uuid())
+  bankConnectionId String
+  householdId      String
+  iban             String?
+  bic              String?
+  name             String
+  displayName      String?
+  currency         String   @default("EUR")
+  type             AccountType @default(CURRENT)
+  balance          Float    @default(0)
+  lastSyncAt       DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  bankConnection BankConnection @relation(fields: [bankConnectionId], references: [id])
+  household      Household      @relation(fields: [householdId], references: [id])
+  transactions   Transaction[]
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  name      String
+  icon      String   @default("📦")
+  color     String   @default("#6366f1")
+  type      TransactionType @default(DEBIT)
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  transactions Transaction[]
+  budgets     Budget[]
+}
+
+model Tag {
+  id          String   @id @default(uuid())
+  name        String
+  householdId String
+  createdAt   DateTime @default(now())
+
+  household    Household      @relation(fields: [householdId], references: [id])
+  transactions Transaction[]
+
+  @@unique([name, householdId])
+}
+
+model Transaction {
+  id           String   @id @default(uuid())
+  accountId    String
+  householdId  String
+  externalId   String?
+  amount       Float
+  currency     String   @default("EUR")
+  description  String?
+  merchantName String?
+  categoryId   String?
+  date         DateTime
+  isManual     Boolean  @default(false)
+  rawData      Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  account   Account    @relation(fields: [accountId], references: [id])
+  household Household  @relation(fields: [householdId], references: [id])
+  category  Category?  @relation(fields: [categoryId], references: [id])
+  tags      Tag[]
+
+  @@unique([accountId, externalId])
+  @@index([householdId, date])
+  @@index([categoryId])
+}
+
+model Budget {
+  id          String        @id @default(uuid())
+  householdId String
+  categoryId  String
+  amount      Float
+  period      BudgetPeriod @default(MONTHLY)
+  startDate   DateTime
+  endDate     DateTime?
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  household Household     @relation(fields: [householdId], references: [id])
+  category  Category      @relation(fields: [categoryId], references: [id])
+  alerts    BudgetAlert[]
+}
+
+model BudgetAlert {
+  id          String    @id @default(uuid())
+  budgetId    String
+  threshold   Float
+  triggeredAt DateTime  @default(now())
+  message     String?
+
+  budget Budget @relation(fields: [budgetId], references: [id])
+}

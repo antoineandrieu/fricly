@@ -1,0 +1,233 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+import { Budget, Category } from '@/types';
+import { format, startOfMonth, endOfMonth } from 'date-fns';
+import { Plus, Loader2, Pencil, Trash2 } from 'lucide-react';
+
+export default function BudgetsPage() {
+  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [formData, setFormData] = useState({
+    categoryId: '',
+    amount: '',
+    period: 'MONTHLY',
+    startDate: format(startOfMonth(new Date()), 'yyyy-MM-dd'),
+  });
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    try {
+      const [budgetData, catData] = await Promise.all([
+        api.getBudgets(),
+        api.getCategories(),
+      ]);
+      setBudgets(budgetData);
+      setCategories(catData.filter(c => c.type === 'DEBIT'));
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.createBudget({
+        categoryId: formData.categoryId,
+        amount: parseFloat(formData.amount),
+        period: formData.period,
+        startDate: formData.startDate,
+      });
+      setShowForm(false);
+      setFormData({
+        categoryId: '',
+        amount: '',
+        period: 'MONTHLY',
+        startDate: format(startOfMonth(new Date()), 'yyyy-MM-dd'),
+      });
+      loadData();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this budget?')) return;
+    try {
+      await api.deleteBudget(id);
+      loadData();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'EUR',
+    }).format(amount);
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Budgets</h1>
+          <p className="text-gray-500">Manage your spending limits</p>
+        </div>
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+        >
+          <Plus className="w-4 h-4" />
+          Add Budget
+        </button>
+      </div>
+
+      {/* Add Budget Form */}
+      {showForm && (
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+          <h2 className="text-lg font-semibold mb-4">Create New Budget</h2>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                <select
+                  value={formData.categoryId}
+                  onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                  required
+                >
+                  <option value="">Select category</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Amount</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={formData.amount}
+                  onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                  placeholder="500.00"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Period</label>
+                <select
+                  value={formData.period}
+                  onChange={(e) => setFormData({ ...formData, period: e.target.value })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                >
+                  <option value="WEEKLY">Weekly</option>
+                  <option value="MONTHLY">Monthly</option>
+                  <option value="YEARLY">Yearly</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+                <input
+                  type="date"
+                  value={formData.startDate}
+                  onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                  required
+                />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+              >
+                Create Budget
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Budget List */}
+      {budgets.length === 0 ? (
+        <div className="bg-white p-12 rounded-xl border border-dashed border-gray-300 text-center">
+          <h3 className="text-lg font-medium text-gray-900 mb-2">No budgets yet</h3>
+          <p className="text-gray-500 mb-4">Create budgets to track your spending</p>
+          <button
+            onClick={() => setShowForm(true)}
+            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+          >
+            Create Your First Budget
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {budgets.map((budget) => (
+            <div key={budget.id} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl">{budget.category.icon}</span>
+                  <div>
+                    <h3 className="font-semibold text-gray-900">{budget.category.name}</h3>
+                    <p className="text-sm text-gray-500">{budget.period.toLowerCase()}</p>
+                  </div>
+                </div>
+                <div className="flex gap-1">
+                  <button
+                    onClick={() => handleDelete(budget.id)}
+                    className="p-2 text-gray-400 hover:text-red-600 transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="mb-4">
+                <p className="text-3xl font-bold text-gray-900">{formatCurrency(budget.amount)}</p>
+              </div>
+
+              <div className="text-sm text-gray-500">
+                <p>Started {format(new Date(budget.startDate), 'MMM d, yyyy')}</p>
+                {budget.endDate && (
+                  <p>Ends {format(new Date(budget.endDate), 'MMM d, yyyy')}</p>
+                )}
+              </div>
+
+              <div className={`mt-4 px-3 py-1 rounded-full text-xs font-medium inline-block ${
+                budget.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
+              }`}>
+                {budget.isActive ? 'Active' : 'Inactive'}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

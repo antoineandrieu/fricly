@@ -1,0 +1,229 @@
+# Fricly - Personal Finance Tracker
+
+<p align="center">
+  <img src="https://via.placeholder.com/150x50?text=Fricly" alt="Fricly Logo" />
+</p>
+
+Fricly is an open-source, self-hostable, multi-user personal finance tracker that integrates with Yaxi Open Banking API. Track transactions, budgets, and gain spending insights for individuals and shared households.
+
+---
+
+## ✨ Features
+
+- **Multi-User Households**: Invite family members with role-based permissions (Admin, Member, Viewer)
+- **Bank Integration**: Connect to banks via Yaxi Open Banking API (with mock mode for demo)
+- **Transaction Tracking**: Auto-sync transactions with auto-categorization
+- **Category & Tags**: Organize spending with categories and custom tags
+- **Budgeting**: Set monthly/weekly/yearly budgets per category
+- **Spending Insights**: 
+  - Overspending detection
+  - Anomaly detection
+  - Health score & alerts
+- **Dashboard**: Net worth, income vs expenses, trends, category breakdown
+
+---
+
+## 🏗️ Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    PRESENTATION LAYER                        │
+│  Next.js Dashboard, Transaction Views, Budget Management   │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    APPLICATION LAYER                         │
+│  Use Cases: SyncTransactions, CreateBudget, GetInsights    │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│                      DOMAIN LAYER                            │
+│  Entities: User, Household, Account, Transaction, Budget   │
+│  Services: BudgetCalculator, InsightGenerator, Categorizer │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│                   INTEGRATION LAYER                          │
+│  YaxiAdapter (swappable) ←→ MockAdapter (demo)              │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🚀 Quick Start
+
+### Prerequisites
+
+- Docker & Docker Compose
+- Node.js 20+ (for local development)
+
+### 1. Clone & Start
+
+```bash
+git clone https://github.com/your-repo/fricly.git
+cd fricly
+docker-compose up -d
+```
+
+### 2. Access the App
+
+- **Frontend**: http://localhost:3000
+- **Backend API**: http://localhost:3001
+
+### 3. Demo Credentials
+
+```
+Email: alice@fricly.com
+Password: password123
+```
+
+---
+
+## 📋 Configuration
+
+### Environment Variables
+
+Create a `.env` file in the root:
+
+```env
+# Backend
+DATABASE_URL=postgresql://fricly:fricly@postgres:5432/fricly
+JWT_SECRET=your-super-secret-jwt-key
+JWT_EXPIRES_IN=7d
+
+# Yaxi (optional - uses mock if not provided)
+YAXI_HMAC_KEY=base64-encoded-key
+YAXI_KEY_ID=api-key-xxx
+YAXI_API_URL=https://integration.yaxi.tech
+YAXI_USE_MOCK=true
+
+# Frontend
+NEXT_PUBLIC_API_URL=http://localhost:3001
+```
+
+---
+
+## 🔧 Development
+
+### Local Development (without Docker)
+
+**Backend:**
+```bash
+cd backend
+npm install
+npx prisma migrate dev
+npx prisma db seed
+npm run start:dev
+```
+
+**Frontend:**
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+---
+
+## 📁 Project Structure
+
+```
+fricly/
+├── docker-compose.yml          # Docker Compose configuration
+├── backend/
+│   ├── src/
+│   │   ├── domain/             # Domain entities & services
+│   │   ├── integration/        # Yaxi/Mock adapters
+│   │   ├── application/        # Use cases
+│   │   ├── infrastructure/     # Prisma, Auth, Config
+│   │   └── api/               # REST controllers
+│   ├── prisma/
+│   │   ├── schema.prisma       # Database schema
+│   │   └── seed.ts            # Demo data seeder
+│   └── package.json
+├── frontend/
+│   ├── src/
+│   │   ├── app/               # Next.js pages
+│   │   ├── components/         # React components
+│   │   ├── hooks/              # Custom hooks
+│   │   ├── lib/               # API client
+│   │   └── types/             # TypeScript types
+│   └── package.json
+└── README.md
+```
+
+---
+
+## 🔌 Yaxi Integration
+
+Fricly includes a swappable adapter pattern for the financial data provider:
+
+- **YaxiAdapter**: Production integration with real Yaxi API
+- **MockAdapter**: Demo mode with simulated bank data
+
+To switch adapters, set `YAXI_USE_MOCK=true` (default) or use real Yaxi credentials.
+
+### Yaxi API Flow
+
+1. Backend issues a JWT service ticket
+2. Frontend uses ticket to call Yaxi client
+3. Yaxi returns signed JWT with financial data
+4. Backend verifies HMAC signature and ticket ID
+5. Data is parsed, categorized, and stored
+
+---
+
+## 🛠️ API Endpoints
+
+| Endpoint | Description |
+|----------|-------------|
+| `POST /auth/register` | Register new user |
+| `POST /auth/login` | Login |
+| `POST /households` | Create household |
+| `GET /accounts` | List accounts |
+| `GET /transactions` | List transactions |
+| `POST /transactions/:id/sync` | Sync from bank |
+| `GET /budgets` | List budgets |
+| `POST /budgets` | Create budget |
+| `GET /insights/overview` | Dashboard data |
+| `GET /insights` | Spending insights |
+
+---
+
+## 📊 Demo Data
+
+The seed script creates:
+
+- 2 demo users (alice@fricly.com, bob@fricly.com)
+- 1 household "Smith Family"
+- 2 connected bank accounts
+- 50+ transactions across 3 months
+- 5 category budgets
+- Sample insights
+
+---
+
+## 🧩 Tech Stack
+
+| Component | Technology |
+|-----------|------------|
+| Frontend | Next.js 14, React, Tailwind, Recharts |
+| Backend | NestJS, TypeScript |
+| Database | PostgreSQL, Prisma ORM |
+| Auth | JWT, bcrypt |
+| Docker | Docker Compose |
+
+---
+
+## 📝 License
+
+MIT License - feel free to use, modify, and distribute.
+
+---
+
+## 🤝 Contributing
+
+Contributions welcome! Please open an issue or submit a PR.
