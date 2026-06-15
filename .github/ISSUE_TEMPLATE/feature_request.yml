@@ -1,0 +1,61 @@
+name: Feature request
+description: Propose a validated Fricly feature
+title: "feat: "
+labels: [feature, status:ready]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Create this issue only after the Obsidian feature spec is validated.
+  - type: input
+    id: obsidian
+    attributes:
+      label: Obsidian spec
+      description: Path or wikilink to the validated feature spec.
+      placeholder: "[[Dev/Fricly/Features/...]]"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What user problem are we solving?
+    validations:
+      required: true
+  - type: textarea
+    id: mvp_scope
+    attributes:
+      label: MVP scope
+      description: What is included in this issue?
+      placeholder: "- [ ] ..."
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of scope
+      description: What explicitly should not be done here?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Testable Given/When/Then or checklist.
+      placeholder: "- [ ] Given ..., when ..., then ..."
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation plan
+      description: Automated and manual verification expected before merge.
+      placeholder: |
+        Automated:
+        - [ ] Backend build
+        - [ ] Frontend build
+
+        Manual:
+        1.
+    validations:
+      required: true

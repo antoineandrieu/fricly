@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Fricly product workflow
+    url: https://github.com/antoineandrieu/fricly
+    about: Features should be validated in Obsidian before becoming GitHub issues.
