@@ -143,6 +143,42 @@ class ApiClient {
     });
   }
 
+  async previewCsvImport(data: {
+    accountId: string;
+    csvContent: string;
+    delimiter?: string;
+    mapping?: {
+      date?: string;
+      description?: string;
+      amount?: string;
+      debit?: string;
+      credit?: string;
+    };
+  }) {
+    return this.request<any>('/transactions/import/preview', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async commitCsvImport(data: {
+    accountId: string;
+    csvContent: string;
+    delimiter?: string;
+    mapping?: {
+      date?: string;
+      description?: string;
+      amount?: string;
+      debit?: string;
+      credit?: string;
+    };
+  }) {
+    return this.request<any>('/transactions/import/commit', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
   // Categories
   async getCategories() {
     return this.request<any[]>('/categories');

@@ -1,7 +1,9 @@
 import { Controller, Get, Post, Patch, Delete, Param, Body, Query, UseGuards, Request } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { IsIn, IsNotEmpty, IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
 import { TransactionsService } from '../../application/use-cases/transactions.service';
 import { HouseholdsService } from '../../application/use-cases/households.service';
+import { CsvColumnMapping, CsvImportService } from '../../application/use-cases/csv-import.service';
 
 class CreateTransactionDto {
   accountId: string;
@@ -17,12 +19,32 @@ class UpdateCategoryDto {
   categoryId: string | null;
 }
 
+class CsvImportDto {
+  @IsString()
+  @IsNotEmpty()
+  accountId: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1024 * 1024)
+  csvContent: string;
+
+  @IsOptional()
+  @IsObject()
+  mapping?: CsvColumnMapping;
+
+  @IsOptional()
+  @IsIn([',', ';', '\t'])
+  delimiter?: string;
+}
+
 @Controller('transactions')
 @UseGuards(AuthGuard('jwt'))
 export class TransactionsController {
   constructor(
     private transactionsService: TransactionsService,
     private householdsService: HouseholdsService,
+    private csvImportService: CsvImportService,
   ) {}
 
   private async getHouseholdId(req: any): Promise<string> {
@@ -62,6 +84,18 @@ export class TransactionsController {
   async create(@Body() dto: CreateTransactionDto, @Request() req: any) {
     const householdId = await this.getHouseholdId(req);
     return this.transactionsService.createManual(dto, householdId);
+  }
+
+  @Post('import/preview')
+  async previewCsvImport(@Body() dto: CsvImportDto, @Request() req: any) {
+    const householdId = await this.getHouseholdId(req);
+    return this.csvImportService.preview(dto, householdId);
+  }
+
+  @Post('import/commit')
+  async commitCsvImport(@Body() dto: CsvImportDto, @Request() req: any) {
+    const householdId = await this.getHouseholdId(req);
+    return this.csvImportService.commit(dto, householdId);
   }
 
   @Patch(':id/category')
