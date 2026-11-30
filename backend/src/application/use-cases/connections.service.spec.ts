@@ -20,7 +20,7 @@ describe('ConnectionsService.sync', () => {
         transactions: [{ accountExternalId: 'account-external-1', externalId: 'transaction-external-1', amount: -9, currency: 'EUR', description: 'Coffee', date: new Date('2026-01-01') }],
       }),
     };
-    const service = new ConnectionsService(prisma, provider);
+    const service = new ConnectionsService(prisma, {} as any, provider);
 
     await expect(service.sync('connection-1', 'household-1')).resolves.toMatchObject({
       accountsCreated: 1,

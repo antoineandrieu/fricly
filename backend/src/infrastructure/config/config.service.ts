@@ -29,6 +29,18 @@ export class ConfigService {
     return this.configService.get<string>('YAXI_API_URL') || 'https://integration.yaxi.tech';
   }
 
+  get bankingProvider(): string {
+    return this.configService.get<string>('BANKING_PROVIDER') || 'mock';
+  }
+
+  get openBankingIoEnabled(): boolean {
+    return this.configService.get<string>('OPEN_BANKING_IO_ENABLED') === 'true';
+  }
+
+  get openBankingIoCredentialsPath(): string {
+    return this.configService.get<string>('OPEN_BANKING_IO_CREDENTIALS_PATH') || '';
+  }
+
   get yaxiUseMock(): boolean {
     return this.configService.get<boolean>('YAXI_USE_MOCK') || false;
   }

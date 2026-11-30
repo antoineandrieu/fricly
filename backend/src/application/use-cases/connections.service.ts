@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, Inject } from '@nestjs/common';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { FINANCIAL_PROVIDER, FinancialDataProvider } from '../../integration/interfaces/financial-provider.interface';
+import { BANKING_PROVIDER, BankingProvider } from '../../integration/interfaces/banking-provider.interface';
 import { YaxiServiceType, YaxiTicketData } from '../../integration/interfaces/yaxi.interface';
 
 @Injectable()
@@ -8,6 +9,7 @@ export class ConnectionsService {
   constructor(
     private prisma: PrismaService,
     @Inject(FINANCIAL_PROVIDER) private financialProvider: FinancialDataProvider,
+    @Inject(BANKING_PROVIDER) private bankingProvider: BankingProvider,
   ) {}
 
   async issueTicket(service: YaxiServiceType, data?: YaxiTicketData, account?: { iban: string; currency: string }) {
@@ -89,7 +91,7 @@ export class ConnectionsService {
       return { accountsCreated: 0, accountsUpdated: 0, transactionsCreated: 0, transactionsUpdated: 0, syncedAt: null };
     }
 
-    const providerResult = await (this.financialProvider as any).sync({
+    const providerResult = await this.bankingProvider.sync({
       provider: connection.provider,
       providerConnectionId: connection.providerConnectionId,
       status: connection.status,
