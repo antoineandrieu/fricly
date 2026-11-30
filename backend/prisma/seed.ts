@@ -15,6 +15,12 @@ function simpleHash(str: string): string {
 async function main() {
   console.log('Seeding database...');
 
+  const existingAlice = await prisma.user.findUnique({ where: { email: 'alice@fricly.com' } });
+  if (existingAlice) {
+    console.log('Demo data already exists; skipping seed.');
+    return;
+  }
+
   // Create demo users
   const passwordHash = simpleHash('password123');
   
