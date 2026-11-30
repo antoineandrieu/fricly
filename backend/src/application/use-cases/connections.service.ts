@@ -101,24 +101,42 @@ export class ConnectionsService {
     let transactionsCreated = 0;
 
     for (const account of providerResult.accounts) {
+      const accountData = {
+        externalId: account.externalId,
+        iban: account.iban,
+        bic: account.bic,
+        name: account.name,
+        displayName: account.displayName,
+        currency: account.currency,
+        type: account.type,
+        balance: account.balance,
+      };
       const existing = await (this.prisma.account as any).findUnique?.({
         where: { bankConnectionId_externalId: { bankConnectionId: connectionId, externalId: account.externalId } },
       });
       const stored = await (this.prisma.account as any).upsert({
         where: { bankConnectionId_externalId: { bankConnectionId: connectionId, externalId: account.externalId } },
-        create: { ...account, bankConnectionId: connectionId, householdId },
-        update: { ...account, lastSyncAt: new Date() },
+        create: { ...accountData, bankConnectionId: connectionId, householdId },
+        update: { ...accountData, lastSyncAt: new Date() },
       });
       if (!existing) accountsCreated++;
 
       for (const transaction of providerResult.transactions.filter((item) => item.accountExternalId === account.externalId)) {
+        const transactionData = {
+          externalId: transaction.externalId,
+          amount: transaction.amount,
+          currency: transaction.currency,
+          description: transaction.description,
+          merchantName: transaction.merchantName,
+          date: transaction.date,
+        };
         const transactionExisting = await (this.prisma.transaction as any).findUnique?.({
           where: { accountId_externalId: { accountId: stored.id, externalId: transaction.externalId } },
         });
         await (this.prisma.transaction as any).upsert({
           where: { accountId_externalId: { accountId: stored.id, externalId: transaction.externalId } },
-          create: { ...transaction, accountId: stored.id, householdId },
-          update: { ...transaction },
+          create: { ...transactionData, accountId: stored.id, householdId },
+          update: { ...transactionData },
         });
         if (!transactionExisting) transactionsCreated++;
       }
