@@ -1,96 +1,126 @@
 import { Injectable } from '@nestjs/common';
-import { v4 as uuidv4 } from 'uuid';
-import { FinancialDataProvider } from '../interfaces/financial-provider.interface';
+import {
+  BankingProvider,
+  NormalizedAccount,
+  NormalizedTransaction,
+  ProviderCallback,
+  ProviderConnection,
+  ProviderContext,
+  ProviderSyncResult,
+} from '../interfaces/banking-provider.interface';
 
 @Injectable()
-export class MockAdapter implements FinancialDataProvider {
-  private mockAccounts = [
+export class MockAdapter implements BankingProvider {
+  private readonly accounts: NormalizedAccount[] = [
     {
-      iban: 'NL58YAXI1234567890',
-      bic: 'YAXIDE71XXX',
+      externalId: 'mock-account-current',
+      iban: 'NL58MOCK1234567890',
+      bic: 'MOCKNL2A',
       name: 'Main Checking',
       displayName: 'Primary Account',
       ownerName: 'Demo User',
       currency: 'EUR',
       type: 'CURRENT',
+      balance: 2500,
     },
     {
-      iban: 'NL58YAXI9876543210',
-      bic: 'YAXIDE71XXX',
+      externalId: 'mock-account-savings',
+      iban: 'NL58MOCK9876543210',
+      bic: 'MOCKNL2A',
       name: 'Savings Account',
       displayName: 'Emergency Fund',
       ownerName: 'Demo User',
       currency: 'EUR',
       type: 'SAVINGS',
-    },
-    {
-      iban: 'NL58YAXI5555666677',
-      bic: 'YAXIDE71XXX',
-      name: 'Joint Account',
-      displayName: 'Household Account',
-      ownerName: 'Demo User',
-      currency: 'EUR',
-      type: 'CURRENT',
+      balance: 10000,
     },
   ];
 
-  private mockTransactions = [
-    { merchantName: 'Amazon', description: 'Amazon.com', amount: -49.99, category: 'Shopping' },
-    { merchantName: 'Netflix', description: 'Netflix Subscription', amount: -15.99, category: 'Entertainment' },
-    { merchantName: 'Uber', description: 'Uber Trip', amount: -12.50, category: 'Transport' },
-    { merchantName: 'Whole Foods', description: 'Grocery Shopping', amount: -78.32, category: 'Groceries' },
-    { merchantName: 'Salary', description: 'Monthly Salary', amount: 3500.00, category: 'Income' },
-    { merchantName: 'Electric Company', description: 'Electricity Bill', amount: -89.00, category: 'Utilities' },
-    { merchantName: 'Coffee Shop', description: 'Morning Coffee', amount: -4.50, category: 'Food' },
-    { merchantName: 'Gym', description: 'Gym Membership', amount: -29.99, category: 'Health' },
-    { merchantName: 'Gas Station', description: 'Fuel', amount: -45.00, category: 'Transport' },
-    { merchantName: 'Restaurant', description: 'Dinner', amount: -65.00, category: 'Food' },
-    { merchantName: 'Insurance', description: 'Car Insurance', amount: -120.00, category: 'Insurance' },
-    { merchantName: 'Freelance', description: 'Side Project', amount: 500.00, category: 'Income' },
-    { merchantName: 'Pharmacy', description: 'Prescription', amount: -22.50, category: 'Health' },
-    { merchantName: 'Bookstore', description: 'Books', amount: -35.00, category: 'Shopping' },
-    { merchantName: 'Internet', description: 'Internet Bill', amount: -45.00, category: 'Utilities' },
-  ];
-
-  issueTicket(service: string, data?: any): string {
-    return `mock-ticket-${uuidv4()}`;
-  }
-
-  verifyResult(token: string, expectedTicketId: string): any {
+  async beginConnection(context: ProviderContext): Promise<ProviderConnection> {
     return {
-      data: { ticketId: expectedTicketId },
-      timestamp: new Date().toISOString(),
+      provider: 'mock',
+      providerConnectionId: `mock-${context.householdId}`,
+      status: 'active',
     };
   }
 
-  getMockAccounts(): any[] {
-    return this.mockAccounts;
+  async completeConnection(
+    context: ProviderContext,
+    _callback: ProviderCallback,
+  ): Promise<ProviderConnection> {
+    return this.beginConnection(context);
   }
 
-  getMockTransactions(accountIban: string, fromDate?: string): any[] {
-    const now = new Date();
-    return this.mockTransactions.map((tx, idx) => {
-      const date = new Date(now);
-      date.setDate(date.getDate() - idx * 3);
-      return {
-        endToEndId: `tx-${uuidv4()}`,
-        bookingDate: date.toISOString().split('T')[0],
-        amount: { currency: 'EUR', amount: tx.amount.toString() },
-        creditor: tx.amount > 0 ? { name: tx.merchantName } : undefined,
-        debtor: tx.amount < 0 ? { iban: accountIban } : undefined,
-        remittanceInformation: [tx.description],
-      };
-    });
+  async listAccounts(_connection: ProviderConnection): Promise<NormalizedAccount[]> {
+    return this.accounts;
   }
 
-  getMockBalances(accountIban: string): any[] {
+  async sync(connection: ProviderConnection): Promise<ProviderSyncResult> {
+    const accounts = await this.listAccounts(connection);
+    const transactions: NormalizedTransaction[] = [
+      {
+        accountExternalId: 'mock-account-current',
+        externalId: 'mock-transaction-0',
+        amount: -49.99,
+        currency: 'EUR',
+        description: 'Amazon.com',
+        merchantName: 'Amazon',
+        date: new Date('2026-01-15T00:00:00.000Z'),
+      },
+      {
+        accountExternalId: 'mock-account-current',
+        externalId: 'mock-transaction-1',
+        amount: 3500,
+        currency: 'EUR',
+        description: 'Monthly Salary',
+        merchantName: 'Salary',
+        date: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    ];
+
+    return { accounts, transactions };
+  }
+
+  async disconnect(_connection: ProviderConnection): Promise<void> {}
+
+  // Compatibility shims are removed when the application services migrate to BankingProvider.
+  getMockAccounts() {
+    return this.accounts.map(({ externalId: _externalId, balance: _balance, ...account }) => account);
+  }
+
+  getMockBalances(accountIban: string) {
+    const account = this.accounts.find((item) => item.iban === accountIban);
     return [
       {
         account: { iban: accountIban },
         balances: [
-          { amount: '2500.00', currency: 'EUR', balanceType: 'Booked' },
-          { amount: '2600.00', currency: 'EUR', balanceType: 'Expected' },
+          {
+            amount: String(account?.balance ?? 0),
+            currency: account?.currency ?? 'EUR',
+            balanceType: 'Booked',
+          },
         ],
+      },
+    ];
+  }
+
+  getMockTransactions(accountIban: string) {
+    const account = this.accounts.find((item) => item.iban === accountIban);
+    return [
+      {
+        endToEndId: 'mock-transaction-0',
+        bookingDate: '2026-01-15',
+        amount: { currency: 'EUR', amount: '-49.99' },
+        creditor: { name: 'Amazon' },
+        debtor: { iban: account?.iban ?? accountIban, name: 'Demo User' },
+        remittanceInformation: ['Amazon.com'],
+      },
+      {
+        endToEndId: 'mock-transaction-1',
+        bookingDate: '2026-01-01',
+        amount: { currency: 'EUR', amount: '3500.00' },
+        creditor: { name: 'Salary' },
+        remittanceInformation: ['Monthly Salary'],
       },
     ];
   }
