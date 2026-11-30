@@ -7,6 +7,14 @@ const normalizedEmail = 'child@example.com';
 
 function createPrisma(overrides: any = {}) {
   const prisma: any = {
+    household: {
+      create: jest.fn(),
+      ...overrides.household,
+    },
+    category: {
+      create: jest.fn(),
+      ...overrides.category,
+    },
     householdMember: {
       findUnique: jest.fn(),
       findFirst: jest.fn(),
@@ -16,6 +24,7 @@ function createPrisma(overrides: any = {}) {
     },
     user: {
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
       ...overrides.user,
     },
     householdInvite: {
@@ -41,7 +50,7 @@ describe('HouseholdsService family workflows', () => {
       user: { findUnique: jest.fn().mockResolvedValue(null) },
       householdInvite: { create: jest.fn().mockResolvedValue({ id: 'invite-1' }) },
     });
-    const service = new HouseholdsService(prisma as any);
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) } as any);
 
     const result = await service.createInvite({ householdId: 'household-1', email: ' Child@Example.COM ', role: HouseholdRole.CHILD }, 'admin-1');
 
@@ -68,9 +77,9 @@ describe('HouseholdsService family workflows', () => {
           .mockResolvedValueOnce(null),
         create: jest.fn().mockResolvedValue({ userId: 'child-1', role: HouseholdRole.CHILD }),
       },
-      user: { findUnique: jest.fn().mockResolvedValue({ id: 'child-1', email: normalizedEmail }) },
+      user: { findFirst: jest.fn().mockResolvedValue({ id: 'child-1', email: normalizedEmail }) },
     });
-    const service = new HouseholdsService(prisma as any);
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) } as any);
 
     const result = await service.createInvite({ householdId: 'household-1', email: normalizedEmail, role: HouseholdRole.CHILD }, 'admin-1');
 
@@ -86,7 +95,7 @@ describe('HouseholdsService family workflows', () => {
     const prisma = createPrisma({
       householdMember: { findUnique: jest.fn().mockResolvedValue({ role: HouseholdRole.MEMBER }) },
     });
-    const service = new HouseholdsService(prisma as any);
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) } as any);
 
     await expect(service.createInvite({ householdId: 'household-1', email: normalizedEmail, role: HouseholdRole.MEMBER }, 'member-1'))
       .rejects.toBeInstanceOf(BadRequestException);
@@ -101,7 +110,7 @@ describe('HouseholdsService family workflows', () => {
       householdInvite: { findUnique: jest.fn().mockResolvedValue({ id: 'invite-1', email: normalizedEmail, householdId: 'household-1', role: HouseholdRole.MEMBER, ...state }) },
       user: { findUnique: jest.fn().mockResolvedValue({ id: 'member-1', email: normalizedEmail }) },
     });
-    const service = new HouseholdsService(prisma as any);
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) } as any);
 
     await expect(service.acceptInvite('raw-token', 'member-1')).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.householdMember.create).not.toHaveBeenCalled();
@@ -112,7 +121,7 @@ describe('HouseholdsService family workflows', () => {
       householdInvite: { findUnique: jest.fn().mockResolvedValue({ id: 'invite-1', email: normalizedEmail, householdId: 'household-1', role: HouseholdRole.MEMBER, expiresAt: new Date('2099-01-01'), acceptedAt: null, revokedAt: null }) },
       user: { findUnique: jest.fn().mockResolvedValue({ id: 'other-1', email: 'other@example.com' }) },
     });
-    const service = new HouseholdsService(prisma as any);
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) } as any);
 
     await expect(service.acceptInvite('raw-token', 'other-1')).rejects.toBeInstanceOf(BadRequestException);
   });
@@ -126,7 +135,7 @@ describe('HouseholdsService family workflows', () => {
       user: { findUnique: jest.fn().mockResolvedValue({ id: 'member-1', email: normalizedEmail }) },
       householdMember: { create: jest.fn().mockResolvedValue({ userId: 'member-1' }) },
     });
-    const service = new HouseholdsService(prisma as any);
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) } as any);
 
     await service.acceptInvite('raw-token', 'member-1');
 
@@ -147,7 +156,7 @@ describe('HouseholdsService family workflows', () => {
         findMany: jest.fn().mockResolvedValue([{ userId: 'member-1' }]),
       },
     });
-    const service = new HouseholdsService(prisma as any);
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) } as any);
 
     await expect(service.listMembers('household-1', 'member-1')).resolves.toEqual([{ userId: 'member-1' }]);
     expect(prisma.householdMember.findMany).toHaveBeenCalledWith({
@@ -163,7 +172,7 @@ describe('HouseholdsService family workflows', () => {
         findMany: jest.fn().mockResolvedValue([]),
       },
     });
-    const service = new HouseholdsService(prisma as any);
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) } as any);
 
     await service.listMembers('household-1', 'member-1');
 
@@ -178,7 +187,7 @@ describe('HouseholdsService family workflows', () => {
       householdMember: { findUnique: jest.fn().mockResolvedValue({ role: HouseholdRole.ADMIN }) },
       householdInvite: { findUnique: jest.fn().mockResolvedValue({ id: 'invite-1', householdId: 'household-1' }), update: jest.fn().mockResolvedValue({ id: 'invite-1' }) },
     });
-    const service = new HouseholdsService(prisma as any);
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) } as any);
 
     await service.revokeInvite('invite-1', 'admin-1');
 
@@ -198,7 +207,7 @@ describe('HouseholdsService family workflows', () => {
       },
       childGuardian: { upsert: jest.fn().mockResolvedValue({ id: 'guardian-link' }) },
     });
-    const service = new HouseholdsService(prisma as any);
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) } as any);
 
     await service.setGuardian('child-1', 'guardian-1', 'household-1', 'admin-1');
     await service.setGuardian('child-1', 'guardian-2', 'household-1', 'admin-1');
@@ -220,8 +229,79 @@ describe('HouseholdsService family workflows', () => {
         }),
       },
     });
-    const service = new HouseholdsService(prisma as any);
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) } as any);
 
     await expect(service.setGuardian('child-1', 'member-1', 'household-1', 'admin-1')).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('uses the shared access service for household membership checks', async () => {
+    const prisma = createPrisma({
+      householdMember: { findUnique: jest.fn().mockResolvedValue({ role: HouseholdRole.ADMIN }) },
+      householdInvite: { create: jest.fn().mockResolvedValue({ id: 'invite-1' }) },
+    });
+    const accessService: any = { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) };
+    const service = new HouseholdsService(prisma as any, accessService);
+
+    await service.createInvite({ householdId: 'household-1', email: normalizedEmail, role: HouseholdRole.MEMBER }, 'admin-1');
+
+    expect(accessService.requireHouseholdMember).toHaveBeenCalledWith('admin-1', 'household-1');
+  });
+
+  it('looks up registered direct-add users case-insensitively', async () => {
+    const prisma = createPrisma({
+      householdMember: {
+        findUnique: jest.fn().mockResolvedValueOnce({ role: HouseholdRole.ADMIN }).mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'member-1' }),
+      },
+      user: { findFirst: jest.fn().mockResolvedValue({ id: 'child-1', email: 'Child@Example.com' }) },
+    });
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) } as any);
+
+    await service.createInvite({ householdId: 'household-1', email: normalizedEmail, role: HouseholdRole.CHILD }, 'admin-1');
+
+    expect(prisma.user.findFirst).toHaveBeenCalledWith({ where: { email: { equals: normalizedEmail, mode: 'insensitive' } }, select: { id: true } });
+    expect(prisma.householdInvite.create).not.toHaveBeenCalled();
+  });
+
+  it('direct-adds by trimmed, case-insensitive email without loading auth secrets', async () => {
+    const prisma = createPrisma({
+      householdMember: {
+        findUnique: jest.fn().mockResolvedValue({ role: HouseholdRole.ADMIN }),
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'member-1' }),
+      },
+      user: { findFirst: jest.fn().mockResolvedValue({ id: 'child-1' }) },
+    });
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) } as any);
+
+    await service.addMember('household-1', '  Child@EXAMPLE.com ', HouseholdRole.CHILD, 'admin-1');
+
+    expect(prisma.user.findFirst).toHaveBeenCalledWith({ where: { email: { equals: normalizedEmail, mode: 'insensitive' } }, select: { id: true } });
+    expect(JSON.stringify(prisma.householdMember.create.mock.calls[0][0])).not.toContain('passwordHash');
+  });
+
+  it('selects public member fields when creating a household', async () => {
+    const prisma = createPrisma({ household: { create: jest.fn().mockResolvedValue({ id: 'household-1' }) } });
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn() } as any);
+
+    await service.create('Family', 'admin-1');
+
+    expect(prisma.household.create).toHaveBeenCalledWith(expect.objectContaining({
+      include: { members: { include: { user: { select: { id: true, email: true, name: true } } } } },
+    }));
+  });
+
+  it('selects public member fields when getting a household', async () => {
+    const prisma = createPrisma({
+      householdMember: { findFirst: jest.fn().mockResolvedValue({ household: { id: 'household-1' } }) },
+    });
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn() } as any);
+
+    await service.getById('household-1', 'member-1');
+
+    expect(prisma.householdMember.findFirst).toHaveBeenCalledWith({
+      where: { householdId: 'household-1', userId: 'member-1' },
+      include: { household: { include: { members: { include: { user: { select: { id: true, email: true, name: true } } } } } } },
+    });
   });
 });

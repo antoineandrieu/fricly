@@ -1,23 +1,38 @@
 import { Body, Controller, Delete, Get, Param, Post, Request, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { HouseholdRole } from '@prisma/client';
+import { Transform } from 'class-transformer';
+import { IsEmail, IsIn, IsNotEmpty, IsString, IsUUID } from 'class-validator';
 import { HouseholdsService } from '../../application/use-cases/households.service';
 
-class CreateHouseholdDto {
+const INVITABLE_ROLES = [HouseholdRole.MEMBER, HouseholdRole.CHILD];
+
+export class CreateHouseholdDto {
+  @IsString()
+  @IsNotEmpty()
   name: string;
 }
 
-class AddMemberDto {
+export class AddMemberDto {
+  @Transform(({ value }) => typeof value === 'string' ? value.trim().toLowerCase() : value)
+  @IsEmail()
   email: string;
+
+  @IsIn(INVITABLE_ROLES)
   role: HouseholdRole;
 }
 
-class CreateInviteDto {
+export class CreateInviteDto {
+  @Transform(({ value }) => typeof value === 'string' ? value.trim().toLowerCase() : value)
+  @IsEmail()
   email: string;
+
+  @IsIn(INVITABLE_ROLES)
   role: HouseholdRole;
 }
 
-class SetGuardianDto {
+export class SetGuardianDto {
+  @IsUUID()
   guardianUserId: string;
 }
 

@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { HouseholdRole, TransactionType } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import { AccessService } from './access.service';
 
 type CreateInviteInput = {
   householdId: string;
@@ -11,7 +12,10 @@ type CreateInviteInput = {
 
 @Injectable()
 export class HouseholdsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private accessService: AccessService,
+  ) {}
 
   async create(name: string, userId: string) {
     const household = await this.prisma.household.create({
@@ -19,7 +23,7 @@ export class HouseholdsService {
         name,
         members: { create: { userId, role: HouseholdRole.ADMIN } },
       },
-      include: { members: { include: { user: true } } },
+      include: { members: { include: { user: { select: { id: true, email: true, name: true } } } } },
     });
 
     await this.createDefaultCategories(household.id);
@@ -29,7 +33,7 @@ export class HouseholdsService {
   async getById(id: string, userId: string) {
     const membership = await this.prisma.householdMember.findFirst({
       where: { householdId: id, userId },
-      include: { household: { include: { members: { include: { user: true } } } } },
+      include: { household: { include: { members: { include: { user: { select: { id: true, email: true, name: true } } } } } } },
     });
 
     if (!membership) throw new NotFoundException('Household not found or access denied');
@@ -45,7 +49,7 @@ export class HouseholdsService {
   }
 
   async listMembers(householdId: string, requesterId: string) {
-    await this.requireMember(householdId, requesterId);
+    await this.accessService.requireHouseholdMember(requesterId, householdId);
     return this.prisma.householdMember.findMany({
       where: { householdId },
       include: { user: { select: { id: true, email: true, name: true } } },
@@ -55,7 +59,10 @@ export class HouseholdsService {
   async addMember(householdId: string, email: string, role: HouseholdRole, adminUserId: string) {
     await this.requireAdmin(householdId, adminUserId);
     const normalizedEmail = this.normalizeEmail(email);
-    const user = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
+    const user = await this.prisma.user.findFirst({
+      where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
+      select: { id: true },
+    });
     if (!user) throw new NotFoundException('User not found');
 
     const existingMember = await this.prisma.householdMember.findFirst({ where: { householdId, userId: user.id } });
@@ -78,7 +85,10 @@ export class HouseholdsService {
     await this.requireAdmin(input.householdId, requesterId);
     const email = this.normalizeEmail(input.email);
     const role = this.requireRole(input.role);
-    const user = await this.prisma.user.findUnique({ where: { email } });
+    const user = await this.prisma.user.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' } },
+      select: { id: true },
+    });
 
     if (user) {
       const existingMember = await this.prisma.householdMember.findUnique({
@@ -172,6 +182,7 @@ export class HouseholdsService {
   }
 
   private async requireMember(householdId: string, userId: string) {
+    await this.accessService.requireHouseholdMember(userId, householdId);
     const membership = await this.prisma.householdMember.findUnique({ where: { userId_householdId: { userId, householdId } } });
     if (!membership) throw new NotFoundException('Household not found');
     return membership;
