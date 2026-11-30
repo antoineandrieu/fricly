@@ -1,31 +1,61 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
-import { Account } from '@/types';
-import { Wallet, RefreshCw, Plus, Loader2, Building2 } from 'lucide-react';
+import { useHousehold } from '@/contexts/household-context';
+import { Account, HouseholdMember } from '@/types';
+import { Wallet, RefreshCw, Plus, Loader2, Building2, Share2 } from 'lucide-react';
+import { ShareDialog } from './share-dialog';
+
+type Visibility = 'Privé' | 'Partagé' | 'Joint' | 'Compte enfant';
+
+function visibilityOf(account: Account, members: HouseholdMember[]): Visibility {
+  const access = account.access ?? [];
+  const owners = access.filter((entry) => entry.role === 'OWNER');
+  const childIds = new Set(members.filter((member) => member.role === 'CHILD').map((member) => member.userId));
+  if (owners.some((entry) => childIds.has(entry.userId))) return 'Compte enfant';
+  if (owners.length > 1) return 'Joint';
+  if (access.some((entry) => entry.role === 'VIEWER')) return 'Partagé';
+  return 'Privé';
+}
 
 export default function AccountsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [connections, setConnections] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState<string | null>(null);
+  const [members, setMembers] = useState<HouseholdMember[]>([]);
+  const [sharing, setSharing] = useState<Account | null>(null);
+  const { activeHouseholdId } = useHousehold();
+  const activeRef = useRef(activeHouseholdId);
+  activeRef.current = activeHouseholdId;
 
-  useEffect(() => {
-    loadAccounts();
-  }, []);
-
-  const loadAccounts = async () => {
+  const loadAccounts = useCallback(async () => {
+    const householdId = activeRef.current;
+    if (!householdId) return;
     try {
-      const [accountData, connectionData] = await Promise.all([api.getAccounts(), api.getConnections()]);
+      const [accountData, connectionData, memberData] = await Promise.all([
+        api.getAccounts(),
+        api.getConnections(),
+        api.getHouseholdMembers(householdId).catch(() => [] as HouseholdMember[]),
+      ]);
+      if (activeRef.current !== householdId) return;
       setAccounts(accountData);
       setConnections(connectionData);
+      setMembers(memberData);
     } catch (err) {
       console.error(err);
     } finally {
-      setLoading(false);
+      if (activeRef.current === householdId) setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!activeHouseholdId) return;
+    setLoading(true);
+    setSharing(null);
+    loadAccounts();
+  }, [activeHouseholdId, loadAccounts]);
 
   const handleSync = async (accountId: string) => {
     const connection = connections.find((item) => item.status === 'active' && item.accounts?.some((account: Account) => account.id === accountId));
@@ -81,15 +111,16 @@ export default function AccountsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {accounts.map((account) => (
-            <div key={account.id} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+            <div key={account.id} data-testid="account-card" className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
               <div className="flex items-center gap-4 mb-4">
                 <div className="p-3 bg-primary-50 rounded-lg">
                   <Wallet className="w-6 h-6 text-primary-600" />
                 </div>
-                <div>
+                <div className="flex-1">
                   <h3 className="font-semibold text-gray-900">{account.name}</h3>
                   <p className="text-sm text-gray-500">{account.displayName || account.type}</p>
                 </div>
+                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">{visibilityOf(account, members)}</span>
               </div>
 
               <div className="mb-4">
@@ -109,9 +140,27 @@ export default function AccountsPage() {
                 <RefreshCw className={`w-4 h-4 ${syncing === account.id ? 'animate-spin' : ''}`} />
                 {syncing === account.id ? 'Syncing...' : 'Sync Transactions'}
               </button>
+              {account.myRole === 'OWNER' && (
+                <button
+                  onClick={() => setSharing(account)}
+                  className="mt-2 w-full flex items-center justify-center gap-2 px-4 py-2 text-primary-700 hover:bg-primary-50 rounded-lg transition-colors"
+                >
+                  <Share2 className="w-4 h-4" />
+                  Partager
+                </button>
+              )}
             </div>
           ))}
         </div>
+      )}
+
+      {sharing && (
+        <ShareDialog
+          account={sharing}
+          members={members}
+          onClose={() => setSharing(null)}
+          onSaved={() => { setSharing(null); loadAccounts(); }}
+        />
       )}
 
       <div className="bg-blue-50 p-4 rounded-lg">

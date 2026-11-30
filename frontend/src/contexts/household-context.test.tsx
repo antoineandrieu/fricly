@@ -1,0 +1,69 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { HouseholdProvider, useHousehold } from './household-context';
+import { HouseholdSelector } from '@/components/household-selector';
+
+const { api } = vi.hoisted(() => ({
+  api: { getHouseholds: vi.fn(), setHouseholdId: vi.fn() },
+}));
+vi.mock('@/lib/api', () => ({ api }));
+
+const households = [
+  { id: 'h1', name: 'Famille Martin' },
+  { id: 'h2', name: 'Coloc' },
+];
+
+function Probe() {
+  const { activeHouseholdId, loading } = useHousehold();
+  return <p data-testid="active">{loading ? 'loading' : activeHouseholdId ?? 'none'}</p>;
+}
+
+describe('HouseholdProvider', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+    api.getHouseholds.mockResolvedValue(households);
+  });
+
+  it('ignores a stored id missing from fresh households and never sends it as a header', async () => {
+    localStorage.setItem('activeHouseholdId', 'stale-id');
+    render(<HouseholdProvider><Probe /></HouseholdProvider>);
+
+    await waitFor(() => expect(screen.getByTestId('active')).toHaveTextContent('h1'));
+    expect(api.setHouseholdId).not.toHaveBeenCalledWith('stale-id');
+    expect(api.setHouseholdId).toHaveBeenCalledWith('h1');
+    expect(localStorage.getItem('activeHouseholdId')).toBe('h1');
+  });
+
+  it('keeps a stored id that is still valid', async () => {
+    localStorage.setItem('activeHouseholdId', 'h2');
+    render(<HouseholdProvider><Probe /></HouseholdProvider>);
+
+    await waitFor(() => expect(screen.getByTestId('active')).toHaveTextContent('h2'));
+    expect(api.setHouseholdId).toHaveBeenCalledWith('h2');
+  });
+
+  it('switches household through the selector, setting the header id before exposing it, and persists only the id', async () => {
+    render(<HouseholdProvider><HouseholdSelector /><Probe /></HouseholdProvider>);
+    await waitFor(() => expect(screen.getByTestId('active')).toHaveTextContent('h1'));
+
+    fireEvent.change(screen.getByLabelText(/famille active/i), { target: { value: 'h2' } });
+
+    await waitFor(() => expect(screen.getByTestId('active')).toHaveTextContent('h2'));
+    expect(api.setHouseholdId).toHaveBeenLastCalledWith('h2');
+    expect(localStorage.getItem('activeHouseholdId')).toBe('h2');
+    expect(Object.keys(localStorage)).toEqual(['activeHouseholdId']);
+  });
+
+  it('refuses to select an id that is not one of the user households', async () => {
+    let ctx: ReturnType<typeof useHousehold> | undefined;
+    function Grab() { ctx = useHousehold(); return null; }
+    render(<HouseholdProvider><Grab /><Probe /></HouseholdProvider>);
+    await waitFor(() => expect(screen.getByTestId('active')).toHaveTextContent('h1'));
+
+    act(() => ctx!.setActiveHouseholdId('intruder'));
+
+    expect(screen.getByTestId('active')).toHaveTextContent('h1');
+    expect(api.setHouseholdId).not.toHaveBeenCalledWith('intruder');
+  });
+});

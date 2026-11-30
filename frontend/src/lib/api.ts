@@ -1,7 +1,21 @@
+import type {
+  Account, AccountAccessRole, ChildGuardianLink, CreatedHouseholdInvite, HouseholdInvite, HouseholdMember, HouseholdSummary, InvitableRole,
+} from '@/types';
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 class ApiClient {
   private token: string | null = null;
+  private householdId: string | null = null;
+
+  /** Only call with an id already validated against the user's households. */
+  setHouseholdId(id: string | null) {
+    this.householdId = id;
+  }
+
+  private needsHousehold(endpoint: string) {
+    return !/^\/(auth|households|invites)(\/|\?|$)/.test(endpoint);
+  }
 
   setToken(token: string) {
     this.token = token;
@@ -30,6 +44,7 @@ class ApiClient {
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(this.householdId && this.needsHousehold(endpoint) ? { 'X-Household-Id': this.householdId } : {}),
       ...options.headers,
     };
 
@@ -75,7 +90,46 @@ class ApiClient {
 
   // Households
   async getHouseholds() {
-    return this.request<any[]>('/households');
+    return this.request<HouseholdSummary[]>('/households');
+  }
+
+  async getHouseholdMembers(id: string) {
+    return this.request<HouseholdMember[]>(`/households/${id}/members`);
+  }
+
+  async getHouseholdGuardians(id: string) {
+    return this.request<ChildGuardianLink[]>(`/households/${id}/guardians`);
+  }
+
+  async getHouseholdInvites(id: string) {
+    return this.request<HouseholdInvite[]>(`/households/${id}/invites`);
+  }
+
+  /** Returns a created invite (with one-time raw token) or the member directly added when the user already exists. */
+  async createHouseholdInvite(id: string, data: { email: string; role: InvitableRole }) {
+    return this.request<CreatedHouseholdInvite | HouseholdMember>(`/households/${id}/invites`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async revokeHouseholdInvite(id: string, inviteId: string) {
+    return this.request<any>(`/households/${id}/invites/${inviteId}`, { method: 'DELETE' });
+  }
+
+  async acceptInvite(token: string) {
+    return this.request<any>(`/invites/${encodeURIComponent(token)}/accept`, { method: 'POST' });
+  }
+
+  async setChildGuardian(id: string, childUserId: string, guardianUserId: string) {
+    return this.request<any>(`/households/${id}/children/${childUserId}/guardians`, {
+      method: 'POST',
+      body: JSON.stringify({ guardianUserId }),
+    });
+  }
+
+  async removeChildGuardian(id: string, childUserId: string, guardianUserId: string) {
+    return this.request<any>(`/households/${id}/children/${childUserId}/guardians/${guardianUserId}`, { method: 'DELETE' });
   }
 
   async getHousehold(id: string) {
@@ -91,11 +145,29 @@ class ApiClient {
 
   // Accounts
   async getAccounts() {
-    return this.request<any[]>('/accounts');
+    return this.request<Account[]>('/accounts');
   }
 
   async getAccount(id: string) {
     return this.request<any>(`/accounts/${id}`);
+  }
+
+  async grantAccountAccess(accountId: string, userId: string, role: AccountAccessRole) {
+    return this.request<any>(`/accounts/${accountId}/access`, {
+      method: 'POST',
+      body: JSON.stringify({ userId, role }),
+    });
+  }
+
+  async changeAccountAccess(accountId: string, userId: string, role: AccountAccessRole) {
+    return this.request<any>(`/accounts/${accountId}/access/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    });
+  }
+
+  async revokeAccountAccess(accountId: string, userId: string) {
+    return this.request<any>(`/accounts/${accountId}/access/${userId}`, { method: 'DELETE' });
   }
 
   // Transactions

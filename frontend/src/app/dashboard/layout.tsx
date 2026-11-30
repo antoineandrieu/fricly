@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
+import { HouseholdProvider } from '@/contexts/household-context';
+import { HouseholdGate, HouseholdSelector } from '@/components/household-selector';
 import { 
   LayoutDashboard, 
   CreditCard, 
@@ -12,7 +14,8 @@ import {
   Wallet, 
   LogOut,
   Menu,
-  X
+  X,
+  Users
 } from 'lucide-react';
 
 const navItems = [
@@ -20,6 +23,7 @@ const navItems = [
   { href: '/dashboard/accounts', label: 'Accounts', icon: Wallet },
   { href: '/dashboard/transactions', label: 'Transactions', icon: ArrowRightLeft },
   { href: '/dashboard/budgets', label: 'Budgets', icon: PieChart },
+  { href: '/dashboard/family', label: 'Famille', icon: Users },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -50,6 +54,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   };
 
   return (
+    <HouseholdProvider>
     <div className="min-h-screen bg-gray-50 flex">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
@@ -69,6 +74,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="p-6 border-b border-gray-200">
             <h1 className="text-2xl font-bold text-gray-900">Fricly</h1>
             <p className="text-sm text-gray-500 mt-1">{user.name}</p>
+            <div className="mt-4"><HouseholdSelector /></div>
           </div>
 
           <nav className="flex-1 p-4 space-y-1">
@@ -122,9 +128,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </header>
 
         <main className="flex-1 p-4 lg:p-8 overflow-auto">
-          {children}
+          <HouseholdGate>{children}</HouseholdGate>
         </main>
       </div>
     </div>
+    </HouseholdProvider>
   );
 }

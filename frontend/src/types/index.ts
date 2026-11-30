@@ -17,9 +17,48 @@ export interface HouseholdMember {
   id: string;
   userId: string;
   householdId: string;
-  role: 'ADMIN' | 'MEMBER' | 'VIEWER';
+  role: HouseholdRole;
   joinedAt: string;
-  user: User;
+  user: Pick<User, 'id' | 'name'> & Partial<Pick<User, 'email'>>;
+}
+
+export type HouseholdRole = 'ADMIN' | 'MEMBER' | 'VIEWER' | 'CHILD';
+export type AccountAccessRole = 'OWNER' | 'VIEWER';
+export type InvitableRole = 'MEMBER' | 'CHILD';
+
+export interface HouseholdSummary {
+  id: string;
+  name: string;
+}
+
+export interface AccountAccess {
+  userId: string;
+  role: AccountAccessRole;
+  user: { id: string; name: string };
+}
+
+export interface HouseholdInvite {
+  id: string;
+  email: string;
+  role: HouseholdRole;
+  expiresAt: string;
+  createdAt?: string;
+}
+
+/** Creation response only: carries the raw token, which the API never returns again. */
+export interface CreatedHouseholdInvite extends HouseholdInvite {
+  householdId: string;
+  token: string;
+}
+
+export interface ChildGuardianLink {
+  childUserId: string;
+  guardianUserId: string;
+}
+
+export interface AccessMutation {
+  userId: string;
+  role: AccountAccessRole;
 }
 
 export interface Account {
@@ -34,6 +73,8 @@ export interface Account {
   type: 'CURRENT' | 'SAVINGS' | 'CREDIT' | 'INVESTMENT' | 'OTHER';
   balance: number;
   lastSyncAt: string | null;
+  access?: AccountAccess[];
+  myRole?: AccountAccessRole;
 }
 
 export interface Transaction {

@@ -1,0 +1,101 @@
+'use client';
+
+import { useState } from 'react';
+import { api } from '@/lib/api';
+import type { Account, HouseholdMember } from '@/types';
+
+type Mode = 'private' | 'family' | 'members';
+
+export function ShareDialog({ account, members, onClose, onSaved }: {
+  account: Account;
+  members: HouseholdMember[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const access = account.access ?? [];
+  const ownerIds = new Set(access.filter((entry) => entry.role === 'OWNER').map((entry) => entry.userId));
+  const candidates = members.filter((member) => !ownerIds.has(member.userId));
+  const currentViewers = new Set(access.filter((entry) => entry.role === 'VIEWER').map((entry) => entry.userId));
+
+  const initialMode: Mode = currentViewers.size === 0
+    ? 'private'
+    : candidates.length > 0 && candidates.every((member) => currentViewers.has(member.userId)) ? 'family' : 'members';
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [selected, setSelected] = useState<Set<string>>(new Set(currentViewers));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const chooseMode = (next: Mode) => {
+    setMode(next);
+    if (next === 'private') setSelected(new Set());
+    if (next === 'family') setSelected(new Set(candidates.map((member) => member.userId)));
+  };
+
+  const toggle = (userId: string) => {
+    const next = new Set(selected);
+    if (next.has(userId)) next.delete(userId);
+    else next.add(userId);
+    setSelected(next);
+  };
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const desired = mode === 'private' ? new Set<string>() : selected;
+      for (const userId of Array.from(desired)) {
+        if (!currentViewers.has(userId)) await api.grantAccountAccess(account.id, userId, 'VIEWER');
+      }
+      for (const userId of Array.from(currentViewers)) {
+        if (!desired.has(userId)) await api.revokeAccountAccess(account.id, userId);
+      }
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Enregistrement impossible');
+      setSaving(false);
+    }
+  };
+
+  const modes: { value: Mode; label: string }[] = [
+    { value: 'private', label: 'Privé' },
+    { value: 'family', label: 'Toute la famille' },
+    { value: 'members', label: 'Membres choisis' },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div role="dialog" aria-modal="true" aria-label={`Partager ${account.name}`} className="w-full max-w-md space-y-4 rounded-xl bg-white p-6">
+        <h2 className="text-lg font-semibold text-gray-900">Partager {account.name}</h2>
+        <p className="text-sm text-gray-500">Les personnes choisies pourront consulter ce compte, sans le modifier.</p>
+
+        <fieldset className="space-y-2">
+          {modes.map((item) => (
+            <label key={item.value} className="flex items-center gap-2 text-sm text-gray-800">
+              <input type="radio" name="visibility" checked={mode === item.value} onChange={() => chooseMode(item.value)} />
+              {item.label}
+            </label>
+          ))}
+        </fieldset>
+
+        {mode === 'members' && (
+          <fieldset className="space-y-2 border-t border-gray-100 pt-3">
+            {candidates.length === 0 && <p className="text-sm text-gray-500">Aucun autre membre.</p>}
+            {candidates.map((member) => (
+              <label key={member.userId} className="flex items-center gap-2 text-sm text-gray-800">
+                <input type="checkbox" checked={selected.has(member.userId)} onChange={() => toggle(member.userId)} />
+                {member.user.name}
+              </label>
+            ))}
+          </fieldset>
+        )}
+
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+
+        <div className="flex justify-end gap-2">
+          <button onClick={onClose} className="rounded-lg px-4 py-2 text-gray-600 hover:bg-gray-100">Annuler</button>
+          <button onClick={save} disabled={saving} className="rounded-lg bg-primary-600 px-4 py-2 text-white hover:bg-primary-700 disabled:opacity-50">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -7,10 +7,13 @@ const { api } = vi.hoisted(() => ({
     getAccounts: vi.fn(),
     getConnections: vi.fn(),
     syncConnection: vi.fn(),
+    getHouseholdMembers: vi.fn().mockResolvedValue([]),
   },
 }));
 
 vi.mock('@/lib/api', () => ({ api }));
+vi.mock('@/contexts/household-context', () => ({ useHousehold: () => ({ activeHouseholdId: 'h1', loading: false }) }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1', name: 'Alice' } }) }));
 
 describe('AccountsPage', () => {
   it('syncs an active connection then reloads accounts', async () => {
