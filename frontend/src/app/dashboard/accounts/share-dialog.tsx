@@ -6,11 +6,12 @@ import type { Account, HouseholdMember } from '@/types';
 
 type Mode = 'private' | 'family' | 'members';
 
-export function ShareDialog({ account, members, onClose, onSaved }: {
+export function ShareDialog({ account, members, onClose, onSaved, onChanged }: {
   account: Account;
   members: HouseholdMember[];
   onClose: () => void;
   onSaved: () => void;
+  onChanged: () => void;
 }) {
   const access = account.access ?? [];
   const ownerIds = new Set(access.filter((entry) => entry.role === 'OWNER').map((entry) => entry.userId));
@@ -38,13 +39,21 @@ export function ShareDialog({ account, members, onClose, onSaved }: {
     setSelected(next);
   };
 
+  const grant = async (userId: string) => {
+    try {
+      await api.grantAccountAccess(account.id, userId, 'VIEWER');
+    } catch (err) {
+      if ((err as { status?: number }).status !== 409) throw err;
+    }
+  };
+
   const save = async () => {
     setSaving(true);
     setError(null);
     try {
       const desired = mode === 'private' ? new Set<string>() : selected;
       for (const userId of Array.from(desired)) {
-        if (!currentViewers.has(userId)) await api.grantAccountAccess(account.id, userId, 'VIEWER');
+        if (!currentViewers.has(userId)) await grant(userId);
       }
       for (const userId of Array.from(currentViewers)) {
         if (!desired.has(userId)) await api.revokeAccountAccess(account.id, userId);
@@ -53,6 +62,7 @@ export function ShareDialog({ account, members, onClose, onSaved }: {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Enregistrement impossible');
       setSaving(false);
+      onChanged();
     }
   };
 

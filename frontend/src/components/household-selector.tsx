@@ -24,8 +24,16 @@ export function HouseholdSelector() {
 
 /** Renders children only once a validated household is active, remounting them on switch so every page refetches under the new id. */
 export function HouseholdGate({ children }: { children: React.ReactNode }) {
-  const { activeHouseholdId, loading } = useHousehold();
+  const { activeHouseholdId, loading, error, refreshHouseholds } = useHousehold();
   if (loading) return <div className="animate-pulse text-gray-500">Loading...</div>;
+  if (error && !activeHouseholdId) {
+    return (
+      <div role="alert" className="space-y-2 text-gray-700">
+        <p>Impossible de charger vos familles : {error}</p>
+        <button onClick={() => refreshHouseholds()} className="rounded-lg bg-primary-600 px-3 py-1 text-white">Réessayer</button>
+      </div>
+    );
+  }
   if (!activeHouseholdId) return <p className="text-gray-500">Aucune famille disponible.</p>;
   return <div key={activeHouseholdId}>{children}</div>;
 }

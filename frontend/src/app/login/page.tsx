@@ -3,7 +3,14 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { safeNext } from '@/lib/safe-next';
 import { useAuth } from '@/hooks/useAuth';
+
+function authLink(path: string) {
+  if (typeof window === 'undefined') return path;
+  const next = new URLSearchParams(window.location.search).get('next');
+  return next ? `${path}?next=${encodeURIComponent(safeNext(next))}` : path;
+}
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -19,7 +26,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      router.push('/dashboard');
+      router.push(safeNext(new URLSearchParams(window.location.search).get('next')));
     } catch (err: any) {
       setError(err.message || 'Login failed');
     } finally {
@@ -81,7 +88,7 @@ export default function LoginPage() {
 
         <p className="mt-6 text-center text-sm text-gray-600">
           Don't have an account?{' '}
-          <Link href="/register" className="text-primary-600 hover:text-primary-700 font-medium">
+          <Link href={authLink("/register")} className="text-primary-600 hover:text-primary-700 font-medium">
             Sign up
           </Link>
         </p>

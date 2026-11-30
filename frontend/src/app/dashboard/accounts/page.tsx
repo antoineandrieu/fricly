@@ -25,7 +25,8 @@ export default function AccountsPage() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState<string | null>(null);
   const [members, setMembers] = useState<HouseholdMember[]>([]);
-  const [sharing, setSharing] = useState<Account | null>(null);
+  const [sharingId, setSharingId] = useState<string | null>(null);
+  const sharing = accounts.find((account) => account.id === sharingId) ?? null;
   const { activeHouseholdId } = useHousehold();
   const activeRef = useRef(activeHouseholdId);
   activeRef.current = activeHouseholdId;
@@ -53,7 +54,7 @@ export default function AccountsPage() {
   useEffect(() => {
     if (!activeHouseholdId) return;
     setLoading(true);
-    setSharing(null);
+    setSharingId(null);
     loadAccounts();
   }, [activeHouseholdId, loadAccounts]);
 
@@ -142,7 +143,7 @@ export default function AccountsPage() {
               </button>
               {account.myRole === 'OWNER' && (
                 <button
-                  onClick={() => setSharing(account)}
+                  onClick={() => setSharingId(account.id)}
                   className="mt-2 w-full flex items-center justify-center gap-2 px-4 py-2 text-primary-700 hover:bg-primary-50 rounded-lg transition-colors"
                 >
                   <Share2 className="w-4 h-4" />
@@ -158,8 +159,9 @@ export default function AccountsPage() {
         <ShareDialog
           account={sharing}
           members={members}
-          onClose={() => setSharing(null)}
-          onSaved={() => { setSharing(null); loadAccounts(); }}
+          onClose={() => setSharingId(null)}
+          onChanged={loadAccounts}
+          onSaved={() => { setSharingId(null); loadAccounts(); }}
         />
       )}
 

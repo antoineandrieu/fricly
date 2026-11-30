@@ -4,9 +4,21 @@ import type {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 class ApiClient {
   private token: string | null = null;
   private householdId: string | null = null;
+  private householdNotFoundHandler: (() => void) | null = null;
+
+  setHouseholdNotFoundHandler(handler: (() => void) | null) {
+    this.householdNotFoundHandler = handler;
+  }
 
   /** Only call with an id already validated against the user's households. */
   setHouseholdId(id: string | null) {
@@ -36,7 +48,9 @@ class ApiClient {
     this.token = null;
     if (typeof window !== 'undefined') {
       localStorage.removeItem('token');
+      localStorage.removeItem('activeHouseholdId');
     }
+    this.householdId = null;
   }
 
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -55,7 +69,11 @@ class ApiClient {
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({ message: 'Request failed' }));
-      throw new Error(error.message || 'Request failed');
+      const message = error.message || 'Request failed';
+      if (response.status === 404 && message === 'Household not found' && this.needsHousehold(endpoint)) {
+        this.householdNotFoundHandler?.();
+      }
+      throw new ApiError(message, response.status);
     }
 
     return response.json();
@@ -118,7 +136,7 @@ class ApiClient {
   }
 
   async acceptInvite(token: string) {
-    return this.request<any>(`/invites/${encodeURIComponent(token)}/accept`, { method: 'POST' });
+    return this.request<HouseholdMember>(`/invites/${encodeURIComponent(token)}/accept`, { method: 'POST' });
   }
 
   async setChildGuardian(id: string, childUserId: string, guardianUserId: string) {

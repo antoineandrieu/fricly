@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { safeNext } from '@/lib/safe-next';
 import { useAuth } from '@/hooks/useAuth';
 
 export default function RegisterPage() {
@@ -13,6 +14,11 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
   const router = useRouter();
+  const [loginHref, setLoginHref] = useState('/login');
+  useEffect(() => {
+    const next = new URLSearchParams(window.location.search).get('next');
+    if (next) setLoginHref(`/login?next=${encodeURIComponent(safeNext(next))}`);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,7 +26,7 @@ export default function RegisterPage() {
     setLoading(true);
     try {
       await register(email, password, name);
-      router.push('/dashboard');
+      router.push(safeNext(new URLSearchParams(window.location.search).get('next')));
     } catch (err: any) {
       setError(err.message || 'Registration failed');
     } finally {
@@ -97,7 +103,7 @@ export default function RegisterPage() {
 
         <p className="mt-6 text-center text-sm text-gray-600">
           Already have an account?{' '}
-          <Link href="/login" className="text-primary-600 hover:text-primary-700 font-medium">
+          <Link href={loginHref} className="text-primary-600 hover:text-primary-700 font-medium">
             Sign in
           </Link>
         </p>

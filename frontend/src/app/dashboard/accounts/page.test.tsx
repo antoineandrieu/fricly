@@ -6,7 +6,7 @@ import { HouseholdSelector } from '@/components/household-selector';
 
 const { api } = vi.hoisted(() => ({
   api: {
-    getHouseholds: vi.fn(), setHouseholdId: vi.fn(),
+    getHouseholds: vi.fn(), setHouseholdId: vi.fn(), setHouseholdNotFoundHandler: vi.fn(),
     getAccounts: vi.fn(), getConnections: vi.fn(), syncConnection: vi.fn(),
     getHouseholdMembers: vi.fn(), grantAccountAccess: vi.fn(), revokeAccountAccess: vi.fn(),
   },
@@ -104,5 +104,31 @@ describe('AccountsPage family sharing', () => {
     await waitFor(() => expect(api.getAccounts).toHaveBeenCalledTimes(2));
     expect(api.setHouseholdId).toHaveBeenLastCalledWith('h2');
     expect(api.getHouseholdMembers).toHaveBeenLastCalledWith('h2');
+  });
+
+  it('treats a 409 on re-grant as success', async () => {
+    api.grantAccountAccess.mockRejectedValue(Object.assign(new Error('User already has access to this account'), { status: 409 }));
+    renderPage();
+    await screen.findByText('Livret A');
+    fireEvent.click(within(card('Livret A')).getByRole('button', { name: /partager/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByLabelText('Membres choisis'));
+    fireEvent.click(within(dialog).getByLabelText('Bob'));
+    fireEvent.click(within(dialog).getByRole('button', { name: /enregistrer/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('reloads access after a partial failure and keeps the dialog open with the error', async () => {
+    api.grantAccountAccess.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('boom'));
+    renderPage();
+    await screen.findByText('Livret A');
+    const before = api.getAccounts.mock.calls.length;
+    fireEvent.click(within(card('Livret A')).getByRole('button', { name: /partager/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByLabelText('Toute la famille'));
+    fireEvent.click(within(dialog).getByRole('button', { name: /enregistrer/i }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('boom');
+    await waitFor(() => expect(api.getAccounts.mock.calls.length).toBeGreaterThan(before));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });

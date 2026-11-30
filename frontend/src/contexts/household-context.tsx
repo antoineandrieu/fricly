@@ -10,8 +10,9 @@ interface HouseholdContextType {
   households: HouseholdSummary[];
   activeHouseholdId: string | null;
   loading: boolean;
+  error: string | null;
   setActiveHouseholdId: (id: string) => void;
-  refreshHouseholds: () => Promise<void>;
+  refreshHouseholds: (preferredId?: string) => Promise<void>;
 }
 
 const HouseholdContext = createContext<HouseholdContextType | null>(null);
@@ -28,6 +29,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
   const [households, setHouseholds] = useState<HouseholdSummary[]>([]);
   const [activeHouseholdId, setActiveId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const select = useCallback((id: string | null) => {
     api.setHouseholdId(id);
@@ -36,29 +38,38 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
     setActiveId(id);
   }, []);
 
-  const refreshHouseholds = useCallback(async () => {
+  const refreshHouseholds = useCallback(async (preferredId?: string) => {
     try {
       const fresh = await api.getHouseholds();
       setHouseholds(fresh);
+      setError(null);
       const stored = readStoredId();
-      const valid = fresh.find((household) => household.id === stored)?.id ?? fresh[0]?.id ?? null;
-      select(valid);
+      const pick = (id: string | null | undefined) => fresh.find((household) => household.id === id)?.id;
+      select(pick(preferredId) ?? pick(stored) ?? fresh[0]?.id ?? null);
+    } catch (err) {
+      // Keep the stored selection: a network failure must not look like "no household".
+      setError(err instanceof Error ? err.message : 'Chargement impossible');
     } finally {
       setLoading(false);
     }
   }, [select]);
 
   useEffect(() => {
-    refreshHouseholds().catch(() => select(null));
-  }, [refreshHouseholds, select]);
+    refreshHouseholds();
+  }, [refreshHouseholds]);
+
+  useEffect(() => {
+    api.setHouseholdNotFoundHandler(() => { refreshHouseholds(); });
+    return () => api.setHouseholdNotFoundHandler(null);
+  }, [refreshHouseholds]);
 
   const setActiveHouseholdId = useCallback((id: string) => {
     if (households.some((household) => household.id === id)) select(id);
   }, [households, select]);
 
   const value = useMemo(
-    () => ({ households, activeHouseholdId, loading, setActiveHouseholdId, refreshHouseholds }),
-    [households, activeHouseholdId, loading, setActiveHouseholdId, refreshHouseholds],
+    () => ({ households, activeHouseholdId, loading, error, setActiveHouseholdId, refreshHouseholds }),
+    [households, activeHouseholdId, loading, error, setActiveHouseholdId, refreshHouseholds],
   );
 
   return <HouseholdContext.Provider value={value}>{children}</HouseholdContext.Provider>;
