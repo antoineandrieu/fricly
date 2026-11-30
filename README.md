@@ -4,7 +4,7 @@
   <img src="https://via.placeholder.com/150x50?text=Fricly" alt="Fricly Logo" />
 </p>
 
-Fricly is an open-source, self-hostable, multi-user personal finance tracker that integrates with Yaxi Open Banking API. Track transactions, budgets, and gain spending insights for individuals and shared households.
+Fricly is an open-source, self-hostable, multi-user personal finance tracker. Track transactions, budgets, and gain spending insights for individuals and shared households.
 
 ---
 
@@ -94,11 +94,10 @@ DATABASE_URL=postgresql://fricly:fricly@postgres:5432/fricly
 JWT_SECRET=your-super-secret-jwt-key
 JWT_EXPIRES_IN=7d
 
-# Yaxi (optional - uses mock if not provided)
-YAXI_HMAC_KEY=base64-encoded-key
-YAXI_KEY_ID=api-key-xxx
-YAXI_API_URL=https://integration.yaxi.tech
-YAXI_USE_MOCK=true
+# Experimental self-hosted banking provider (server-only)
+BANKING_PROVIDER=mock
+OPEN_BANKING_IO_ENABLED=false
+# OPEN_BANKING_IO_CREDENTIALS_PATH=/run/secrets/open-banking-credentials.json
 
 # Frontend
 NEXT_PUBLIC_API_URL=http://localhost:3001
@@ -157,22 +156,16 @@ fricly/
 
 ---
 
-## 🔌 Yaxi Integration
+## 🔌 Experimental BYOOB banking
 
-Fricly includes a swappable adapter pattern for the financial data provider:
+Fricly defaults to `BANKING_PROVIDER=mock`. The experimental `open-banking-io` option is for a self-hosted deployment only.
 
-- **YaxiAdapter**: Production integration with real Yaxi API
-- **MockAdapter**: Demo mode with simulated bank data
+1. Export a credentials bundle from open-banking.io and keep it outside Git.
+2. Mount the bundle read-only into the backend container.
+3. Set `BANKING_PROVIDER=open-banking-io`, `OPEN_BANKING_IO_ENABLED=true`, and `OPEN_BANKING_IO_CREDENTIALS_PATH` to the in-container read-only path.
+4. Restart the backend and use the manual sync action from Accounts.
 
-To switch adapters, set `YAXI_USE_MOCK=true` (default) or use real Yaxi credentials.
-
-### Yaxi API Flow
-
-1. Backend issues a JWT service ticket
-2. Frontend uses ticket to call Yaxi client
-3. Yaxi returns signed JWT with financial data
-4. Backend verifies HMAC signature and ticket ID
-5. Data is parsed, categorized, and stored
+Never commit credentials, place them in `NEXT_PUBLIC_*`, or expose their path to the browser. This integration is experimental and must not be enabled in Fricly Cloud without explicit provider approval.
 
 ---
 

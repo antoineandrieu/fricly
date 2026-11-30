@@ -6,3 +6,4 @@ dist/
 .next/
 .worktrees/
 .superpowers/
+open-banking-credentials*.json

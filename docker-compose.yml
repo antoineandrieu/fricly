@@ -27,10 +27,9 @@ services:
       DATABASE_URL: postgresql://fricly:fricly@postgres:5432/fricly
       JWT_SECRET: ${JWT_SECRET:-super-secret-jwt-key-change-in-production}
       JWT_EXPIRES_IN: 7d
-      YAXI_HMAC_KEY: ${YAXI_HMAC_KEY:-8TRdU+PHTKg5Z61CMH4oLoVkynx2wGrokxuxDcoGgWdURBZ+rvxS8i0bYDFYd3JaH9cL9sssVK9ROlGTGqg5xw==}
-      YAXI_KEY_ID: ${YAXI_KEY_ID:-api-key-integration-2227f2f5-57d7-483e-aee2-12c6d7a2c35d}
-      YAXI_API_URL: https://integration.yaxi.tech
-      YAXI_USE_MOCK: "true"
+      BANKING_PROVIDER: ${BANKING_PROVIDER:-mock}
+      OPEN_BANKING_IO_ENABLED: ${OPEN_BANKING_IO_ENABLED:-false}
+      OPEN_BANKING_IO_CREDENTIALS_PATH: ${OPEN_BANKING_IO_CREDENTIALS_PATH:-}
       PORT: 3001
     ports:
       - "3001:3001"

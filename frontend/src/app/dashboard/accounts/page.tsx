@@ -7,6 +7,7 @@ import { Wallet, RefreshCw, Plus, Loader2, Building2 } from 'lucide-react';
 
 export default function AccountsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [connections, setConnections] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState<string | null>(null);
 
@@ -16,8 +17,9 @@ export default function AccountsPage() {
 
   const loadAccounts = async () => {
     try {
-      const data = await api.getAccounts();
-      setAccounts(data);
+      const [accountData, connectionData] = await Promise.all([api.getAccounts(), api.getConnections()]);
+      setAccounts(accountData);
+      setConnections(connectionData);
     } catch (err) {
       console.error(err);
     } finally {
@@ -26,9 +28,11 @@ export default function AccountsPage() {
   };
 
   const handleSync = async (accountId: string) => {
-    setSyncing(accountId);
+    const connection = connections.find((item) => item.status === 'active' && item.accounts?.some((account: Account) => account.id === accountId));
+    if (!connection) return;
+    setSyncing(connection.id);
     try {
-      await api.syncTransactions(accountId);
+      await api.syncConnection(connection.id);
       await loadAccounts();
     } catch (err) {
       console.error(err);
