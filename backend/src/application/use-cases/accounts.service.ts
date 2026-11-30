@@ -66,7 +66,7 @@ export class AccountsService {
   async changeAccessRole(accountId: string, targetUserId: string, role: AccountAccessRole, requesterId: string, householdId: string) {
     await this.accessService.requireAccountOwner(requesterId, accountId, householdId);
 
-    return this.prisma.$transaction(async (tx) => {
+    return this.serializable(async (tx) => {
       const row = await this.requireAccessRow(tx, accountId, targetUserId);
       if (row.role === AccountAccessRole.OWNER && role !== AccountAccessRole.OWNER) {
         await this.requireAnotherOwner(tx, accountId);
@@ -75,13 +75,13 @@ export class AccountsService {
         where: { accountId_userId: { accountId, userId: targetUserId } },
         data: { role },
       });
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    });
   }
 
   async revokeAccess(accountId: string, targetUserId: string, requesterId: string, householdId: string) {
     await this.accessService.requireAccountOwner(requesterId, accountId, householdId);
 
-    return this.prisma.$transaction(async (tx) => {
+    return this.serializable(async (tx) => {
       const row = await this.requireAccessRow(tx, accountId, targetUserId);
       if (row.role === AccountAccessRole.OWNER) {
         await this.requireAnotherOwner(tx, accountId);
@@ -89,7 +89,19 @@ export class AccountsService {
       return tx.accountAccess.delete({
         where: { accountId_userId: { accountId, userId: targetUserId } },
       });
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    });
+  }
+
+  /** Serializable transaction; a concurrent-write conflict (P2034) is a client-visible 409, not a 500. */
+  private async serializable<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    try {
+      return await this.prisma.$transaction(fn, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+        throw new ConflictException('Concurrent access change, please retry');
+      }
+      throw error;
+    }
   }
 
   private async requireHouseholdTarget(userId: string, householdId: string) {

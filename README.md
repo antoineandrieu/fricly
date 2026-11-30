@@ -129,6 +129,68 @@ npm run dev
 
 ---
 
+## 👨‍👩‍👧 Family account sharing
+
+### Roles & visibility
+
+| Level | Role | What it means |
+|-------|------|---------------|
+| Household | `ADMIN` | Manages members, invites and guardians. Sees only accounts they have access to. |
+| Household | `MEMBER` | Regular adult member. |
+| Household | `VIEWER` | Household role with no write rights. |
+| Household | `CHILD` | Child member; accounts they own are also visible/manageable by their guardians. |
+| Account | `OWNER` | Reads and writes the account and its transactions, manages sharing. An account always keeps at least one owner (a joint account has several). |
+| Account | `VIEWER` | Read-only on the account and its transactions. |
+
+- Being in a household reveals **no** account by itself. Visibility comes only from an account access row, or from being a guardian (household `ADMIN`) of a `CHILD` who owns it.
+- A second admin who is not the child's guardian does not see the child's accounts. A guardian link never exposes an adult's accounts.
+- Every request carries `X-Household-Id`; dashboards, trends and net worth are computed per household and per caller, never across households.
+- New synced accounts get exactly one `OWNER`: the user who triggered the sync. Syncing never changes the access of existing accounts.
+- Invitations: the API returns a one-time token that the admin copies and sends by hand (**copy-only in V1, no SMTP yet**). Only the SHA-256 hash is stored. Invites expire after 7 days, can be revoked, are single-use and only work for the invited email. Accepting one creates a membership but grants access to **no** existing account.
+
+### Migrating an existing database
+
+The `20261130160000_family_account_sharing` migration adds per-account access rows.
+
+1. **Back up PostgreSQL first** (e.g. `pg_dump -Fc "$DATABASE_URL" > fricly-before-sharing.dump`). Test the restore on a scratch database.
+2. Apply it: `cd backend && npx prisma migrate deploy`.
+3. Legacy accounts get `OWNER` = the **oldest `ADMIN`** of their household. **The migration aborts if any account belongs to a household with no `ADMIN`**; fix the data (promote a member to `ADMIN`) and rerun.
+4. Rollback = restore the backup; there is no down migration.
+
+### Running the tests
+
+```bash
+cd backend && npm test -- --runInBand && npm run build
+cd frontend && npm test && npm run build
+```
+
+**Real-database end-to-end test** (authorization boundary, real Prisma filters, Serializable transactions). It is skipped unless `E2E_DATABASE_URL` is set. It **wipes the `public` schema** and runs `prisma migrate deploy`, so use a disposable database whose name contains `e2e` (the test refuses otherwise). Requires `psql`.
+
+```bash
+docker run -d --name fricly-e2e -e POSTGRES_PASSWORD=e2e -e POSTGRES_DB=e2e \
+  -p 127.0.0.1:54329:5432 postgres:16-alpine
+sleep 5
+cd backend
+E2E_DATABASE_URL=postgresql://postgres:e2e@127.0.0.1:54329/e2e \
+  npx jest --runInBand family-sharing.e2e
+docker stop fricly-e2e && docker rm fricly-e2e
+```
+
+The env-gated migration test works the same way with `MIGRATION_TEST_DATABASE_URL`.
+
+### Manual multi-user verification
+
+1. Register three users (A, B, C). As A create a household, add B (`MEMBER`) and C (`CHILD`), and make A a guardian of C.
+2. As A, sync the mock connection: A owns the new accounts, B and C see none.
+3. As A, share one account with B as `VIEWER`: B sees it read-only (creating/editing/deleting transactions and changing sharing return 404). Make B a second `OWNER` of a joint account.
+4. As C, own an account: A (guardian) sees it, another admin does not.
+5. Revoke B's access: B gets 404 on the account immediately.
+6. Try removing the last owner of an account: rejected.
+7. Switch households in the UI: totals only reflect the active household.
+8. Invite an unregistered email: copy the link, register with that email, open the link. The new member sees no existing account until one is shared.
+
+---
+
 ## 📁 Project Structure
 
 ```

@@ -24,3 +24,20 @@ describe('AccountsService visibility metadata', () => {
     expect(accessService.ownerAccountWhere).toHaveBeenCalledWith('u1', 'h1');
   });
 });
+
+describe('AccountsService concurrent owner changes', () => {
+  it.each(['changeAccessRole', 'revokeAccess'] as const)('%s maps a Serializable conflict (P2034) to 409 instead of 500', async (method) => {
+    const { ConflictException } = await import('@nestjs/common');
+    const { Prisma } = await import('@prisma/client');
+    const prisma: any = {
+      $transaction: jest.fn().mockRejectedValue(new Prisma.PrismaClientKnownRequestError('conflict', { code: 'P2034', clientVersion: 'x' })),
+    };
+    const accessService: any = { requireAccountOwner: jest.fn().mockResolvedValue(undefined) };
+    const service = new AccountsService(prisma, accessService);
+
+    const call = method === 'changeAccessRole'
+      ? service.changeAccessRole('a1', 'u2', 'VIEWER' as any, 'u1', 'h1')
+      : service.revokeAccess('a1', 'u2', 'u1', 'h1');
+    await expect(call).rejects.toBeInstanceOf(ConflictException);
+  });
+});

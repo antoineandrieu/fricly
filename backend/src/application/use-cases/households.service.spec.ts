@@ -194,6 +194,7 @@ describe('HouseholdsService family workflows', () => {
     expect(prisma.householdInvite.update).toHaveBeenCalledWith({
       where: { id: 'invite-1' },
       data: { revokedAt: expect.any(Date) },
+      select: { id: true, householdId: true, email: true, role: true, expiresAt: true, revokedAt: true },
     });
   });
 

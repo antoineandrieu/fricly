@@ -167,7 +167,9 @@ export class HouseholdsService {
     const invite = await this.prisma.householdInvite.findUnique({ where: { id: inviteId } });
     if (!invite) throw new NotFoundException('Invitation not found');
     await this.requireAdmin(invite.householdId, requesterId);
-    return this.prisma.householdInvite.update({ where: { id: inviteId }, data: { revokedAt: new Date() } });
+    return this.prisma.householdInvite.update({ where: { id: inviteId }, data: { revokedAt: new Date() },
+      select: { id: true, householdId: true, email: true, role: true, expiresAt: true, revokedAt: true },
+    });
   }
 
   async setGuardian(childUserId: string, guardianUserId: string, householdId: string, requesterId: string) {
