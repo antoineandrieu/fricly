@@ -1,5 +1,6 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Request } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Request, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { HouseholdRole } from '@prisma/client';
 import { HouseholdsService } from '../../application/use-cases/households.service';
 
 class CreateHouseholdDto {
@@ -8,7 +9,16 @@ class CreateHouseholdDto {
 
 class AddMemberDto {
   email: string;
-  role: string;
+  role: HouseholdRole;
+}
+
+class CreateInviteDto {
+  email: string;
+  role: HouseholdRole;
+}
+
+class SetGuardianDto {
+  guardianUserId: string;
 }
 
 @Controller('households')
@@ -17,35 +27,52 @@ export class HouseholdsController {
   constructor(private householdsService: HouseholdsService) {}
 
   @Post()
-  async create(@Body() dto: CreateHouseholdDto, @Request() req: any) {
+  create(@Body() dto: CreateHouseholdDto, @Request() req: any) {
     return this.householdsService.create(dto.name, req.user.userId);
   }
 
   @Get()
-  async list(@Request() req: any) {
+  list(@Request() req: any) {
     return this.householdsService.list(req.user.userId);
   }
 
   @Get(':id')
-  async get(@Param('id') id: string, @Request() req: any) {
+  get(@Param('id') id: string, @Request() req: any) {
     return this.householdsService.getById(id, req.user.userId);
   }
 
+  @Get(':id/members')
+  listMembers(@Param('id') id: string, @Request() req: any) {
+    return this.householdsService.listMembers(id, req.user.userId);
+  }
+
   @Post(':id/members')
-  async addMember(
-    @Param('id') id: string,
-    @Body() dto: AddMemberDto,
-    @Request() req: any,
-  ) {
+  addMember(@Param('id') id: string, @Body() dto: AddMemberDto, @Request() req: any) {
     return this.householdsService.addMember(id, dto.email, dto.role, req.user.userId);
   }
 
   @Delete(':id/members/:userId')
-  async removeMember(
-    @Param('id') id: string,
-    @Param('userId') userId: string,
-    @Request() req: any,
-  ) {
+  removeMember(@Param('id') id: string, @Param('userId') userId: string, @Request() req: any) {
     return this.householdsService.removeMember(id, userId, req.user.userId);
+  }
+
+  @Post(':id/invites')
+  createInvite(@Param('id') id: string, @Body() dto: CreateInviteDto, @Request() req: any) {
+    return this.householdsService.createInvite({ householdId: id, email: dto.email, role: dto.role }, req.user.userId);
+  }
+
+  @Delete(':id/invites/:inviteId')
+  revokeInvite(@Param('inviteId') inviteId: string, @Request() req: any) {
+    return this.householdsService.revokeInvite(inviteId, req.user.userId);
+  }
+
+  @Post(':id/children/:childUserId/guardians')
+  setGuardian(@Param('id') id: string, @Param('childUserId') childUserId: string, @Body() dto: SetGuardianDto, @Request() req: any) {
+    return this.householdsService.setGuardian(childUserId, dto.guardianUserId, id, req.user.userId);
+  }
+
+  @Delete(':id/children/:childUserId/guardians/:guardianUserId')
+  removeGuardian(@Param('id') id: string, @Param('childUserId') childUserId: string, @Param('guardianUserId') guardianUserId: string, @Request() req: any) {
+    return this.householdsService.removeGuardian(childUserId, guardianUserId, id, req.user.userId);
   }
 }

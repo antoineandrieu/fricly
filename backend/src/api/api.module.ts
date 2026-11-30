@@ -6,12 +6,14 @@ import { TransactionsController } from './controllers/transactions.controller';
 import { BudgetsController } from './controllers/budgets.controller';
 import { InsightsController } from './controllers/insights.controller';
 import { ConnectionsController } from './controllers/connections.controller';
+import { InvitesController } from './controllers/invites.controller';
 import { CategoriesController, TagsController } from './controllers/categories.controller';
 
 @Module({
   imports: [ApplicationModule],
   controllers: [
     HouseholdsController,
+    InvitesController,
     AccountsController,
     TransactionsController,
     BudgetsController,
