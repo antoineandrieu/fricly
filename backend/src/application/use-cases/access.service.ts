@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { AccountAccessRole, Prisma } from '@prisma/client';
+import { AccountAccessRole, HouseholdRole, Prisma } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 
 @Injectable()
@@ -34,6 +34,9 @@ export class AccessService {
             some: {
               role: AccountAccessRole.OWNER,
               user: {
+                householdMemberships: {
+                  some: { householdId, role: HouseholdRole.CHILD },
+                },
                 childGuardianships: {
                   some: {
                     householdId,
@@ -67,6 +70,9 @@ export class AccessService {
               some: {
                 role: AccountAccessRole.OWNER,
                 user: {
+                  householdMemberships: {
+                    some: { householdId, role: HouseholdRole.CHILD },
+                  },
                   childGuardianships: {
                     some: {
                       householdId,

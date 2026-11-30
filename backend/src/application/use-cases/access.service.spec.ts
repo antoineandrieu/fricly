@@ -97,6 +97,9 @@ describe('AccessService', () => {
             some: {
               role: AccountAccessRole.OWNER,
               user: {
+                householdMemberships: {
+                  some: { householdId: 'household-a', role: HouseholdRole.CHILD },
+                },
                 childGuardianships: {
                   some: {
                     householdId: 'household-a',
@@ -107,6 +110,27 @@ describe('AccessService', () => {
                       },
                     },
                   },
+                },
+              },
+            },
+          },
+        },
+      ],
+    });
+  });
+
+  it('denies guardian visibility when the account owner is an adult household member', () => {
+    const service = new AccessService({} as any);
+
+    expect(service.accessibleAccountWhere('guardian', 'household-a')).toMatchObject({
+      OR: [
+        {},
+        {
+          access: {
+            some: {
+              user: {
+                householdMemberships: {
+                  some: { householdId: 'household-a', role: HouseholdRole.CHILD },
                 },
               },
             },
@@ -135,6 +159,9 @@ describe('AccessService', () => {
               some: {
                 role: AccountAccessRole.OWNER,
                 user: {
+                  householdMemberships: {
+                    some: { householdId: 'household-a', role: HouseholdRole.CHILD },
+                  },
                   childGuardianships: {
                     some: {
                       householdId: 'household-a',
@@ -152,6 +179,20 @@ describe('AccessService', () => {
           },
         ],
       },
+    });
+  });
+
+  it('denies guardian management when the account owner is an adult household member', async () => {
+    const prisma: any = {
+      householdMember: { findUnique: jest.fn().mockResolvedValue({ role: HouseholdRole.ADMIN }) },
+      account: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+    const service = new AccessService(prisma);
+
+    await expect(service.requireAccountOwner('guardian', 'adult-account', 'household-a')).rejects.toBeInstanceOf(NotFoundException);
+    const guardianOwner = prisma.account.findFirst.mock.calls[0][0].where.OR[1].access.some.user;
+    expect(guardianOwner.householdMemberships).toEqual({
+      some: { householdId: 'household-a', role: HouseholdRole.CHILD },
     });
   });
 
