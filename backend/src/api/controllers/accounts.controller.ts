@@ -1,31 +1,37 @@
-import { Controller, Get, Post, Param, Body, UseGuards, Request, Query } from '@nestjs/common';
+import { Controller, Get, Headers, NotFoundException, Param, Request, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { AccountsService } from '../../application/use-cases/accounts.service';
-import { HouseholdsService } from '../../application/use-cases/households.service';
+import { AccessService } from '../../application/use-cases/access.service';
 
 @Controller('accounts')
 @UseGuards(AuthGuard('jwt'))
 export class AccountsController {
   constructor(
     private accountsService: AccountsService,
-    private householdsService: HouseholdsService,
+    private accessService: AccessService,
   ) {}
 
-  private async getHouseholdId(req: any): Promise<string> {
-    const household = await this.householdsService.getHouseholdByUserId(req.user.userId);
-    if (!household) throw new Error('No household found');
-    return household.id;
+  private async authorizedAccountWhere(req: any, householdId: string | undefined) {
+    if (!householdId?.trim()) {
+      throw new NotFoundException('Household not found');
+    }
+
+    const userId = req.user.userId;
+    await this.accessService.requireHouseholdMember(userId, householdId);
+    return this.accessService.accessibleAccountWhere(userId, householdId);
   }
 
   @Get()
-  async list(@Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.accountsService.list(householdId);
+  async list(@Request() req: any, @Headers('x-household-id') householdId: string | undefined) {
+    return this.accountsService.list(await this.authorizedAccountWhere(req, householdId));
   }
 
   @Get(':id')
-  async get(@Param('id') id: string, @Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.accountsService.getById(id, householdId);
+  async get(
+    @Param('id') id: string,
+    @Request() req: any,
+    @Headers('x-household-id') householdId: string | undefined,
+  ) {
+    return this.accountsService.getById(id, await this.authorizedAccountWhere(req, householdId));
   }
 }

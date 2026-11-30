@@ -1,7 +1,8 @@
-import { AccountAccessRole } from '@prisma/client';
+import { AccountAccessRole, HouseholdRole } from '@prisma/client';
+import { NotFoundException } from '@nestjs/common';
 import { AccessService } from './access.service';
 
-describe('AccessService.grantOwnerAccess', () => {
+describe('AccessService', () => {
   it('creates one owner access row for an imported account', async () => {
     const prisma: any = {
       accountAccess: {
@@ -56,5 +57,111 @@ describe('AccessService.grantOwnerAccess', () => {
     expect(prisma.accountAccess.upsert).toHaveBeenLastCalledWith(expect.objectContaining({
       where: { accountId_userId: { accountId: 'imported-account', userId: 'alice' } },
     }));
+  });
+
+  it('allows a member to select each household they belong to', async () => {
+    const prisma: any = {
+      householdMember: { findUnique: jest.fn().mockResolvedValue({ role: HouseholdRole.MEMBER }) },
+    };
+    const service = new AccessService(prisma);
+
+    await expect(service.requireHouseholdMember('alice', 'household-a')).resolves.toBeUndefined();
+    await expect(service.requireHouseholdMember('alice', 'household-b')).resolves.toBeUndefined();
+
+    expect(prisma.householdMember.findUnique).toHaveBeenNthCalledWith(1, {
+      where: { userId_householdId: { userId: 'alice', householdId: 'household-a' } },
+    });
+    expect(prisma.householdMember.findUnique).toHaveBeenNthCalledWith(2, {
+      where: { userId_householdId: { userId: 'alice', householdId: 'household-b' } },
+    });
+  });
+
+  it('returns not found when a user selects an unjoined household', async () => {
+    const prisma: any = {
+      householdMember: { findUnique: jest.fn().mockResolvedValue(null) },
+    };
+    const service = new AccessService(prisma);
+
+    await expect(service.requireHouseholdMember('alice', 'household-bob')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('builds an account predicate for explicit owner, viewer, and joint-owner access', () => {
+    const service = new AccessService({} as any);
+
+    expect(service.accessibleAccountWhere('alice', 'household-a')).toEqual({
+      householdId: 'household-a',
+      OR: [
+        { access: { some: { userId: 'alice' } } },
+        {
+          access: {
+            some: {
+              role: AccountAccessRole.OWNER,
+              user: {
+                childGuardianships: {
+                  some: {
+                    householdId: 'household-a',
+                    guardianUserId: 'alice',
+                    guardianUser: {
+                      householdMemberships: {
+                        some: { householdId: 'household-a', role: HouseholdRole.ADMIN },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      ],
+    });
+  });
+
+  it('allows an admin guardian to manage an account owned by their child', async () => {
+    const prisma: any = {
+      householdMember: { findUnique: jest.fn().mockResolvedValue({ role: HouseholdRole.ADMIN }) },
+      account: { findFirst: jest.fn().mockResolvedValue({ id: 'child-account' }) },
+    };
+    const service = new AccessService(prisma);
+
+    await expect(service.requireAccountOwner('guardian', 'child-account', 'household-a')).resolves.toBeUndefined();
+    expect(prisma.account.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'child-account',
+        householdId: 'household-a',
+        OR: [
+          { access: { some: { userId: 'guardian', role: AccountAccessRole.OWNER } } },
+          {
+            access: {
+              some: {
+                role: AccountAccessRole.OWNER,
+                user: {
+                  childGuardianships: {
+                    some: {
+                      householdId: 'household-a',
+                      guardianUserId: 'guardian',
+                      guardianUser: {
+                        householdMemberships: {
+                          some: { householdId: 'household-a', role: HouseholdRole.ADMIN },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+  });
+
+  it('returns not found when an adult is not guardian of the child owner', async () => {
+    const prisma: any = {
+      householdMember: { findUnique: jest.fn().mockResolvedValue({ role: HouseholdRole.ADMIN }) },
+      account: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+    const service = new AccessService(prisma);
+
+    await expect(service.requireAccountOwner('other-adult', 'child-account', 'household-a')).rejects.toBeInstanceOf(NotFoundException);
   });
 });
