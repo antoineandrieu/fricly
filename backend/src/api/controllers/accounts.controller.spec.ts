@@ -48,7 +48,7 @@ describe('AccountsController', () => {
 
     expect(accessService.requireHouseholdMember).toHaveBeenCalledWith('alice', 'household-a');
     expect(accessService.accessibleAccountWhere).toHaveBeenCalledWith('alice', 'household-a');
-    expect(accountsService.list).toHaveBeenCalledWith(accountWhere);
+    expect(accountsService.list).toHaveBeenCalledWith(accountWhere, { userId: 'alice', householdId: 'household-a' });
   });
 
   it('uses the selected household and account ACL predicate for a valid detail request', async () => {
@@ -58,6 +58,6 @@ describe('AccountsController', () => {
 
     expect(accessService.requireHouseholdMember).toHaveBeenCalledWith('alice', 'household-a');
     expect(accessService.accessibleAccountWhere).toHaveBeenCalledWith('alice', 'household-a');
-    expect(accountsService.getById).toHaveBeenCalledWith('account-1', accountWhere);
+    expect(accountsService.getById).toHaveBeenCalledWith('account-1', accountWhere, { userId: 'alice', householdId: 'household-a' });
   });
 });
