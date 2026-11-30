@@ -77,26 +77,53 @@ export class ConnectionsService {
     const connection = await this.prisma.bankConnection.findFirst({
       where: { id: connectionId, householdId },
       include: { accounts: true },
-    });
+    }) as any;
 
-    if (!connection) {
-      throw new NotFoundException('Connection not found');
+    if (!connection) throw new NotFoundException('Connection not found');
+
+    if (connection.consentExpiresAt && connection.consentExpiresAt <= new Date()) {
+      await (this.prisma.bankConnection as any).update({
+        where: { id: connectionId },
+        data: { status: 'reconnect_required' },
+      });
+      return { accountsCreated: 0, accountsUpdated: 0, transactionsCreated: 0, transactionsUpdated: 0, syncedAt: null };
     }
 
-    const now = new Date();
-    await this.prisma.bankConnection.update({
-      where: { id: connectionId },
-      data: { lastSyncAt: now },
+    const providerResult = await (this.financialProvider as any).sync({
+      provider: connection.provider,
+      providerConnectionId: connection.providerConnectionId,
+      status: connection.status,
+      consentExpiresAt: connection.consentExpiresAt,
     });
+    let accountsCreated = 0;
+    let transactionsCreated = 0;
 
-    for (const account of connection.accounts) {
-      const accountRef = { iban: account.iban || '', currency: account.currency };
-      this.financialProvider.issueTicket('Transactions', { account: accountRef } as any);
-      this.financialProvider.issueTicket('Balances');
-      
-      console.log('Would sync transactions and balances for:', account.name);
+    for (const account of providerResult.accounts) {
+      const existing = await (this.prisma.account as any).findUnique?.({
+        where: { bankConnectionId_externalId: { bankConnectionId: connectionId, externalId: account.externalId } },
+      });
+      const stored = await (this.prisma.account as any).upsert({
+        where: { bankConnectionId_externalId: { bankConnectionId: connectionId, externalId: account.externalId } },
+        create: { ...account, bankConnectionId: connectionId, householdId },
+        update: { ...account, lastSyncAt: new Date() },
+      });
+      if (!existing) accountsCreated++;
+
+      for (const transaction of providerResult.transactions.filter((item) => item.accountExternalId === account.externalId)) {
+        const transactionExisting = await (this.prisma.transaction as any).findUnique?.({
+          where: { accountId_externalId: { accountId: stored.id, externalId: transaction.externalId } },
+        });
+        await (this.prisma.transaction as any).upsert({
+          where: { accountId_externalId: { accountId: stored.id, externalId: transaction.externalId } },
+          create: { ...transaction, accountId: stored.id, householdId },
+          update: { ...transaction },
+        });
+        if (!transactionExisting) transactionsCreated++;
+      }
     }
 
-    return { synced: true, syncedAt: now };
+    const syncedAt = new Date();
+    await this.prisma.bankConnection.update({ where: { id: connectionId }, data: { lastSyncAt: syncedAt, status: 'active' } });
+    return { accountsCreated, accountsUpdated: providerResult.accounts.length - accountsCreated, transactionsCreated, transactionsUpdated: providerResult.transactions.length - transactionsCreated, syncedAt };
   }
 }
