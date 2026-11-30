@@ -8,25 +8,47 @@ import { AccessService } from './access.service';
 export class AccountsService {
   constructor(private prisma: PrismaService, private accessService: AccessService) {}
 
-  async list(where: Prisma.AccountWhereInput) {
-    return this.prisma.account.findMany({
+  private readonly accessInclude = {
+    select: { userId: true, role: true, user: { select: { id: true, name: true } } },
+  } as const;
+
+  async list(where: Prisma.AccountWhereInput, viewer?: { userId: string; householdId: string }) {
+    const accounts = await this.prisma.account.findMany({
       where,
-      include: { bankConnection: { select: SAFE_CONNECTION_FIELDS } },
+      include: { bankConnection: { select: SAFE_CONNECTION_FIELDS }, access: this.accessInclude },
       orderBy: { name: 'asc' },
     });
+    return this.withMyRole(accounts, viewer);
   }
 
-  async getById(id: string, where: Prisma.AccountWhereInput) {
+  async getById(id: string, where: Prisma.AccountWhereInput, viewer?: { userId: string; householdId: string }) {
     const account = await this.prisma.account.findFirst({
       where: { id, ...where },
-      include: { bankConnection: { select: SAFE_CONNECTION_FIELDS }, transactions: { take: 10, orderBy: { date: 'desc' } } },
+      include: {
+        bankConnection: { select: SAFE_CONNECTION_FIELDS },
+        access: this.accessInclude,
+        transactions: { take: 10, orderBy: { date: 'desc' } },
+      },
     });
 
     if (!account) {
       throw new NotFoundException('Account not found');
     }
 
-    return account;
+    return (await this.withMyRole([account], viewer))[0];
+  }
+
+  private async withMyRole<T extends { id: string }>(accounts: T[], viewer?: { userId: string; householdId: string }) {
+    if (!viewer || accounts.length === 0) return accounts.map((account) => ({ ...account, myRole: AccountAccessRole.VIEWER }));
+    const owned = await this.prisma.account.findMany({
+      where: { id: { in: accounts.map((account) => account.id) }, ...this.accessService.ownerAccountWhere(viewer.userId, viewer.householdId) },
+      select: { id: true },
+    });
+    const ownedIds = new Set(owned.map((account) => account.id));
+    return accounts.map((account) => ({
+      ...account,
+      myRole: ownedIds.has(account.id) ? AccountAccessRole.OWNER : AccountAccessRole.VIEWER,
+    }));
   }
 
   async grantAccess(accountId: string, targetUserId: string, role: AccountAccessRole, requesterId: string, householdId: string) {

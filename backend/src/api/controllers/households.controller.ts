@@ -61,6 +61,16 @@ export class HouseholdsController {
     return this.householdsService.listMembers(id, req.user.userId);
   }
 
+  @Get(':id/invites')
+  listInvites(@Param('id') id: string, @Request() req: any) {
+    return this.householdsService.listInvites(id, req.user.userId);
+  }
+
+  @Get(':id/guardians')
+  listGuardians(@Param('id') id: string, @Request() req: any) {
+    return this.householdsService.listGuardians(id, req.user.userId);
+  }
+
   @Post(':id/members')
   addMember(@Param('id') id: string, @Body() dto: AddMemberDto, @Request() req: any) {
     return this.householdsService.addMember(id, dto.email, dto.role, req.user.userId);

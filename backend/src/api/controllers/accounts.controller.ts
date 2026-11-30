@@ -41,7 +41,7 @@ export class AccountsController {
 
   @Get()
   async list(@Request() req: any, @Headers('x-household-id') householdId: string | undefined) {
-    return this.accountsService.list(await this.authorizedAccountWhere(req, householdId));
+    return this.accountsService.list(await this.authorizedAccountWhere(req, householdId), { userId: req.user.userId, householdId: householdId! });
   }
 
   @Get(':id')
@@ -50,7 +50,7 @@ export class AccountsController {
     @Request() req: any,
     @Headers('x-household-id') householdId: string | undefined,
   ) {
-    return this.accountsService.getById(id, await this.authorizedAccountWhere(req, householdId));
+    return this.accountsService.getById(id, await this.authorizedAccountWhere(req, householdId), { userId: req.user.userId, householdId: householdId! });
   }
 
   private requireHousehold(householdId: string | undefined): string {

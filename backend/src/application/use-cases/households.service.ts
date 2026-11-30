@@ -56,6 +56,23 @@ export class HouseholdsService {
     });
   }
 
+  async listInvites(householdId: string, requesterId: string) {
+    await this.requireAdmin(householdId, requesterId);
+    return this.prisma.householdInvite.findMany({
+      where: { householdId, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+      select: { id: true, email: true, role: true, expiresAt: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async listGuardians(householdId: string, requesterId: string) {
+    await this.accessService.requireHouseholdMember(requesterId, householdId);
+    return this.prisma.childGuardian.findMany({
+      where: { householdId },
+      select: { childUserId: true, guardianUserId: true },
+    });
+  }
+
   async addMember(householdId: string, email: string, role: HouseholdRole, adminUserId: string) {
     await this.requireAdmin(householdId, adminUserId);
     const normalizedEmail = this.normalizeEmail(email);

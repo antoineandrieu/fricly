@@ -304,4 +304,33 @@ describe('HouseholdsService family workflows', () => {
       include: { household: { include: { members: { include: { user: { select: { id: true, email: true, name: true } } } } } } },
     });
   });
+
+  it('lists only pending invitations without token hashes for admins', async () => {
+    const prisma = createPrisma({
+      householdMember: { findUnique: jest.fn().mockResolvedValue({ role: HouseholdRole.ADMIN }) },
+      householdInvite: { findMany: jest.fn().mockResolvedValue([]) },
+    });
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) } as any);
+
+    await service.listInvites('household-1', 'admin-1');
+
+    expect(prisma.householdInvite.findMany).toHaveBeenCalledWith({
+      where: { householdId: 'household-1', acceptedAt: null, revokedAt: null, expiresAt: { gt: expect.any(Date) } },
+      select: { id: true, email: true, role: true, expiresAt: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    });
+  });
+
+  it('lists guardian links for household members', async () => {
+    const prisma = createPrisma({
+      childGuardian: { findMany: jest.fn().mockResolvedValue([{ childUserId: 'c', guardianUserId: 'g' }]) },
+    });
+    const service = new HouseholdsService(prisma as any, { requireHouseholdMember: jest.fn().mockResolvedValue(undefined) } as any);
+
+    await expect(service.listGuardians('household-1', 'member-1')).resolves.toEqual([{ childUserId: 'c', guardianUserId: 'g' }]);
+    expect(prisma.childGuardian.findMany).toHaveBeenCalledWith({
+      where: { householdId: 'household-1' },
+      select: { childUserId: true, guardianUserId: true },
+    });
+  });
 });
