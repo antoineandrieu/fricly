@@ -1,44 +1,41 @@
-import { Controller, Get, Post, Delete, Param, Body, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Param, UseGuards, Request, Headers } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ConnectionsService } from '../../application/use-cases/connections.service';
-import { HouseholdsService } from '../../application/use-cases/households.service';
+import { AccessService } from '../../application/use-cases/access.service';
+import { requireHouseholdHeader, resolveAccountWhere } from './household-scope';
 
 @Controller('connections')
 @UseGuards(AuthGuard('jwt'))
 export class ConnectionsController {
   constructor(
     private connectionsService: ConnectionsService,
-    private householdsService: HouseholdsService,
+    private accessService: AccessService,
   ) {}
 
-  private async getHouseholdId(req: any): Promise<string> {
-    const household = await this.householdsService.getHouseholdByUserId(req.user.userId);
-    if (!household) throw new Error('No household found');
-    return household.id;
+  private where(req: any, householdId: string | undefined) {
+    return resolveAccountWhere(this.accessService, req.user.userId, householdId);
   }
 
   @Get()
-  async list(@Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.connectionsService.list(householdId);
+  async list(@Request() req: any, @Headers('x-household-id') householdId: string | undefined) {
+    return this.connectionsService.list(await this.where(req, householdId));
   }
 
   @Get(':id')
-  async get(@Param('id') id: string, @Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.connectionsService.getById(id, householdId);
+  async get(@Param('id') id: string, @Request() req: any, @Headers('x-household-id') householdId: string | undefined) {
+    return this.connectionsService.getById(id, await this.where(req, householdId));
   }
 
   @Delete(':id')
-  async disconnect(@Param('id') id: string, @Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.connectionsService.disconnect(id, householdId);
+  async disconnect(@Param('id') id: string, @Request() req: any, @Headers('x-household-id') householdId: string | undefined) {
+    await this.accessService.requireHouseholdMember(req.user.userId, requireHouseholdHeader(householdId));
+    return this.connectionsService.disconnect(id, req.user.userId, householdId as string);
   }
 
   @Post(':id/sync')
-  async sync(@Param('id') id: string, @Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    const result = await this.connectionsService.sync(id, householdId, req.user.userId);
+  async sync(@Param('id') id: string, @Request() req: any, @Headers('x-household-id') householdId: string | undefined) {
+    await this.accessService.requireHouseholdMember(req.user.userId, requireHouseholdHeader(householdId));
+    const result = await this.connectionsService.sync(id, householdId as string, req.user.userId);
     return {
       status: result.syncedAt ? 'synced' : 'reconnect_required',
       accountsCreated: result.accountsCreated,

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 
 export interface BudgetStatus {
@@ -16,7 +17,7 @@ export interface BudgetStatus {
 export class BudgetCalculatorService {
   constructor(private prisma: PrismaService) {}
 
-  async calculateBudgetStatus(householdId: string, month?: Date): Promise<BudgetStatus[]> {
+  async calculateBudgetStatus(householdId: string, month?: Date, accountWhere?: Prisma.AccountWhereInput): Promise<BudgetStatus[]> {
     const targetMonth = month || new Date();
     const startOfMonth = new Date(targetMonth.getFullYear(), targetMonth.getMonth(), 1);
     const endOfMonth = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0);
@@ -34,6 +35,7 @@ export class BudgetCalculatorService {
     const transactions = await this.prisma.transaction.findMany({
       where: {
         householdId,
+        ...(accountWhere ? { account: accountWhere } : {}),
         date: { gte: startOfMonth, lte: endOfMonth },
         amount: { lt: 0 },
       },
@@ -63,13 +65,13 @@ export class BudgetCalculatorService {
     });
   }
 
-  async getOverallBudgetHealth(householdId: string): Promise<{
+  async getOverallBudgetHealth(householdId: string, month?: Date, accountWhere?: Prisma.AccountWhereInput): Promise<{
     totalBudgeted: number;
     totalSpent: number;
     healthScore: number;
     alerts: string[];
   }> {
-    const statuses = await this.calculateBudgetStatus(householdId);
+    const statuses = await this.calculateBudgetStatus(householdId, month, accountWhere);
     
     const totalBudgeted = statuses.reduce((sum, s) => sum + s.budgetAmount, 0);
     const totalSpent = statuses.reduce((sum, s) => sum + s.spent, 0);

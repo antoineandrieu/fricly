@@ -1,49 +1,47 @@
-import { Controller, Get, Query, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards, Request, Headers } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { InsightsService } from '../../application/use-cases/insights.service';
-import { HouseholdsService } from '../../application/use-cases/households.service';
+import { AccessService } from '../../application/use-cases/access.service';
+import { resolveAccountWhere } from './household-scope';
 
 @Controller('insights')
 @UseGuards(AuthGuard('jwt'))
 export class InsightsController {
   constructor(
     private insightsService: InsightsService,
-    private householdsService: HouseholdsService,
+    private accessService: AccessService,
   ) {}
 
-  private async getHouseholdId(req: any): Promise<string> {
-    const household = await this.householdsService.getHouseholdByUserId(req.user.userId);
-    if (!household) throw new Error('No household found');
-    return household.id;
+  private where(req: any, householdId: string | undefined) {
+    return resolveAccountWhere(this.accessService, req.user.userId, householdId);
   }
 
   @Get('overview')
-  async overview(@Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.insightsService.getOverview(householdId);
+  async overview(@Request() req: any, @Headers('x-household-id') householdId: string | undefined) {
+    return this.insightsService.getOverview(await this.where(req, householdId));
   }
 
   @Get()
-  async getInsights(@Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.insightsService.getInsights(householdId);
+  async getInsights(@Request() req: any, @Headers('x-household-id') householdId: string | undefined) {
+    return this.insightsService.getInsights(await this.where(req, householdId));
   }
 
   @Get('trends')
-  async trends(@Request() req: any, @Query('months') months?: number) {
-    const householdId = await this.getHouseholdId(req);
-    return this.insightsService.getTrends(householdId, months || 6);
+  async trends(
+    @Request() req: any,
+    @Headers('x-household-id') householdId: string | undefined,
+    @Query('months') months?: number,
+  ) {
+    return this.insightsService.getTrends(await this.where(req, householdId), months || 6);
   }
 
   @Get('anomalies')
-  async anomalies(@Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.insightsService.getAnomalies(householdId);
+  async anomalies(@Request() req: any, @Headers('x-household-id') householdId: string | undefined) {
+    return this.insightsService.getAnomalies(await this.where(req, householdId));
   }
 
   @Get('suggestions')
-  async suggestions(@Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.insightsService.getSuggestions(householdId);
+  async suggestions(@Request() req: any, @Headers('x-household-id') householdId: string | undefined) {
+    return this.insightsService.getSuggestions(await this.where(req, householdId));
   }
 }

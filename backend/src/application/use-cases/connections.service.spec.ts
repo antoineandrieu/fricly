@@ -20,7 +20,7 @@ describe('ConnectionsService.sync', () => {
         transactions: [{ accountExternalId: 'account-external-1', externalId: 'transaction-external-1', amount: -9, currency: 'EUR', description: 'Coffee', date: new Date('2026-01-01') }],
       }),
     };
-    const service = new ConnectionsService(prisma, provider);
+    const service = new ConnectionsService(prisma, provider, { requireConnectionSyncAccess: jest.fn() } as any);
 
     await expect(service.sync('connection-1', 'household-1', 'connecting-user')).resolves.toMatchObject({
       accountsCreated: 1,
@@ -53,7 +53,7 @@ describe('ConnectionsService.sync', () => {
         transactions: [],
       }),
     };
-    const service: any = new ConnectionsService(prisma, provider);
+    const service: any = new ConnectionsService(prisma, provider, { requireConnectionSyncAccess: jest.fn() } as any);
 
     await service.sync('connection-1', 'household-1', 'connecting-user');
     await service.sync('connection-1', 'household-1', 'connecting-user');
@@ -84,7 +84,7 @@ describe('ConnectionsService.sync', () => {
         transactions: [{ accountExternalId: 'a1', externalId: 't1', amount: -9, currency: 'EUR', description: 'Coffee', date: new Date('2026-01-01') }],
       }),
     };
-    const service = new ConnectionsService(prisma, provider);
+    const service = new ConnectionsService(prisma, provider, { requireConnectionSyncAccess: jest.fn() } as any);
 
     await service.sync('connection-1', 'household-1', 'connecting-user');
 

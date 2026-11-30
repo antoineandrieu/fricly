@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, Inject } from '@nestjs/common';
-import { AccountAccessRole } from '@prisma/client';
+import { AccountAccessRole, Prisma } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import { AccessService } from './access.service';
 import { BANKING_PROVIDER, BankingProvider } from '../../integration/interfaces/banking-provider.interface';
 
 @Injectable()
@@ -8,20 +9,21 @@ export class ConnectionsService {
   constructor(
     private prisma: PrismaService,
     @Inject(BANKING_PROVIDER) private bankingProvider: BankingProvider,
+    private accessService: AccessService,
   ) {}
 
-  async list(householdId: string) {
+  async list(accountWhere: Prisma.AccountWhereInput) {
     return this.prisma.bankConnection.findMany({
-      where: { householdId },
-      include: { accounts: true },
+      where: { householdId: accountWhere.householdId as string, accounts: { some: accountWhere } },
+      include: { accounts: { where: accountWhere } },
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async getById(id: string, householdId: string) {
+  async getById(id: string, accountWhere: Prisma.AccountWhereInput) {
     const connection = await this.prisma.bankConnection.findFirst({
-      where: { id, householdId },
-      include: { accounts: true },
+      where: { id, householdId: accountWhere.householdId as string, accounts: { some: accountWhere } },
+      include: { accounts: { where: accountWhere } },
     });
 
     if (!connection) {
@@ -31,14 +33,8 @@ export class ConnectionsService {
     return connection;
   }
 
-  async disconnect(id: string, householdId: string) {
-    const connection = await this.prisma.bankConnection.findFirst({
-      where: { id, householdId },
-    });
-
-    if (!connection) {
-      throw new NotFoundException('Connection not found');
-    }
+  async disconnect(id: string, userId: string, householdId: string) {
+    await this.accessService.requireConnectionFullOwner(userId, id, householdId);
 
     await this.prisma.account.deleteMany({ where: { bankConnectionId: id } });
     
@@ -49,6 +45,8 @@ export class ConnectionsService {
   }
 
   async sync(connectionId: string, householdId: string, connectingUserId: string) {
+    await this.accessService.requireConnectionSyncAccess(connectingUserId, connectionId, householdId);
+
     const connection = await this.prisma.bankConnection.findFirst({
       where: { id: connectionId, householdId },
       include: { accounts: true },

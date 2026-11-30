@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 
 export interface SpendingInsight {
@@ -14,14 +15,14 @@ export interface SpendingInsight {
 export class InsightGeneratorService {
   constructor(private prisma: PrismaService) {}
 
-  async generateInsights(householdId: string): Promise<SpendingInsight[]> {
+  async generateInsights(accountWhere: Prisma.AccountWhereInput): Promise<SpendingInsight[]> {
     const insights: SpendingInsight[] = [];
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
     const transactions = await this.prisma.transaction.findMany({
       where: {
-        householdId,
+        account: accountWhere,
         date: { gte: startOfMonth },
         amount: { lt: 0 },
       },
@@ -39,7 +40,7 @@ export class InsightGeneratorService {
     }
 
     const budgets = await this.prisma.budget.findMany({
-      where: { householdId, isActive: true },
+      where: { householdId: accountWhere.householdId as string, isActive: true },
       include: { category: true },
     });
 
@@ -70,7 +71,7 @@ export class InsightGeneratorService {
     const threeMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 3, 1);
     const pastTransactions = await this.prisma.transaction.findMany({
       where: {
-        householdId,
+        account: accountWhere,
         date: { gte: threeMonthsAgo, lt: startOfMonth },
         amount: { lt: 0 },
       },
@@ -119,7 +120,7 @@ export class InsightGeneratorService {
     return insights;
   }
 
-  async getSpendingTrends(householdId: string, months: number = 6): Promise<{
+  async getSpendingTrends(accountWhere: Prisma.AccountWhereInput, months: number = 6): Promise<{
     month: string;
     income: number;
     expenses: number;
@@ -133,7 +134,7 @@ export class InsightGeneratorService {
 
       const transactions = await this.prisma.transaction.findMany({
         where: {
-          householdId,
+          account: accountWhere,
           date: { gte: monthStart, lte: monthEnd },
         },
       });
@@ -156,7 +157,7 @@ export class InsightGeneratorService {
     return trends;
   }
 
-  async getCategoryBreakdown(householdId: string, month?: Date): Promise<{
+  async getCategoryBreakdown(accountWhere: Prisma.AccountWhereInput, month?: Date): Promise<{
     categoryId: string;
     categoryName: string;
     amount: number;
@@ -168,7 +169,7 @@ export class InsightGeneratorService {
 
     const transactions = await this.prisma.transaction.findMany({
       where: {
-        householdId,
+        account: accountWhere,
         date: { gte: startOfMonth, lte: endOfMonth },
         amount: { lt: 0 },
       },

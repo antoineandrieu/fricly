@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { BudgetCalculatorService } from '../../domain/services/budget-calculator.service';
 import { InsightGeneratorService, SpendingInsight } from '../../domain/services/insight-generator.service';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 
 @Injectable()
@@ -11,9 +12,9 @@ export class InsightsService {
     private insightGenerator: InsightGeneratorService,
   ) {}
 
-  async getOverview(householdId: string) {
+  async getOverview(accountWhere: Prisma.AccountWhereInput) {
     const accounts = await this.prisma.account.findMany({
-      where: { householdId },
+      where: accountWhere,
     });
 
     const totalBalance = accounts.reduce((sum, acc) => sum + acc.balance, 0);
@@ -22,7 +23,7 @@ export class InsightsService {
 
     const transactions = await this.prisma.transaction.findMany({
       where: {
-        householdId,
+        account: accountWhere,
         date: { gte: startOfMonth },
       },
     });
@@ -35,9 +36,9 @@ export class InsightsService {
       .filter(t => t.amount < 0)
       .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
-    const budgetHealth = await this.budgetCalculator.getOverallBudgetHealth(householdId);
-    const trends = await this.insightGenerator.getSpendingTrends(householdId);
-    const breakdown = await this.insightGenerator.getCategoryBreakdown(householdId);
+    const budgetHealth = await this.budgetCalculator.getOverallBudgetHealth(accountWhere.householdId as string, undefined, accountWhere);
+    const trends = await this.insightGenerator.getSpendingTrends(accountWhere);
+    const breakdown = await this.insightGenerator.getCategoryBreakdown(accountWhere);
 
     return {
       netWorth: totalBalance,
@@ -49,21 +50,21 @@ export class InsightsService {
     };
   }
 
-  async getInsights(householdId: string): Promise<SpendingInsight[]> {
-    return this.insightGenerator.generateInsights(householdId);
+  async getInsights(accountWhere: Prisma.AccountWhereInput): Promise<SpendingInsight[]> {
+    return this.insightGenerator.generateInsights(accountWhere);
   }
 
-  async getTrends(householdId: string, months: number = 6) {
-    return this.insightGenerator.getSpendingTrends(householdId, months);
+  async getTrends(accountWhere: Prisma.AccountWhereInput, months: number = 6) {
+    return this.insightGenerator.getSpendingTrends(accountWhere, months);
   }
 
-  async getAnomalies(householdId: string) {
-    const insights = await this.insightGenerator.generateInsights(householdId);
+  async getAnomalies(accountWhere: Prisma.AccountWhereInput) {
+    const insights = await this.insightGenerator.generateInsights(accountWhere);
     return insights.filter(i => i.type === 'anomaly');
   }
 
-  async getSuggestions(householdId: string) {
-    const insights = await this.insightGenerator.generateInsights(householdId);
+  async getSuggestions(accountWhere: Prisma.AccountWhereInput) {
+    const insights = await this.insightGenerator.generateInsights(accountWhere);
     return insights.filter(i => i.type === 'suggestion');
   }
 }

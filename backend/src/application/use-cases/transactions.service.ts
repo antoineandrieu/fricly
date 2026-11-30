@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { CategorizerService } from '../../domain/services/categorizer.service';
 
@@ -9,7 +10,7 @@ export class TransactionsService {
     private categorizer: CategorizerService,
   ) {}
 
-  async list(householdId: string, filters?: {
+  async list(accountWhere: Prisma.AccountWhereInput, filters?: {
     accountId?: string;
     categoryId?: string;
     startDate?: string;
@@ -17,9 +18,12 @@ export class TransactionsService {
     limit?: number;
     offset?: number;
   }) {
-    const where: any = { householdId };
+    const where: any = { account: accountWhere };
 
-    if (filters?.accountId) where.accountId = filters.accountId;
+    if (filters?.accountId) {
+      await this.requireAccount(filters.accountId, accountWhere);
+      where.accountId = filters.accountId;
+    }
     if (filters?.categoryId) where.categoryId = filters.categoryId;
     if (filters?.startDate || filters?.endDate) {
       where.date = {};
@@ -41,9 +45,9 @@ export class TransactionsService {
     return { transactions, total };
   }
 
-  async getById(id: string, householdId: string) {
+  async getById(id: string, accountWhere: Prisma.AccountWhereInput) {
     const transaction = await this.prisma.transaction.findFirst({
-      where: { id, householdId },
+      where: { id, account: accountWhere },
       include: { category: true, tags: true, account: true },
     });
 
@@ -62,11 +66,13 @@ export class TransactionsService {
     date: string;
     categoryId?: string;
     tagIds?: string[];
-  }, householdId: string) {
+  }, accountWhere: Prisma.AccountWhereInput) {
+    const account = await this.requireAccount(data.accountId, accountWhere);
+
     return this.prisma.transaction.create({
       data: {
         accountId: data.accountId,
-        householdId,
+        householdId: account.householdId,
         amount: data.amount,
         description: data.description,
         merchantName: data.merchantName,
@@ -79,9 +85,9 @@ export class TransactionsService {
     });
   }
 
-  async updateCategory(transactionId: string, categoryId: string | null, householdId: string) {
+  async updateCategory(transactionId: string, categoryId: string | null, accountWhere: Prisma.AccountWhereInput) {
     const tx = await this.prisma.transaction.findFirst({
-      where: { id: transactionId, householdId },
+      where: { id: transactionId, account: accountWhere },
     });
 
     if (!tx) {
@@ -95,9 +101,9 @@ export class TransactionsService {
     });
   }
 
-  async addTag(transactionId: string, tagId: string, householdId: string) {
+  async addTag(transactionId: string, tagId: string, accountWhere: Prisma.AccountWhereInput) {
     const tx = await this.prisma.transaction.findFirst({
-      where: { id: transactionId, householdId },
+      where: { id: transactionId, account: accountWhere },
     });
 
     if (!tx) {
@@ -111,9 +117,9 @@ export class TransactionsService {
     });
   }
 
-  async removeTag(transactionId: string, tagId: string, householdId: string) {
+  async removeTag(transactionId: string, tagId: string, accountWhere: Prisma.AccountWhereInput) {
     const tx = await this.prisma.transaction.findFirst({
-      where: { id: transactionId, householdId },
+      where: { id: transactionId, account: accountWhere },
     });
 
     if (!tx) {
@@ -127,9 +133,9 @@ export class TransactionsService {
     });
   }
 
-  async delete(id: string, householdId: string) {
+  async delete(id: string, accountWhere: Prisma.AccountWhereInput) {
     const tx = await this.prisma.transaction.findFirst({
-      where: { id, householdId },
+      where: { id, account: accountWhere },
     });
 
     if (!tx) {
@@ -141,5 +147,11 @@ export class TransactionsService {
     }
 
     return this.prisma.transaction.delete({ where: { id } });
+  }
+
+  private async requireAccount(accountId: string, accountWhere: Prisma.AccountWhereInput) {
+    const account = await this.prisma.account.findFirst({ where: { id: accountId, ...accountWhere } });
+    if (!account) throw new NotFoundException('Account not found');
+    return account;
   }
 }
