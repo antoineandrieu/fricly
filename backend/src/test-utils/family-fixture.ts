@@ -29,10 +29,12 @@ export function buildWorld() {
       { householdId: H, childUserId: 'eve', guardianUserId: 'dad' },
     ],
     connections: [
-      { id: 'c1', householdId: H, provider: 'mock', providerConnectionId: 'p1', status: 'active' },
+      { id: 'c1', householdId: H, provider: 'mock', providerConnectionId: 'p1', connectionData: { token: 'secret' }, status: 'active' },
       { id: 'c2', householdId: H, provider: 'mock', providerConnectionId: 'p2', status: 'active' },
       { id: 'c3', householdId: H, provider: 'mock', providerConnectionId: 'p3', status: 'active' },
       { id: 'c4', householdId: H, provider: 'mock', providerConnectionId: 'p4', status: 'active' },
+      { id: 'c5', householdId: H, provider: 'mock', providerConnectionId: 'p5', status: 'active' }, // no accounts yet
+      { id: 'c6', householdId: H, provider: 'mock', providerConnectionId: 'p6', status: 'disconnected' },
     ],
     accounts: [
       { id: 'A', householdId: H, bankConnectionId: 'c1', externalId: 'xa', balance: 1000 },

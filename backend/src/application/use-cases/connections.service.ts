@@ -4,6 +4,12 @@ import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { AccessService } from './access.service';
 import { BANKING_PROVIDER, BankingProvider } from '../../integration/interfaces/banking-provider.interface';
 
+/** Explicit projection: never return connectionData or providerConnectionId. */
+export const SAFE_CONNECTION_FIELDS = {
+  id: true, householdId: true, connectionId: true, provider: true, status: true,
+  consentExpiresAt: true, lastSyncAt: true, createdAt: true, updatedAt: true,
+} as const;
+
 @Injectable()
 export class ConnectionsService {
   constructor(
@@ -15,7 +21,7 @@ export class ConnectionsService {
   async list(accountWhere: Prisma.AccountWhereInput) {
     return this.prisma.bankConnection.findMany({
       where: { householdId: accountWhere.householdId as string, accounts: { some: accountWhere } },
-      include: { accounts: { where: accountWhere } },
+      select: { ...SAFE_CONNECTION_FIELDS, accounts: { where: accountWhere } },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -23,7 +29,7 @@ export class ConnectionsService {
   async getById(id: string, accountWhere: Prisma.AccountWhereInput) {
     const connection = await this.prisma.bankConnection.findFirst({
       where: { id, householdId: accountWhere.householdId as string, accounts: { some: accountWhere } },
-      include: { accounts: { where: accountWhere } },
+      select: { ...SAFE_CONNECTION_FIELDS, accounts: { where: accountWhere } },
     });
 
     if (!connection) {
@@ -36,11 +42,13 @@ export class ConnectionsService {
   async disconnect(id: string, userId: string, householdId: string) {
     await this.accessService.requireConnectionFullOwner(userId, id, householdId);
 
-    await this.prisma.account.deleteMany({ where: { bankConnectionId: id } });
-    
-    return this.prisma.bankConnection.update({
-      where: { id },
-      data: { status: 'disconnected' },
+    return this.prisma.$transaction(async (tx) => {
+      await tx.account.deleteMany({ where: { bankConnectionId: id } });
+      return tx.bankConnection.update({
+        where: { id },
+        data: { status: 'disconnected' },
+        select: SAFE_CONNECTION_FIELDS,
+      });
     });
   }
 

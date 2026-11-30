@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { CategorizerService } from '../../domain/services/categorizer.service';
@@ -143,7 +143,7 @@ export class TransactionsService {
     }
 
     if (!tx.isManual) {
-      throw new Error('Cannot delete synced transactions');
+      throw new BadRequestException('Cannot delete synced transactions');
     }
 
     return this.prisma.transaction.delete({ where: { id } });

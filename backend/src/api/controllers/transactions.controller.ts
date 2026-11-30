@@ -4,7 +4,7 @@ import { Type } from 'class-transformer';
 import { IsArray, IsDateString, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateIf } from 'class-validator';
 import { TransactionsService } from '../../application/use-cases/transactions.service';
 import { AccessService } from '../../application/use-cases/access.service';
-import { resolveAccountWhere } from './household-scope';
+import { resolveAccountWhere, resolveOwnerWhere } from './household-scope';
 
 export class CreateTransactionDto {
   @IsString()
@@ -41,6 +41,20 @@ export class UpdateCategoryDto {
   categoryId: string | null;
 }
 
+const DEFAULT_LIMIT = 50;
+const MAX_LIMIT = 200;
+
+function clampLimit(raw: unknown): number {
+  const n = parseInt(String(raw), 10);
+  if (!Number.isFinite(n) || n < 1) return DEFAULT_LIMIT;
+  return Math.min(n, MAX_LIMIT);
+}
+
+function clampOffset(raw: unknown): number {
+  const n = parseInt(String(raw), 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 @Controller('transactions')
 @UseGuards(AuthGuard('jwt'))
 export class TransactionsController {
@@ -51,6 +65,10 @@ export class TransactionsController {
 
   private where(req: any, householdId: string | undefined) {
     return resolveAccountWhere(this.accessService, req.user.userId, householdId);
+  }
+
+  private ownerWhere(req: any, householdId: string | undefined) {
+    return resolveOwnerWhere(this.accessService, req.user.userId, householdId);
   }
 
   @Get()
@@ -69,8 +87,8 @@ export class TransactionsController {
       categoryId,
       startDate,
       endDate,
-      limit: limit ? parseInt(String(limit)) : 50,
-      offset: offset ? parseInt(String(offset)) : 0,
+      limit: clampLimit(limit),
+      offset: clampOffset(offset),
     });
   }
 
@@ -85,7 +103,7 @@ export class TransactionsController {
     @Request() req: any,
     @Headers('x-household-id') householdId: string | undefined,
   ) {
-    return this.transactionsService.createManual(dto, await this.where(req, householdId));
+    return this.transactionsService.createManual(dto, await this.ownerWhere(req, householdId));
   }
 
   @Patch(':id/category')
@@ -95,12 +113,12 @@ export class TransactionsController {
     @Request() req: any,
     @Headers('x-household-id') householdId: string | undefined,
   ) {
-    return this.transactionsService.updateCategory(id, dto.categoryId, await this.where(req, householdId));
+    return this.transactionsService.updateCategory(id, dto.categoryId, await this.ownerWhere(req, householdId));
   }
 
   @Delete(':id')
   async delete(@Param('id') id: string, @Request() req: any, @Headers('x-household-id') householdId: string | undefined) {
-    return this.transactionsService.delete(id, await this.where(req, householdId));
+    return this.transactionsService.delete(id, await this.ownerWhere(req, householdId));
   }
 
   @Post(':id/tags/:tagId')
@@ -110,7 +128,7 @@ export class TransactionsController {
     @Request() req: any,
     @Headers('x-household-id') householdId: string | undefined,
   ) {
-    return this.transactionsService.addTag(id, tagId, await this.where(req, householdId));
+    return this.transactionsService.addTag(id, tagId, await this.ownerWhere(req, householdId));
   }
 
   @Delete(':id/tags/:tagId')
@@ -120,6 +138,6 @@ export class TransactionsController {
     @Request() req: any,
     @Headers('x-household-id') householdId: string | undefined,
   ) {
-    return this.transactionsService.removeTag(id, tagId, await this.where(req, householdId));
+    return this.transactionsService.removeTag(id, tagId, await this.ownerWhere(req, householdId));
   }
 }

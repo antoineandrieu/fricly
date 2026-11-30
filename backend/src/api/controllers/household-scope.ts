@@ -17,3 +17,14 @@ export function requireHouseholdHeader(householdId: string | undefined): string 
   if (!householdId?.trim()) throw new NotFoundException('Household not found');
   return householdId;
 }
+
+/** Same as resolveAccountWhere but only matches accounts the caller owns (or guards as a child's guardian). */
+export async function resolveOwnerWhere(
+  accessService: AccessService,
+  userId: string,
+  householdId: string | undefined,
+): Promise<Prisma.AccountWhereInput> {
+  const id = requireHouseholdHeader(householdId);
+  await accessService.requireHouseholdMember(userId, id);
+  return accessService.ownerAccountWhere(userId, id);
+}

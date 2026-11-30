@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AccountAccessRole, Prisma } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import { SAFE_CONNECTION_FIELDS } from './connections.service';
 import { AccessService } from './access.service';
 
 @Injectable()
@@ -10,7 +11,7 @@ export class AccountsService {
   async list(where: Prisma.AccountWhereInput) {
     return this.prisma.account.findMany({
       where,
-      include: { bankConnection: true },
+      include: { bankConnection: { select: SAFE_CONNECTION_FIELDS } },
       orderBy: { name: 'asc' },
     });
   }
@@ -18,7 +19,7 @@ export class AccountsService {
   async getById(id: string, where: Prisma.AccountWhereInput) {
     const account = await this.prisma.account.findFirst({
       where: { id, ...where },
-      include: { bankConnection: true, transactions: { take: 10, orderBy: { date: 'desc' } } },
+      include: { bankConnection: { select: SAFE_CONNECTION_FIELDS }, transactions: { take: 10, orderBy: { date: 'desc' } } },
     });
 
     if (!account) {
@@ -42,29 +43,31 @@ export class AccountsService {
 
   async changeAccessRole(accountId: string, targetUserId: string, role: AccountAccessRole, requesterId: string, householdId: string) {
     await this.accessService.requireAccountOwner(requesterId, accountId, householdId);
-    const row = await this.requireAccessRow(accountId, targetUserId);
 
-    if (row.role === AccountAccessRole.OWNER && role !== AccountAccessRole.OWNER) {
-      await this.requireAnotherOwner(accountId);
-    }
-
-    return this.prisma.accountAccess.update({
-      where: { accountId_userId: { accountId, userId: targetUserId } },
-      data: { role },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const row = await this.requireAccessRow(tx, accountId, targetUserId);
+      if (row.role === AccountAccessRole.OWNER && role !== AccountAccessRole.OWNER) {
+        await this.requireAnotherOwner(tx, accountId);
+      }
+      return tx.accountAccess.update({
+        where: { accountId_userId: { accountId, userId: targetUserId } },
+        data: { role },
+      });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   async revokeAccess(accountId: string, targetUserId: string, requesterId: string, householdId: string) {
     await this.accessService.requireAccountOwner(requesterId, accountId, householdId);
-    const row = await this.requireAccessRow(accountId, targetUserId);
 
-    if (row.role === AccountAccessRole.OWNER) {
-      await this.requireAnotherOwner(accountId);
-    }
-
-    return this.prisma.accountAccess.delete({
-      where: { accountId_userId: { accountId, userId: targetUserId } },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const row = await this.requireAccessRow(tx, accountId, targetUserId);
+      if (row.role === AccountAccessRole.OWNER) {
+        await this.requireAnotherOwner(tx, accountId);
+      }
+      return tx.accountAccess.delete({
+        where: { accountId_userId: { accountId, userId: targetUserId } },
+      });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   private async requireHouseholdTarget(userId: string, householdId: string) {
@@ -74,16 +77,16 @@ export class AccountsService {
     if (!membership) throw new BadRequestException('Target user must be a member of the household');
   }
 
-  private async requireAccessRow(accountId: string, userId: string) {
-    const row = await this.prisma.accountAccess.findUnique({
+  private async requireAccessRow(tx: Prisma.TransactionClient, accountId: string, userId: string) {
+    const row = await tx.accountAccess.findUnique({
       where: { accountId_userId: { accountId, userId } },
     });
     if (!row) throw new NotFoundException('Access not found');
     return row;
   }
 
-  private async requireAnotherOwner(accountId: string) {
-    const owners = await this.prisma.accountAccess.count({
+  private async requireAnotherOwner(tx: Prisma.TransactionClient, accountId: string) {
+    const owners = await tx.accountAccess.count({
       where: { accountId, role: AccountAccessRole.OWNER },
     });
     if (owners <= 1) throw new BadRequestException('An account must keep at least one owner');

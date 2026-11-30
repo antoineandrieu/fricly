@@ -101,17 +101,23 @@ export class AccessService {
   }
 
   /**
-   * Sync needs ownership of at least one account of the connection. A connection
-   * that has no account yet (first import) can be synced by any household member,
-   * who then becomes the owner of what is discovered.
+   * Sync needs ownership of at least one account of the connection. Disconnected
+   * connections can never be synced. A connection without accounts has no known
+   * owner, so only a household ADMIN may sync it (fail closed for everyone else).
    */
   async requireConnectionSyncAccess(userId: string, connectionId: string, householdId: string): Promise<void> {
     await this.requireHouseholdMember(userId, householdId);
     const connection = await this.prisma.bankConnection.findFirst({ where: { id: connectionId, householdId } });
-    if (!connection) throw new NotFoundException('Connection not found');
+    if (!connection || connection.status === 'disconnected') throw new NotFoundException('Connection not found');
 
     const anyAccount = await this.prisma.account.findFirst({ where: { bankConnectionId: connectionId, householdId } });
-    if (!anyAccount) return;
+    if (!anyAccount) {
+      const membership = await this.prisma.householdMember.findUnique({
+        where: { userId_householdId: { userId, householdId } },
+      });
+      if (membership?.role !== HouseholdRole.ADMIN) throw new NotFoundException('Connection not found');
+      return;
+    }
 
     const owned = await this.prisma.account.findFirst({
       where: { bankConnectionId: connectionId, ...this.ownerAccountWhere(userId, householdId) },

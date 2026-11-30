@@ -109,7 +109,16 @@ export function createFakePrisma(data: FakeData) {
     return rest;
   };
 
+  const shapeAccount = (a: Row, args: Row) => {
+    const sel = args.include?.bankConnection?.select;
+    return sel && a.bankConnection ? { ...a, bankConnection: Object.fromEntries(Object.keys(sel).filter((k) => sel[k]).map((k) => [k, a.bankConnection[k]])) } : a;
+  };
+  const pick = (row: Row, select?: Row) => {
+    if (!select) return row;
+    return Object.fromEntries(Object.keys(select).filter((k) => select[k] && k in row).map((k) => [k, row[k]]));
+  };
   const prisma: any = {
+    $transaction: async (fn: any) => fn(prisma),
     householdMember: {
       findUnique: async ({ where }: Row) => {
         const k = where.userId_householdId;
@@ -118,8 +127,11 @@ export function createFakePrisma(data: FakeData) {
     },
     account: {
       findMany: async (args: Row = {}) =>
-        paginate(data.accounts.map(accountGraph).filter((a) => matches(a, args.where)), args),
-      findFirst: async (args: Row = {}) => data.accounts.map(accountGraph).find((a) => matches(a, args.where)) ?? null,
+        paginate(data.accounts.map(accountGraph).filter((a) => matches(a, args.where)), args).map((a) => shapeAccount(a, args)),
+      findFirst: async (args: Row = {}) => {
+        const a = data.accounts.map(accountGraph).find((x) => matches(x, args.where));
+        return a ? shapeAccount(a, args) : null;
+      },
       findUnique: async ({ where }: Row) => {
         const k = where.bankConnectionId_externalId;
         const a = data.accounts.find((x) => x.bankConnectionId === k.bankConnectionId && x.externalId === k.externalId);
@@ -211,10 +223,10 @@ export function createFakePrisma(data: FakeData) {
     bankConnection: {
       findMany: async (args: Row = {}) => data.connections
         .filter((c) => matches(unfiltered(c), args.where))
-        .map((c) => connGraph(c, args.include?.accounts?.where)),
+        .map((c) => pick(connGraph(c, (args.select ?? args.include)?.accounts?.where), args.select)),
       findFirst: async (args: Row = {}) => {
         const c = data.connections.find((x) => matches(unfiltered(x), args.where));
-        return c ? connGraph(c, args.include?.accounts?.where) : null;
+        return c ? pick(connGraph(c, (args.select ?? args.include)?.accounts?.where), args.select) : null;
       },
       update: async ({ where, data: d }: Row) => {
         const row = data.connections.find((c) => c.id === where.id)!;

@@ -60,6 +60,27 @@ describe('financial controllers require an active household and account access',
     await expect(txC.updateCategory('tB', { categoryId: null }, as('carol'), H)).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it('transactions: viewer mutations through the controller are 404 and change nothing', async () => {
+    const { txC, data } = setup();
+    const before = JSON.stringify(data.transactions);
+    await expect(txC.create({ accountId: 'A', amount: 1, description: 'v', date: '2026-01-01' }, as('bob'), H)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(txC.updateCategory('tA', { categoryId: 'c' }, as('bob'), H)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(txC.addTag('tA', 't', as('bob'), H)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(txC.removeTag('tA', 't', as('bob'), H)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(txC.delete('tA', as('bob'), H)).rejects.toBeInstanceOf(NotFoundException);
+    expect(JSON.stringify(data.transactions)).toBe(before);
+    await expect(txC.delete('tA', as('alice'), H)).resolves.toBeDefined();
+  });
+
+  it('transactions: limit is clamped to 200 (default 50) and offset is non-negative', async () => {
+    const { txC, data } = setup();
+    for (let i = 0; i < 250; i++) data.transactions.push({ id: `bulk${i}`, accountId: 'A', householdId: H, amount: -1, date: new Date(2026, 0, 1) });
+    expect((await txC.list(as('alice'), H, undefined, undefined, undefined, undefined, 100000)).transactions).toHaveLength(200);
+    expect((await txC.list(as('alice'), H)).transactions).toHaveLength(50);
+    expect((await txC.list(as('alice'), H, undefined, undefined, undefined, undefined, -5, -10)).transactions.length).toBeGreaterThan(0);
+    expect((await txC.list(as('alice'), H, undefined, undefined, undefined, undefined, 'abc')).transactions).toHaveLength(50);
+  });
+
   it('insights: unrelated member sees empty aggregates', async () => {
     const { insC } = setup();
     const o = await insC.overview(as('carol'), H);
@@ -77,7 +98,67 @@ describe('financial controllers require an active household and account access',
   });
 });
 
+describe('connection and account responses never expose secrets', () => {
+  const FORBIDDEN = ['connectionData', 'providerConnectionId'];
+  it('connections list/get omit connectionData and providerConnectionId', async () => {
+    const { connC } = setup();
+    const list = await connC.list(as('bob'), H);
+    const one = await connC.get('c1', as('bob'), H);
+    for (const c of [...list, one]) for (const k of FORBIDDEN) expect(c).not.toHaveProperty(k);
+    expect(one).toMatchObject({ id: 'c1', status: 'active' });
+  });
+
+  it('accounts list/detail omit them from the embedded bankConnection', async () => {
+    const { accountsC } = setup();
+    const list = await accountsC.list(as('bob'), H);
+    const one = await accountsC.get('A', as('bob'), H);
+    expect(list[0].bankConnection).toBeDefined();
+    for (const a of [...list, one]) for (const k of FORBIDDEN) expect(a.bankConnection).not.toHaveProperty(k);
+  });
+});
+
 describe('connection sync authorization', () => {
+  it('rejects sync of a disconnected connection even for an admin, without calling the provider', async () => {
+    const { connC, provider, data } = setup();
+    await expect(connC.sync('c6', as('alice'), H)).rejects.toBeInstanceOf(NotFoundException);
+    expect(provider.sync).not.toHaveBeenCalled();
+    expect(data.access.length).toBe(5);
+  });
+
+  it('after disconnect, nobody (not even a member) can resurrect the connection', async () => {
+    const { connC, provider, data } = setup();
+    await connC.disconnect('c2', as('kid'), H);
+    await expect(connC.sync('c2', as('carol'), H)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(connC.sync('c2', as('alice'), H)).rejects.toBeInstanceOf(NotFoundException);
+    expect(provider.sync).not.toHaveBeenCalled();
+    expect(data.accounts.find((a) => a.bankConnectionId === 'c2')).toBeUndefined();
+  });
+
+  it('account-less connection: non-admin members get 404, household ADMIN may sync', async () => {
+    const { connC, provider, data } = setup();
+    await expect(connC.sync('c5', as('carol'), H)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(connC.sync('c5', as('bob'), H)).rejects.toBeInstanceOf(NotFoundException);
+    expect(provider.sync).not.toHaveBeenCalled();
+    await expect(connC.sync('c5', as('alice'), H)).resolves.toMatchObject({ status: 'synced' });
+    const created = data.accounts.filter((a) => a.bankConnectionId === 'c5');
+    expect(created.length).toBe(2);
+    for (const a of created) {
+      expect(data.access.filter((x) => x.accountId === a.id)).toEqual([expect.objectContaining({ userId: 'alice', role: 'OWNER' })]);
+    }
+  });
+
+  it('disconnect is atomic: a failure while flagging the connection keeps the accounts', async () => {
+    const { connC, prisma, data } = setup();
+    const snapshot = JSON.stringify(data.accounts);
+    prisma.$transaction = async (fn: any) => {
+      const backup = JSON.parse(JSON.stringify(data.accounts));
+      try { return await fn(prisma); } catch (e) { data.accounts.splice(0, data.accounts.length, ...backup); throw e; }
+    };
+    prisma.bankConnection.update = async () => { throw new Error('db down'); };
+    await expect(connC.disconnect('c2', as('kid'), H)).rejects.toThrow('db down');
+    expect(JSON.stringify(data.accounts)).toBe(snapshot);
+  });
+
   it.each([
     ['viewer', 'bob', 'c1'],
     ['unrelated member', 'carol', 'c1'],
@@ -167,6 +248,14 @@ describe('owner-only access mutation routes', () => {
     await accountsC.change('A', 'bob', { role: 'OWNER' }, as('alice'), H);
     await accountsC.change('A', 'alice', { role: 'VIEWER' }, as('bob'), H);
     await expect(accountsC.revoke('A', 'bob', as('bob'), H)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('runs the last-owner guard and the write inside one prisma.$transaction', async () => {
+    const { accountsC, prisma } = setup();
+    const spy = jest.spyOn(prisma, '$transaction');
+    await accountsC.change('A', 'bob', { role: 'OWNER' }, as('alice'), H);
+    await accountsC.revoke('A', 'bob', as('alice'), H);
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 
   it('revokes a viewer, who then loses access', async () => {
