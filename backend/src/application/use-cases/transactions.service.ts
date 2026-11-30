@@ -1,13 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
-import { MockAdapter } from '../../integration/adapters/mock.adapter';
 import { CategorizerService } from '../../domain/services/categorizer.service';
 
 @Injectable()
 export class TransactionsService {
   constructor(
     private prisma: PrismaService,
-    private mockAdapter: MockAdapter,
     private categorizer: CategorizerService,
   ) {}
 
@@ -143,61 +141,5 @@ export class TransactionsService {
     }
 
     return this.prisma.transaction.delete({ where: { id } });
-  }
-
-  async syncFromMock(accountId: string, householdId: string) {
-    const account = await this.prisma.account.findFirst({
-      where: { id: accountId, householdId },
-    });
-
-    if (!account) {
-      throw new NotFoundException('Account not found');
-    }
-
-    const rawTransactions = this.mockAdapter.getMockTransactions(account.iban || '');
-    const categories = await this.prisma.category.findMany();
-    const categoryMap = new Map(categories.map(c => [c.name.toLowerCase(), c.id]));
-
-    const created = [];
-    for (const raw of rawTransactions) {
-      const amount = parseFloat(raw.amount.amount);
-      const description = raw.remittanceInformation?.[0] || '';
-      const merchantName = raw.creditor?.name || raw.debtor?.name || '';
-
-      let categoryId = null;
-      const searchText = `${description} ${merchantName}`.toLowerCase();
-      for (const [catName, catId] of categoryMap) {
-        if (searchText.includes(catName.toLowerCase())) {
-          categoryId = catId;
-          break;
-        }
-      }
-
-      try {
-        const tx = await this.prisma.transaction.create({
-          data: {
-            accountId,
-            householdId,
-            externalId: raw.endToEndId,
-            amount,
-            currency: raw.amount.currency,
-            description,
-            merchantName,
-            categoryId,
-            date: new Date(raw.bookingDate),
-            isManual: false,
-            rawData: raw,
-          },
-          include: { category: true },
-        });
-        created.push(tx);
-      } catch (e: any) {
-        if (e.code !== 'P2002') {
-          console.error('Failed to create transaction:', e);
-        }
-      }
-    }
-
-    return { synced: created.length };
   }
 }

@@ -28,10 +28,4 @@ export class AccountsController {
     const householdId = await this.getHouseholdId(req);
     return this.accountsService.getById(id, householdId);
   }
-
-  @Post(':id/sync')
-  async sync(@Param('id') id: string, @Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.accountsService.syncBalances(householdId);
-  }
 }

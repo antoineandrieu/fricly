@@ -1,41 +1,13 @@
 import { Injectable, NotFoundException, BadRequestException, Inject } from '@nestjs/common';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
-import { FINANCIAL_PROVIDER, FinancialDataProvider } from '../../integration/interfaces/financial-provider.interface';
 import { BANKING_PROVIDER, BankingProvider } from '../../integration/interfaces/banking-provider.interface';
-import { YaxiServiceType, YaxiTicketData } from '../../integration/interfaces/yaxi.interface';
 
 @Injectable()
 export class ConnectionsService {
   constructor(
     private prisma: PrismaService,
-    @Inject(FINANCIAL_PROVIDER) private financialProvider: FinancialDataProvider,
     @Inject(BANKING_PROVIDER) private bankingProvider: BankingProvider,
   ) {}
-
-  async issueTicket(service: YaxiServiceType, data?: YaxiTicketData, account?: { iban: string; currency: string }) {
-    const ticketData = data || (account ? { account } : undefined);
-    const ticket = this.financialProvider.issueTicket(service, ticketData as any);
-    return { ticket, service };
-  }
-
-  async verifyAndStore(token: string, ticketId: string, householdId: string) {
-    const result = this.financialProvider.verifyResult(token, ticketId);
-    
-    const accounts = (this.financialProvider as any).parseAccounts 
-      ? (this.financialProvider as any).parseAccounts(token)
-      : [];
-    
-    const connection = await this.prisma.bankConnection.create({
-      data: {
-        householdId,
-        connectionId: `conn-${Date.now()}`,
-        connectionData: { accounts, verifiedAt: new Date().toISOString() },
-        status: 'active',
-      },
-    });
-
-    return { connection, accounts };
-  }
 
   async list(householdId: string) {
     return this.prisma.bankConnection.findMany({

@@ -137,12 +137,6 @@ class ApiClient {
     });
   }
 
-  async syncTransactions(accountId: string) {
-    return this.request<any>(`/transactions/${accountId}/sync`, {
-      method: 'POST',
-    });
-  }
-
   // Categories
   async getCategories() {
     return this.request<any[]>('/categories');
@@ -219,20 +213,6 @@ class ApiClient {
   // Connections
   async getConnections() {
     return this.request<any[]>('/connections');
-  }
-
-  async issueTicket(service: string, account?: { iban: string; currency: string }) {
-    return this.request<{ ticket: string; service: string }>('/connections/issue-ticket', {
-      method: 'POST',
-      body: JSON.stringify({ service, account }),
-    });
-  }
-
-  async verifyConnection(token: string, ticketId: string) {
-    return this.request<any>('/connections/verify', {
-      method: 'POST',
-      body: JSON.stringify({ token, ticketId }),
-    });
   }
 
   async disconnectConnection(id: string) {

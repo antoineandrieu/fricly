@@ -3,16 +3,6 @@ import { AuthGuard } from '@nestjs/passport';
 import { ConnectionsService } from '../../application/use-cases/connections.service';
 import { HouseholdsService } from '../../application/use-cases/households.service';
 
-class IssueTicketDto {
-  service: 'Accounts' | 'Balances' | 'Transactions';
-  account?: { iban: string; currency: string };
-}
-
-class VerifyDto {
-  token: string;
-  ticketId: string;
-}
-
 @Controller('connections')
 @UseGuards(AuthGuard('jwt'))
 export class ConnectionsController {
@@ -25,17 +15,6 @@ export class ConnectionsController {
     const household = await this.householdsService.getHouseholdByUserId(req.user.userId);
     if (!household) throw new Error('No household found');
     return household.id;
-  }
-
-  @Post('issue-ticket')
-  async issueTicket(@Body() dto: IssueTicketDto, @Request() req: any) {
-    return this.connectionsService.issueTicket(dto.service, undefined, dto.account);
-  }
-
-  @Post('verify')
-  async verify(@Body() dto: VerifyDto, @Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.connectionsService.verifyAndStore(dto.token, dto.ticketId, householdId);
   }
 
   @Get()

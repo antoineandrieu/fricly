@@ -99,10 +99,4 @@ export class TransactionsController {
     const householdId = await this.getHouseholdId(req);
     return this.transactionsService.removeTag(id, tagId, householdId);
   }
-
-  @Post(':accountId/sync')
-  async sync(@Param('accountId') accountId: string, @Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.transactionsService.syncFromMock(accountId, householdId);
-  }
 }

@@ -11,8 +11,8 @@ Fricly is an open-source, self-hostable, multi-user personal finance tracker. Tr
 ## ✨ Features
 
 - **Multi-User Households**: Invite family members with role-based permissions (Admin, Member, Viewer)
-- **Bank Integration**: Connect to banks via Yaxi Open Banking API (with mock mode for demo)
-- **Transaction Tracking**: Auto-sync transactions with auto-categorization
+- **Bank Integration**: Provider-neutral `BankingProvider` contract; mock mode by default, experimental self-hosted open-banking.io adapter (BYOOB)
+- **Transaction Tracking**: Manual, idempotent sync per bank connection
 - **Category & Tags**: Organize spending with categories and custom tags
 - **Budgeting**: Set monthly/weekly/yearly budgets per category
 - **Spending Insights**: 
@@ -47,7 +47,7 @@ Fricly is an open-source, self-hostable, multi-user personal finance tracker. Tr
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                   INTEGRATION LAYER                          │
-│  YaxiAdapter (swappable) ←→ MockAdapter (demo)              │
+│  BankingProvider: MockAdapter (default) ←→ OpenBankingIo    │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -63,10 +63,12 @@ Fricly is an open-source, self-hostable, multi-user personal finance tracker. Tr
 ### 1. Clone & Start
 
 ```bash
-git clone https://github.com/your-repo/fricly.git
+git clone https://github.com/antoineandrieu/fricly.git
 cd fricly
-docker-compose up -d
+docker compose up --build
 ```
+
+One command starts everything: Postgres, a one-shot `db-init` service (schema + demo seed, safe to rerun), the backend (waits for `db-init`), then the frontend. Postgres is not published on the host. Reset with `docker compose down -v`.
 
 ### 2. Access the App
 
@@ -113,8 +115,8 @@ NEXT_PUBLIC_API_URL=http://localhost:3001
 ```bash
 cd backend
 npm install
-npx prisma migrate dev
-npx prisma db seed
+npx prisma db push
+npm run prisma:seed
 npm run start:dev
 ```
 
@@ -135,7 +137,7 @@ fricly/
 ├── backend/
 │   ├── src/
 │   │   ├── domain/             # Domain entities & services
-│   │   ├── integration/        # Yaxi/Mock adapters
+│   │   ├── integration/        # BankingProvider contract, Mock + open-banking.io adapters
 │   │   ├── application/        # Use cases
 │   │   ├── infrastructure/     # Prisma, Auth, Config
 │   │   └── api/               # REST controllers
@@ -161,7 +163,7 @@ fricly/
 Fricly defaults to `BANKING_PROVIDER=mock`. The experimental `open-banking-io` option is for a self-hosted deployment only.
 
 1. Export a credentials bundle from open-banking.io and keep it outside Git.
-2. Mount the bundle read-only into the backend container.
+2. Mount the bundle read-only into the backend container (e.g. a `docker-compose.override.yml` with `volumes: ["./open-banking-credentials.json:/run/secrets/open-banking-credentials.json:ro"]`). `open-banking-credentials*.json` is git-ignored.
 3. Set `BANKING_PROVIDER=open-banking-io`, `OPEN_BANKING_IO_ENABLED=true`, and `OPEN_BANKING_IO_CREDENTIALS_PATH` to the in-container read-only path.
 4. Restart the backend and use the manual sync action from Accounts.
 
@@ -178,7 +180,8 @@ Never commit credentials, place them in `NEXT_PUBLIC_*`, or expose their path to
 | `POST /households` | Create household |
 | `GET /accounts` | List accounts |
 | `GET /transactions` | List transactions |
-| `POST /transactions/:id/sync` | Sync from bank |
+| `GET /connections` | List bank connections |
+| `POST /connections/:id/sync` | Manual, idempotent sync (returns status + counters only) |
 | `GET /budgets` | List budgets |
 | `POST /budgets` | Create budget |
 | `GET /insights/overview` | Dashboard data |
@@ -192,7 +195,7 @@ The seed script creates:
 
 - 2 demo users (alice@fricly.com, bob@fricly.com)
 - 1 household "Smith Family"
-- 2 connected bank accounts
+- 1 mock bank connection with 2 accounts
 - 50+ transactions across 3 months
 - 5 category budgets
 - Sample insights

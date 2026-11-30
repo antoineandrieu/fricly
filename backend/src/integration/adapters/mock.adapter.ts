@@ -82,46 +82,4 @@ export class MockAdapter implements BankingProvider {
   }
 
   async disconnect(_connection: ProviderConnection): Promise<void> {}
-
-  // Compatibility shims are removed when the application services migrate to BankingProvider.
-  getMockAccounts() {
-    return this.accounts.map(({ externalId: _externalId, balance: _balance, ...account }) => account);
-  }
-
-  getMockBalances(accountIban: string) {
-    const account = this.accounts.find((item) => item.iban === accountIban);
-    return [
-      {
-        account: { iban: accountIban },
-        balances: [
-          {
-            amount: String(account?.balance ?? 0),
-            currency: account?.currency ?? 'EUR',
-            balanceType: 'Booked',
-          },
-        ],
-      },
-    ];
-  }
-
-  getMockTransactions(accountIban: string) {
-    const account = this.accounts.find((item) => item.iban === accountIban);
-    return [
-      {
-        endToEndId: 'mock-transaction-0',
-        bookingDate: '2026-01-15',
-        amount: { currency: 'EUR', amount: '-49.99' },
-        creditor: { name: 'Amazon' },
-        debtor: { iban: account?.iban ?? accountIban, name: 'Demo User' },
-        remittanceInformation: ['Amazon.com'],
-      },
-      {
-        endToEndId: 'mock-transaction-1',
-        bookingDate: '2026-01-01',
-        amount: { currency: 'EUR', amount: '3500.00' },
-        creditor: { name: 'Salary' },
-        remittanceInformation: ['Monthly Salary'],
-      },
-    ];
-  }
 }

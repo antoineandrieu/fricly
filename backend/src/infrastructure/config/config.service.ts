@@ -17,18 +17,6 @@ export class ConfigService {
     return this.configService.get<string>('JWT_EXPIRES_IN') || '7d';
   }
 
-  get yaxiHmacKey(): string {
-    return this.configService.get<string>('YAXI_HMAC_KEY') || '';
-  }
-
-  get yaxiKeyId(): string {
-    return this.configService.get<string>('YAXI_KEY_ID') || '';
-  }
-
-  get yaxiApiUrl(): string {
-    return this.configService.get<string>('YAXI_API_URL') || 'https://integration.yaxi.tech';
-  }
-
   get bankingProvider(): string {
     return this.configService.get<string>('BANKING_PROVIDER') || 'mock';
   }
@@ -41,7 +29,4 @@ export class ConfigService {
     return this.configService.get<string>('OPEN_BANKING_IO_CREDENTIALS_PATH') || '';
   }
 
-  get yaxiUseMock(): boolean {
-    return this.configService.get<boolean>('YAXI_USE_MOCK') || false;
-  }
 }
