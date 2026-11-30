@@ -56,31 +56,26 @@ export class AccessService {
     };
   }
 
-  async requireAccountOwner(userId: string, accountId: string, householdId: string): Promise<void> {
-    await this.requireHouseholdMember(userId, householdId);
-
-    const account = await this.prisma.account.findFirst({
-      where: {
-        id: accountId,
-        householdId,
-        OR: [
-          { access: { some: { userId, role: AccountAccessRole.OWNER } } },
-          {
-            access: {
-              some: {
-                role: AccountAccessRole.OWNER,
-                user: {
-                  householdMemberships: {
-                    some: { householdId, role: HouseholdRole.CHILD },
-                  },
-                  childGuardianships: {
-                    some: {
-                      householdId,
-                      guardianUserId: userId,
-                      guardianUser: {
-                        householdMemberships: {
-                          some: { householdId, role: 'ADMIN' },
-                        },
+  ownerAccountWhere(userId: string, householdId: string): Prisma.AccountWhereInput {
+    return {
+      householdId,
+      OR: [
+        { access: { some: { userId, role: AccountAccessRole.OWNER } } },
+        {
+          access: {
+            some: {
+              role: AccountAccessRole.OWNER,
+              user: {
+                householdMemberships: {
+                  some: { householdId, role: HouseholdRole.CHILD },
+                },
+                childGuardianships: {
+                  some: {
+                    householdId,
+                    guardianUserId: userId,
+                    guardianUser: {
+                      householdMemberships: {
+                        some: { householdId, role: 'ADMIN' },
                       },
                     },
                   },
@@ -88,12 +83,54 @@ export class AccessService {
               },
             },
           },
-        ],
-      },
+        },
+      ],
+    };
+  }
+
+  async requireAccountOwner(userId: string, accountId: string, householdId: string): Promise<void> {
+    await this.requireHouseholdMember(userId, householdId);
+
+    const account = await this.prisma.account.findFirst({
+      where: { id: accountId, ...this.ownerAccountWhere(userId, householdId) },
     });
 
     if (!account) {
       throw new NotFoundException('Account not found');
     }
+  }
+
+  /**
+   * Sync needs ownership of at least one account of the connection. A connection
+   * that has no account yet (first import) can be synced by any household member,
+   * who then becomes the owner of what is discovered.
+   */
+  async requireConnectionSyncAccess(userId: string, connectionId: string, householdId: string): Promise<void> {
+    await this.requireHouseholdMember(userId, householdId);
+    const connection = await this.prisma.bankConnection.findFirst({ where: { id: connectionId, householdId } });
+    if (!connection) throw new NotFoundException('Connection not found');
+
+    const anyAccount = await this.prisma.account.findFirst({ where: { bankConnectionId: connectionId, householdId } });
+    if (!anyAccount) return;
+
+    const owned = await this.prisma.account.findFirst({
+      where: { bankConnectionId: connectionId, ...this.ownerAccountWhere(userId, householdId) },
+    });
+    if (!owned) throw new NotFoundException('Connection not found');
+  }
+
+  /** Disconnecting deletes every account of the connection: require owning all of them. */
+  async requireConnectionFullOwner(userId: string, connectionId: string, householdId: string): Promise<void> {
+    await this.requireHouseholdMember(userId, householdId);
+    const connection = await this.prisma.bankConnection.findFirst({ where: { id: connectionId, householdId } });
+    if (!connection) throw new NotFoundException('Connection not found');
+
+    const notOwned = await this.prisma.account.findFirst({
+      where: { bankConnectionId: connectionId, householdId, NOT: this.ownerAccountWhere(userId, householdId) },
+    });
+    const owned = await this.prisma.account.findFirst({
+      where: { bankConnectionId: connectionId, ...this.ownerAccountWhere(userId, householdId) },
+    });
+    if (notOwned || !owned) throw new NotFoundException('Connection not found');
   }
 }
