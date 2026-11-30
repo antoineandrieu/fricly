@@ -17,7 +17,21 @@ async function main() {
 
   const existingAlice = await prisma.user.findUnique({ where: { email: 'alice@fricly.com' } });
   if (existingAlice) {
-    console.log('Demo data already exists; skipping seed.');
+    const accounts = await prisma.account.findMany({
+      where: {
+        externalId: { in: ['mock-account-current', 'mock-account-savings'] },
+        household: { members: { some: { userId: existingAlice.id } } },
+      },
+      select: { id: true },
+    });
+
+    await Promise.all(accounts.map((account) => prisma.accountAccess.upsert({
+      where: { accountId_userId: { accountId: account.id, userId: existingAlice.id } },
+      create: { accountId: account.id, userId: existingAlice.id, role: 'OWNER' },
+      update: { role: 'OWNER' },
+    })));
+
+    console.log('Demo data already exists; ensured Alice owns its accounts.');
     return;
   }
 
@@ -146,6 +160,12 @@ async function main() {
       lastSyncAt: new Date(),
     },
   });
+
+  await Promise.all([account1, account2].map((account) => prisma.accountAccess.upsert({
+    where: { accountId_userId: { accountId: account.id, userId: alice.id } },
+    create: { accountId: account.id, userId: alice.id, role: 'OWNER' },
+    update: { role: 'OWNER' },
+  })));
 
   console.log('Created accounts');
 
