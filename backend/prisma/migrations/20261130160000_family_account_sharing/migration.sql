@@ -1,3 +1,5 @@
+BEGIN;
+
 -- Persist family roles, invitations, guardians and explicit account access.
 CREATE TYPE "HouseholdRole" AS ENUM ('ADMIN', 'MEMBER', 'VIEWER', 'CHILD');
 CREATE TYPE "AccountAccessRole" AS ENUM ('OWNER', 'VIEWER');
@@ -51,6 +53,10 @@ CREATE TABLE "HouseholdInvite" (
   CONSTRAINT "HouseholdInvite_pkey" PRIMARY KEY ("id")
 );
 
+ALTER TABLE "AccountAccess" ALTER COLUMN "id" DROP DEFAULT;
+ALTER TABLE "ChildGuardian" ALTER COLUMN "id" DROP DEFAULT;
+ALTER TABLE "HouseholdInvite" ALTER COLUMN "id" DROP DEFAULT;
+
 CREATE UNIQUE INDEX "AccountAccess_accountId_userId_key" ON "AccountAccess"("accountId", "userId");
 CREATE INDEX "AccountAccess_userId_accountId_idx" ON "AccountAccess"("userId", "accountId");
 CREATE UNIQUE INDEX "ChildGuardian_householdId_childUserId_guardianUserId_key" ON "ChildGuardian"("householdId", "childUserId", "guardianUserId");
@@ -98,3 +104,5 @@ CROSS JOIN LATERAL (
   ORDER BY member."joinedAt" ASC, member."id" ASC
   LIMIT 1
 ) AS admin;
+
+COMMIT;

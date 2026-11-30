@@ -22,7 +22,7 @@ describe('ConnectionsService.sync', () => {
     };
     const service = new ConnectionsService(prisma, provider);
 
-    await expect(service.sync('connection-1', 'household-1')).resolves.toMatchObject({
+    await expect(service.sync('connection-1', 'household-1', 'connecting-user')).resolves.toMatchObject({
       accountsCreated: 1,
       transactionsCreated: 1,
     });
@@ -31,6 +31,40 @@ describe('ConnectionsService.sync', () => {
     });
     expect(prisma.bankConnection.update).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ lastSyncAt: expect.any(Date) }),
+    }));
+  });
+
+  it('creates one owner access atomically for a newly imported account and preserves it on resync', async () => {
+    const connection = {
+      id: 'connection-1', householdId: 'household-1', provider: 'mock',
+      providerConnectionId: 'mock-household-1', status: 'active', accounts: [],
+    };
+    const prisma: any = {
+      bankConnection: { findFirst: jest.fn().mockResolvedValue(connection), update: jest.fn() },
+      account: {
+        findUnique: jest.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'account-1' }),
+        upsert: jest.fn().mockResolvedValue({ id: 'account-1' }),
+      },
+      transaction: { findUnique: jest.fn().mockResolvedValue(null), upsert: jest.fn().mockResolvedValue({}) },
+    };
+    const provider: any = {
+      sync: jest.fn().mockResolvedValue({
+        accounts: [{ externalId: 'account-external-1', name: 'Checking', currency: 'EUR', type: 'CURRENT', balance: 42 }],
+        transactions: [],
+      }),
+    };
+    const service: any = new ConnectionsService(prisma, provider);
+
+    await service.sync('connection-1', 'household-1', 'connecting-user');
+    await service.sync('connection-1', 'household-1', 'connecting-user');
+
+    expect(prisma.account.upsert).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      create: expect.objectContaining({
+        access: { create: { userId: 'connecting-user', role: 'OWNER' } },
+      }),
+    }));
+    expect(prisma.account.upsert).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      update: expect.not.objectContaining({ access: expect.anything() }),
     }));
   });
 
@@ -52,7 +86,7 @@ describe('ConnectionsService.sync', () => {
     };
     const service = new ConnectionsService(prisma, provider);
 
-    await service.sync('connection-1', 'household-1');
+    await service.sync('connection-1', 'household-1', 'connecting-user');
 
     const accountCall = prisma.account.upsert.mock.calls[0][0];
     expect(accountCall.create).not.toHaveProperty('ownerName');

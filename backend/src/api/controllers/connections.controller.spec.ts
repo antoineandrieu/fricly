@@ -15,6 +15,6 @@ describe('ConnectionsController.sync', () => {
       status: 'synced', accountsCreated: 1, accountsUpdated: 0,
       transactionsCreated: 2, transactionsUpdated: 0, syncedAt: new Date('2026-01-02'),
     });
-    expect(connectionsService.sync).toHaveBeenCalledWith('connection-1', 'household-1');
+    expect(connectionsService.sync).toHaveBeenCalledWith('connection-1', 'household-1', 'user-1');
   });
 });

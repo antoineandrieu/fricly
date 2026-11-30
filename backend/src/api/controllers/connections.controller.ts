@@ -38,7 +38,7 @@ export class ConnectionsController {
   @Post(':id/sync')
   async sync(@Param('id') id: string, @Request() req: any) {
     const householdId = await this.getHouseholdId(req);
-    const result = await this.connectionsService.sync(id, householdId);
+    const result = await this.connectionsService.sync(id, householdId, req.user.userId);
     return {
       status: result.syncedAt ? 'synced' : 'reconnect_required',
       accountsCreated: result.accountsCreated,

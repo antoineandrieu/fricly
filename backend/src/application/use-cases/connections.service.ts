@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException, Inject } from '@nestjs/common';
+import { AccountAccessRole } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { BANKING_PROVIDER, BankingProvider } from '../../integration/interfaces/banking-provider.interface';
 
@@ -47,7 +48,7 @@ export class ConnectionsService {
     });
   }
 
-  async sync(connectionId: string, householdId: string) {
+  async sync(connectionId: string, householdId: string, connectingUserId: string) {
     const connection = await this.prisma.bankConnection.findFirst({
       where: { id: connectionId, householdId },
       include: { accounts: true },
@@ -88,7 +89,12 @@ export class ConnectionsService {
       });
       const stored = await (this.prisma.account as any).upsert({
         where: { bankConnectionId_externalId: { bankConnectionId: connectionId, externalId: account.externalId } },
-        create: { ...accountData, bankConnectionId: connectionId, householdId },
+        create: {
+          ...accountData,
+          bankConnectionId: connectionId,
+          householdId,
+          access: { create: { userId: connectingUserId, role: AccountAccessRole.OWNER } },
+        },
         update: { ...accountData, lastSyncAt: new Date() },
       });
       if (!existing) accountsCreated++;
