@@ -34,7 +34,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <SidebarContent pathname={pathname} userName={user.name} onLogout={handleLogout} />
         </aside>
 
-        <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between border-b border-fricly-ink/10 bg-fricly-canvas/95 px-4 lg:hidden">
+        <header className="sticky top-[env(safe-area-inset-top)] z-30 flex min-h-16 items-center justify-between border-b border-fricly-ink/10 bg-fricly-canvas/95 px-4 lg:hidden">
           <Link href="/dashboard" className="text-2xl font-black tracking-tight">Fricly</Link>
           <button type="button" aria-label="Ouvrir le menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="grid min-h-11 min-w-11 place-items-center rounded-full hover:bg-fricly-lilac"><Menu aria-hidden="true" /></button>
         </header>
@@ -42,7 +42,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {menuOpen && (
           <div className="fixed inset-0 z-50 lg:hidden">
             <div className="absolute inset-0 bg-fricly-ink/40" onClick={() => setMenuOpen(false)} aria-hidden="true" />
-            <div role="dialog" aria-modal="true" aria-label="Navigation mobile" className="absolute inset-y-0 left-0 w-[min(20rem,calc(100vw-3rem))] overflow-y-auto bg-white shadow-xl">
+            <div role="dialog" aria-modal="true" aria-label="Navigation mobile" className="absolute inset-y-0 left-0 w-[min(20rem,calc(100vw-3rem))] overflow-y-auto bg-white pt-[env(safe-area-inset-top)] shadow-xl">
               <button type="button" aria-label="Fermer le menu" autoFocus onClick={() => setMenuOpen(false)} className="absolute right-2 top-2 z-10 grid min-h-11 min-w-11 place-items-center rounded-full hover:bg-fricly-lilac"><X aria-hidden="true" /></button>
               <SidebarContent pathname={pathname} userName={user.name} onNavigate={() => setMenuOpen(false)} onLogout={handleLogout} />
             </div>

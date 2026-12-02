@@ -69,7 +69,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-fricly-canvas text-fricly-ink">
       <AuthRedirect />
-      <header className="sticky top-0 z-10 border-b border-fricly-ink/10 bg-fricly-canvas/90 backdrop-blur">
+      <header className="sticky top-[env(safe-area-inset-top)] z-10 border-b border-fricly-ink/10 bg-fricly-canvas/90 backdrop-blur">
         <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-6">
             <Link href="/" className="flex items-center gap-3">
@@ -175,7 +175,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section aria-labelledby="closing-title" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-20">
+        <section aria-labelledby="closing-title" className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
           <div className="rounded-[2rem] bg-fricly-ink px-6 py-10 text-fricly-canvas sm:px-10 sm:py-12">
             <h2 id="closing-title" className="max-w-xl text-balance text-3xl font-black tracking-tight sm:text-4xl">Voyez la maison en chiffres.</h2>
             <p className="mt-3 max-w-xl text-fricly-canvas/80">La démo reprend la vue d’ensemble, avec des montants fictifs. Aucune donnée bancaire n’est demandée.</p>
@@ -186,16 +186,48 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="border-t border-fricly-ink/10">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div>
-            <p className="font-black tracking-tight">Fricly</p>
-            <p className="mt-1 text-sm text-fricly-ink/70">Finances personnelles et familiales, open source.</p>
+      <footer className="relative bg-fricly-ink text-fricly-canvas">
+        <div className="h-1.5 bg-fricly-lime" />
+        <div className="mx-auto max-w-6xl px-4 pb-6 pt-12 sm:px-6 sm:pt-16">
+          <div className="flex flex-col gap-12 lg:flex-row lg:items-start lg:justify-between">
+            <div className="max-w-md">
+              <div className="flex items-center gap-4">
+                <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-2xl bg-fricly-lime text-2xl font-black text-fricly-ink shadow-[inset_0_0_0_1.5px_#231B2C]">F</span>
+                <WalletMascot className="h-16 w-20" />
+              </div>
+              <p className="mt-6 text-3xl font-black leading-tight tracking-tight sm:text-4xl">Les finances de la famille, sans prise de tête.</p>
+              <p className="mt-3 text-fricly-canvas/75">Open source et auto-hébergé. Vos comptes restent chez vous.</p>
+            </div>
+            <nav aria-label="Pied de page" className="grid grid-cols-1 gap-x-10 gap-y-8 min-[420px]:grid-cols-2 sm:grid-cols-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-fricly-lime">Produit</p>
+                <ul className="mt-3 space-y-1">
+                  <li><Link href="/demo" className="flex min-h-11 items-center font-semibold hover:text-fricly-lime">Démo</Link></li>
+                  <li><a href="#fonctionnalites" className="flex min-h-11 items-center font-semibold hover:text-fricly-lime">Fonctionnalités</a></li>
+                  <li><a href="#fonctionnement" className="flex min-h-11 items-center font-semibold hover:text-fricly-lime">Fonctionnement</a></li>
+                </ul>
+              </div>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-fricly-lime">Accès</p>
+                <ul className="mt-3 space-y-1">
+                  <li><Link href="/demo" className="flex min-h-11 items-center font-semibold hover:text-fricly-lime">Essayer la démo</Link></li>
+                  <li><Link href={loginHref} className="flex min-h-11 items-center font-semibold hover:text-fricly-lime">Se connecter</Link></li>
+                </ul>
+              </div>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-fricly-lime">Projet</p>
+                <ul className="mt-3 space-y-1">
+                  <li><a href="https://github.com/antoineandrieu/fricly" className="flex min-h-11 items-center font-semibold hover:text-fricly-lime">Code source</a></li>
+                </ul>
+                <p className="mt-2 max-w-[12rem] text-sm text-fricly-canvas/75">Le code est public. Vous pouvez le lire, le modifier et l’héberger.</p>
+              </div>
+            </nav>
           </div>
-          <nav aria-label="Pied de page" className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
-            <Link href="/demo" className="underline-offset-4 hover:underline">Démo</Link>
-            <a href="https://github.com/antoineandrieu/fricly" className="underline-offset-4 hover:underline">Code source</a>
-          </nav>
+          <div className="mt-12 flex flex-col gap-2 border-t border-white/15 pt-5 text-sm text-fricly-canvas/75 sm:flex-row sm:items-center sm:justify-between">
+            <p>© 2026 Fricly</p>
+            <p>Finances personnelles et familiales</p>
+          </div>
+          <p aria-hidden="true" className="pointer-events-none select-none text-[clamp(4.5rem,18vw,11rem)] font-black leading-none tracking-tighter text-fricly-lime">Fricly</p>
         </div>
       </footer>
     </div>
