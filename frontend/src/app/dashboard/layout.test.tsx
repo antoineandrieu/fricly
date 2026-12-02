@@ -1,34 +1,52 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import DashboardLayout from './layout';
 
 const { push, logout } = vi.hoisted(() => ({ push: vi.fn(), logout: vi.fn() }));
-vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard', useRouter: () => ({ push }) }));
-vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { name: 'Alice' }, loading: false, logout }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard/budgets', useRouter: () => ({ push }) }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { name: 'Alice Martin' }, loading: false, logout }) }));
 vi.mock('@/components/household-selector', () => ({
-  HouseholdProvider: ({ children }: any) => children,
   HouseholdGate: ({ children }: any) => children,
-  HouseholdSelector: () => <div><label htmlFor="household">Foyer</label><select id="household"><option>Famille Martin</option></select><a href="/dashboard/family">Gérer la famille</a></div>,
+  HouseholdSelector: () => <div><label htmlFor="household">Famille active</label><select id="household"><option>Famille Martin</option></select></div>,
 }));
+vi.mock('@/contexts/household-context', () => ({ HouseholdProvider: ({ children }: any) => children }));
 
-describe('DashboardLayout playful navigation', () => {
+describe('DashboardLayout sidebar', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('shows French top navigation while keeping Family in the household control', () => {
+  it('offers a labelled sidebar with every section, marking the current page', () => {
     render(<DashboardLayout><p>Contenu</p></DashboardLayout>);
+    const sidebar = screen.getByRole('navigation', { name: 'Navigation principale' });
 
-    expect(screen.getByRole('link', { name: 'Vue d’ensemble' })).toHaveAttribute('href', '/dashboard');
-    expect(screen.getByRole('link', { name: 'Transactions' })).toHaveAttribute('href', '/dashboard/transactions');
-    expect(screen.getByRole('link', { name: 'Budgets' })).toHaveAttribute('href', '/dashboard/budgets');
-    expect(screen.getByRole('link', { name: 'Comptes' })).toHaveAttribute('href', '/dashboard/accounts');
-    expect(screen.getByRole('link', { name: 'Gérer la famille' })).toHaveAttribute('href', '/dashboard/family');
+    expect(within(sidebar).getByRole('link', { name: /Vue d’ensemble/ })).toHaveAttribute('href', '/dashboard');
+    expect(within(sidebar).getByRole('link', { name: /Transactions/ })).toHaveAttribute('href', '/dashboard/transactions');
+    expect(within(sidebar).getByRole('link', { name: /Budgets/ })).toHaveAttribute('href', '/dashboard/budgets');
+    expect(within(sidebar).getByRole('link', { name: /Comptes/ })).toHaveAttribute('href', '/dashboard/accounts');
+    expect(within(sidebar).getByRole('link', { name: /Famille/ })).toHaveAttribute('href', '/dashboard/family');
+    expect(within(sidebar).getByRole('link', { name: /Budgets/ })).toHaveAttribute('aria-current', 'page');
+    expect(within(sidebar).getByRole('link', { name: /Transactions/ })).not.toHaveAttribute('aria-current');
   });
 
-  it('opens the mobile menu and closes it with Escape', () => {
+  it('shows the signed-in user and logs out from the sidebar', () => {
+    render(<DashboardLayout><p>Contenu</p></DashboardLayout>);
+
+    expect(screen.getByText('Alice Martin')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+    expect(logout).toHaveBeenCalledOnce();
+    expect(push).toHaveBeenCalledWith('/login');
+  });
+
+  it('opens the same navigation in a mobile drawer and closes it with Escape or a link', () => {
     render(<DashboardLayout><p>Contenu</p></DashboardLayout>);
     fireEvent.click(screen.getByRole('button', { name: /ouvrir le menu/i }));
-    expect(screen.getByRole('dialog', { name: /navigation/i })).toBeInTheDocument();
+    const drawer = screen.getByRole('dialog', { name: /navigation/i });
+    expect(within(drawer).getByRole('link', { name: /Comptes/ })).toBeInTheDocument();
+
     fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: /navigation/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /ouvrir le menu/i }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: /navigation/i })).getByRole('link', { name: /Budgets/ }));
     expect(screen.queryByRole('dialog', { name: /navigation/i })).not.toBeInTheDocument();
   });
 });
