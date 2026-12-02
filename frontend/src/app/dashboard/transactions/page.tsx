@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { Transaction, Category, Account } from '@/types';
 import { format } from 'date-fns';
-import { Loader2, Search, Filter, ChevronDown } from 'lucide-react';
+import { Loader2, Search, Filter, ChevronDown, Upload } from 'lucide-react';
+import { ImportDialog } from './import-dialog';
 
 export default function TransactionsPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -14,6 +15,9 @@ export default function TransactionsPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
   const [filterCategory, setFilterCategory] = useState('');
+  const [importing, setImporting] = useState(false);
+  // UX only: the backend remains the authority on who may import into an account.
+  const importableAccounts = accounts.filter((account) => account.myRole === 'OWNER');
 
   useEffect(() => {
     loadData();
@@ -68,7 +72,24 @@ export default function TransactionsPage() {
           <h1 className="text-2xl font-bold text-gray-900">Transactions</h1>
           <p className="text-gray-500">{total} total transactions</p>
         </div>
+        {importableAccounts.length > 0 && (
+          <button
+            onClick={() => setImporting(true)}
+            className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-white hover:bg-primary-700"
+          >
+            <Upload className="h-4 w-4" />
+            Importer un CSV
+          </button>
+        )}
       </div>
+
+      {importing && (
+        <ImportDialog
+          accounts={importableAccounts}
+          onImported={loadData}
+          onClose={() => setImporting(false)}
+        />
+      )}
 
       {/* Filters */}
       <div className="flex items-center gap-4">

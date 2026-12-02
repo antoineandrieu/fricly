@@ -12,7 +12,7 @@ Fricly is an open-source, self-hostable, multi-user personal finance tracker. Tr
 
 - **Multi-User Households**: Invite family members with role-based permissions (Admin, Member, Child)
 - **Bank Integration**: Provider-neutral `BankingProvider` contract; mock mode by default, experimental self-hosted open-banking.io adapter (BYOOB)
-- **Transaction Tracking**: Manual, idempotent sync per bank connection
+- **Transaction Tracking**: Manual CSV import with preview, or idempotent sync per bank connection
 - **Category & Tags**: Organize spending with categories and custom tags
 - **Budgeting**: Set monthly/weekly/yearly budgets per category
 - **Spending Insights**: 
@@ -192,6 +192,29 @@ The env-gated migration test works the same way with `MIGRATION_TEST_DATABASE_UR
 8. Invite an unregistered email: copy the link, register with that email, open the link. The new member sees no existing account until one is shared.
 
 ---
+
+## 📥 Manual CSV import
+
+Fricly works without any bank connection: import an export from your bank's website.
+
+1. **Transactions → Importer un CSV**, choose the account, then the `.csv` file (5 MB and 10,000 rows maximum).
+2. **Check the preview.** Fricly proposes the date, description and amount (or debit/credit) columns; correct them if needed. Nothing is saved yet.
+3. **Deselect** any line you do not want. Lines with a problem are flagged and must be deselected before you can confirm.
+4. **Confirm.** The summary shows what was imported, which duplicates were skipped and how many lines were in error.
+
+What is accepted:
+
+- Delimiters `,` `;` or tab, UTF-8 or Windows-1252 text.
+- Dates as `DD/MM/YYYY`, `DD-MM-YYYY` or `YYYY-MM-DD`. A date like `01/02/2026` is ambiguous on its own: Fricly asks you to confirm day-first (`JJ/MM/AAAA`) instead of guessing, unless another date in the file (such as `31/01/2026`) already settles it.
+- Amounts as one signed column or as separate debit and credit columns, with `,` or `.` decimals, spaces or dots as thousands separators, parentheses for negatives, and a currency symbol or code (`1 234,56 €`, `EUR 1,234.56`, `(42.50)`).
+
+Behaviour to know:
+
+- **Duplicates:** importing the same file again creates nothing new. Two genuinely identical lines in one file are both kept.
+- **Who can import:** the account's owner, or the guardian of a child's account. Read-only viewers cannot.
+- **Imported transactions** are uncategorised and untagged; categorise them afterwards.
+- **Privacy:** the file is read to build the preview and then discarded. Fricly stores only the transactions you confirm, never the CSV.
+- Open Banking stays optional and independent from this feature.
 
 ## 📁 Project Structure
 
