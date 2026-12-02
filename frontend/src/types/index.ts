@@ -169,3 +169,49 @@ export interface AuthResponse {
   user: User;
   token: string;
 }
+
+export interface CsvColumnMapping {
+  dateColumn: string;
+  descriptionColumn: string;
+  amountColumn?: string;
+  debitColumn?: string;
+  creditColumn?: string;
+  /** Explicit user choice that resolves ambiguous DD/MM dates. */
+  dateFormat?: 'DMY';
+}
+
+export interface CsvNormalizedRow {
+  date: string;
+  description: string;
+  amountCents: number;
+}
+
+export interface CsvPreviewRow {
+  rowNumber: number;
+  raw: Record<string, string>;
+  normalized?: CsvNormalizedRow;
+  status: 'valid' | 'error';
+  errors: string[];
+  /** Position among identical lines of the file (0 for the first). */
+  occurrence: number;
+  /** The account already holds this line. */
+  duplicate: boolean;
+}
+
+export interface CsvPreview {
+  detectedMapping: CsvColumnMapping | null;
+  headers: string[];
+  rows: CsvPreviewRow[];
+  totalRows: number;
+}
+
+export interface ConfirmCsvRow extends CsvNormalizedRow {
+  rowNumber: number;
+  occurrence: number;
+}
+
+export interface CsvImportResult {
+  imported: number;
+  skippedDuplicates: number;
+  errors: Array<{ rowNumber: number; message: string }>;
+}

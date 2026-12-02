@@ -1,5 +1,6 @@
 import type {
-  Account, AccountAccessRole, ChildGuardianLink, CreatedHouseholdInvite, HouseholdInvite, HouseholdMember, HouseholdSummary, InvitableRole,
+  Account, AccountAccessRole, ChildGuardianLink, ConfirmCsvRow, CreatedHouseholdInvite, CsvColumnMapping, CsvImportResult,
+  CsvPreview, HouseholdInvite, HouseholdMember, HouseholdSummary, InvitableRole,
 } from '@/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -55,8 +56,10 @@ class ApiClient {
 
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const token = this.getToken();
+    const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData;
     const headers: HeadersInit = {
-      'Content-Type': 'application/json',
+      // The browser must set the multipart boundary itself.
+      ...(isForm ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(this.householdId && this.needsHousehold(endpoint) ? { 'X-Household-Id': this.householdId } : {}),
       ...options.headers,
@@ -204,6 +207,21 @@ class ApiClient {
       });
     }
     return this.request<{ transactions: any[]; total: number }>(`/transactions?${query}`);
+  }
+
+  async previewCsvImport(file: File, accountId: string, mapping?: CsvColumnMapping) {
+    const form = new FormData();
+    form.append('accountId', accountId);
+    if (mapping) form.append('mapping', JSON.stringify(mapping));
+    form.append('file', file);
+    return this.request<CsvPreview>('/transactions/import/preview', { method: 'POST', body: form });
+  }
+
+  async confirmCsvImport(accountId: string, rows: ConfirmCsvRow[]) {
+    return this.request<CsvImportResult>('/transactions/import/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ accountId, rows }),
+    });
   }
 
   async createTransaction(data: {
