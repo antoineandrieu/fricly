@@ -9,6 +9,13 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        fricly: {
+          canvas: '#FFFEFA',
+          ink: '#231B2C',
+          lime: '#D8F781',
+          lilac: '#EEE7FC',
+          apricot: '#F7B58F',
+        },
         primary: {
           50: '#f0f9ff',
           100: '#e0f2fe',

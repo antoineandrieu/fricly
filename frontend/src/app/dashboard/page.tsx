@@ -1,326 +1,168 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '@/lib/api';
-import { Overview, SpendingInsight, BudgetStatus } from '@/types';
-import { 
-  Wallet, 
-  TrendingUp, 
-  TrendingDown, 
-  AlertTriangle,
-  ArrowUpRight,
-  ArrowDownRight,
-  Loader2
-} from 'lucide-react';
-import { 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell
-} from 'recharts';
+import { formatMoney, formatMonth } from '@/lib/format';
+import { buildDemoSnapshot } from '@/lib/demo-dashboard';
+import type { DashboardSnapshot } from '@/types';
+import { DataState, type DataStatus } from '@/components/ui/data-state';
+import { PeriodPicker } from '@/components/ui/period-picker';
+import { WalletMascot } from '@/components/ui/wallet-mascot';
 
-const COLORS = ['#22c55e', '#a855f7', '#f97316', '#eab308', '#3b82f6', '#ec4899', '#ef4444', '#10b981'];
+const BUDGET_LABELS = { ON_TRACK: 'Dans le budget', NEAR_LIMIT: 'Proche de la limite', OVER_LIMIT: 'Budget dépassé' } as const;
+const BUDGET_BAR = { ON_TRACK: 'bg-fricly-ink', NEAR_LIMIT: 'bg-fricly-apricot', OVER_LIMIT: 'bg-fricly-ink' } as const;
+
+function currentPeriod(): string {
+  const now = new Date();
+  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+const card = 'rounded-3xl border border-fricly-ink/10 p-5 sm:p-6';
+const money = 'tabular-nums font-black tracking-tight';
 
 export default function DashboardPage() {
-  const [overview, setOverview] = useState<Overview | null>(null);
-  const [insights, setInsights] = useState<SpendingInsight[]>([]);
-  const [budgetStatuses, setBudgetStatuses] = useState<BudgetStatus[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const maxPeriod = currentPeriod();
+  const [period, setPeriod] = useState(maxPeriod);
+  const [data, setData] = useState<DashboardSnapshot | null>(null);
+  const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
+  const [demo, setDemo] = useState(false);
 
-  useEffect(() => {
-    loadDashboardData();
-  }, []);
-
-  const loadDashboardData = async () => {
-    try {
-      const [overviewData, insightsData] = await Promise.all([
-        api.getOverview(),
-        api.getInsights(),
-      ]);
-      setOverview(overviewData);
-      setInsights(insightsData);
-      
-      // Calculate budget statuses
-      if (overviewData?.budgetHealth) {
-        const totalBudgeted = overviewData.budgetHealth.totalBudgeted;
-        const totalSpent = overviewData.budgetHealth.totalSpent;
-        if (totalBudgeted > 0) {
-          setBudgetStatuses([{
-            budgetId: 'overall',
-            categoryId: 'all',
-            categoryName: 'Overall Budget',
-            budgetAmount: totalBudgeted,
-            spent: totalSpent,
-            remaining: totalBudgeted - totalSpent,
-            percentage: (totalSpent / totalBudgeted) * 100,
-            isOverBudget: totalSpent > totalBudgeted,
-          }]);
-        }
-      }
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+  const load = useCallback(async () => {
+    if (demo) {
+      setData(buildDemoSnapshot(period));
+      setStatus('ready');
+      return;
     }
-  };
+    setStatus('loading');
+    try {
+      setData(await api.getDashboard(period));
+      setStatus('ready');
+    } catch {
+      setStatus('error');
+    }
+  }, [period, demo]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
-      </div>
-    );
-  }
+  useEffect(() => { load(); }, [load]);
 
-  if (error) {
-    return (
-      <div className="p-4 bg-red-50 text-red-600 rounded-lg">
-        Error: {error}
-      </div>
-    );
-  }
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'EUR',
-    }).format(amount);
-  };
+  const part = (availability: 'available' | 'unavailable'): DataStatus => (status !== 'ready' ? status : availability === 'available' ? 'ready' : 'unavailable');
+  const balanceStatus = part(data?.availability.balance ?? 'unavailable');
+  const flowsStatus = part(data?.availability.flows ?? 'unavailable');
+  const budgetsStatus: DataStatus = status !== 'ready' ? status : data!.availability.budgets === 'unavailable' ? 'unavailable' : data!.budgets.length === 0 ? 'empty' : 'ready';
+  const recentStatus: DataStatus = status !== 'ready' ? status : data!.recentTransactions.length === 0 ? 'empty' : 'ready';
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-        <p className="text-gray-500">Your financial overview</p>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Vue d’ensemble</h1>
+          <p className="mt-1 text-sm capitalize text-fricly-ink/70">{formatMonth(period)}</p>
+        </div>
+        <PeriodPicker value={period} max={maxPeriod} onChange={setPeriod} />
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-primary-50 rounded-lg">
-              <Wallet className="w-6 h-6 text-primary-600" />
+      {demo ? (
+        <div role="status" aria-label="Mode démo" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-fricly-ink bg-fricly-apricot/40 p-4 text-sm font-semibold">
+          <p>Mode démo : données fictives, rien n’est enregistré.</p>
+          <button type="button" onClick={() => setDemo(false)} className="min-h-11 rounded-full bg-fricly-ink px-4 font-semibold text-fricly-canvas">Quitter la démo</button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setDemo(true)} className="min-h-11 rounded-full border border-fricly-ink/30 px-4 text-sm font-semibold hover:bg-fricly-lilac">Voir un exemple</button>
+      )}
+
+      {status === 'error' ? (
+        <section className={`${card} bg-white`}><DataState status="error" label="Vue d’ensemble" onRetry={load}>{null}</DataState></section>
+      ) : (
+      <div className="grid gap-5 lg:grid-cols-3">
+        <div className="min-w-0 space-y-5 lg:col-span-2">
+          <section aria-labelledby="balance-title" className={`${card} relative overflow-hidden bg-fricly-lime`}>
+            <h2 id="balance-title" className="text-sm font-semibold">Solde total</h2>
+            <div className="mt-3 min-[360px]:pr-24 sm:pr-40">
+              <DataState status={balanceStatus} label="Solde" onRetry={load}>
+                {data?.balance && <p className={`${money} text-3xl min-[400px]:text-4xl sm:text-6xl`}>{formatMoney(data.balance.amount, data.balance.currency)}</p>}
+                {data?.balance?.asOf && <p className="mt-1 text-sm">Mis à jour le {new Date(data.balance.asOf).toLocaleDateString('fr-FR')}</p>}
+              </DataState>
             </div>
-            <div>
-              <p className="text-sm text-gray-500">Net Worth</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {overview ? formatCurrency(overview.netWorth) : '€0.00'}
-              </p>
-            </div>
-          </div>
+            <WalletMascot className="pointer-events-none absolute bottom-3 right-3 hidden h-24 w-28 min-[360px]:block sm:h-32 sm:w-36" />
+          </section>
+
+          <section aria-labelledby="trend-title" className={`${card} bg-white`}>
+            <h2 id="trend-title" className="text-lg font-bold">Revenus et dépenses</h2>
+            <p className="text-sm text-fricly-ink/70">Six derniers mois</p>
+            <DataState status={flowsStatus === 'unavailable' ? 'unavailable' : status === 'ready' && data!.trends.length === 0 ? 'empty' : flowsStatus} label="Graphique" onRetry={load}>
+              {data && (
+                <>
+                  <div className="mt-4 h-64" aria-hidden="true">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={data.trends}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#231B2C22" vertical={false} />
+                        <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="#231B2C" />
+                        <YAxis tick={{ fontSize: 12 }} stroke="#231B2C" width={48} />
+                        <Tooltip />
+                        <Bar dataKey="income" name="Revenus" fill="#D8F781" stroke="#231B2C" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="expenses" name="Dépenses" fill="#F7B58F" stroke="#231B2C" radius={[6, 6, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="sr-only"><table>
+                    <caption>Revenus et dépenses par mois</caption>
+                    <thead><tr><th>Mois</th><th>Revenus</th><th>Dépenses</th></tr></thead>
+                    <tbody>{data.trends.map((row) => <tr key={row.month}><td>{formatMonth(row.month)}</td><td>{formatMoney(row.income, row.currency)}</td><td>{formatMoney(row.expenses, row.currency)}</td></tr>)}</tbody>
+                  </table></div>
+                </>
+              )}
+            </DataState>
+          </section>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-green-50 rounded-lg">
-              <ArrowUpRight className="w-6 h-6 text-green-600" />
+        <div className="min-w-0 space-y-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 xl:grid-cols-2">
+            <section aria-labelledby="income-title" className={`${card} bg-white`}>
+              <h2 id="income-title" className="flex items-center gap-1 text-sm font-semibold"><ArrowUpRight aria-hidden="true" size={16} />Revenus</h2>
+              <div className="mt-2"><DataState status={flowsStatus} label="Revenus" onRetry={load}>{data && <p className={`${money} text-xl sm:text-2xl`}>{formatMoney(data.flows.income, data.flows.currency)}</p>}</DataState></div>
+            </section>
+            <section aria-labelledby="expenses-title" className={`${card} bg-white`}>
+              <h2 id="expenses-title" className="flex items-center gap-1 text-sm font-semibold"><ArrowDownRight aria-hidden="true" size={16} />Dépenses</h2>
+              <div className="mt-2"><DataState status={flowsStatus} label="Dépenses" onRetry={load}>{data && <p className={`${money} text-xl sm:text-2xl`}>{formatMoney(data.flows.expenses, data.flows.currency)}</p>}</DataState></div>
+            </section>
+          </div>
+
+          <section aria-labelledby="budgets-title" className={`${card} bg-fricly-lilac`}>
+            <h2 id="budgets-title" className="text-lg font-bold">Budgets</h2>
+            <div className="mt-3">
+              <DataState status={budgetsStatus} label="Budgets" onRetry={load}>
+                <ul className="space-y-4">
+                  {data?.budgets.map((budget) => (
+                    <li key={budget.id}>
+                      <div className="flex justify-between gap-2 text-sm"><p className="font-semibold">{budget.categoryName}</p><p className="tabular-nums">{formatMoney(budget.spent, budget.currency)} / {formatMoney(budget.limit, budget.currency)}</p></div>
+                      <div className="mt-1 h-2 overflow-hidden rounded-full bg-white"><div className={`h-full rounded-full ${BUDGET_BAR[budget.status]}`} style={{ width: `${budget.limit > 0 ? Math.min(100, (budget.spent / budget.limit) * 100) : 0}%` }} /></div>
+                      <p className="mt-1 text-xs font-semibold">{BUDGET_LABELS[budget.status]}</p>
+                    </li>
+                  ))}
+                </ul>
+              </DataState>
             </div>
-            <div>
-              <p className="text-sm text-gray-500">Monthly Income</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {overview ? formatCurrency(overview.monthlyIncome) : '€0.00'}
-              </p>
+          </section>
+
+          <section aria-labelledby="recent-title" className={`${card} bg-white`}>
+            <h2 id="recent-title" className="text-lg font-bold">Transactions récentes</h2>
+            <div className="mt-3">
+              <DataState status={recentStatus} label="Transactions" onRetry={load}>
+                <ul className="divide-y divide-fricly-ink/10">
+                  {data?.recentTransactions.map((transaction) => (
+                    <li key={transaction.id} className="flex items-center justify-between gap-3 py-3">
+                      <div className="min-w-0"><p className="truncate font-semibold">{transaction.description ?? 'Sans libellé'}</p><p className="text-xs text-fricly-ink/70">{transaction.category?.name ?? 'Non classée'} · {new Date(transaction.date).toLocaleDateString('fr-FR')}</p></div>
+                      <p className="shrink-0 font-bold tabular-nums">{formatMoney(transaction.amount, transaction.currency)}</p>
+                    </li>
+                  ))}
+                </ul>
+              </DataState>
             </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-red-50 rounded-lg">
-              <ArrowDownRight className="w-6 h-6 text-red-600" />
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Monthly Expenses</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {overview ? formatCurrency(overview.monthlyExpenses) : '€0.00'}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Budget Health */}
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">Budget Health</h2>
-          <div className={`
-            px-3 py-1 rounded-full text-sm font-medium
-            ${(overview?.budgetHealth?.healthScore ?? 0) >= 80 ? 'bg-green-100 text-green-700' :
-              (overview?.budgetHealth?.healthScore ?? 0) >= 50 ? 'bg-yellow-100 text-yellow-700' :
-              'bg-red-100 text-red-700'}
-          `}>
-            {overview?.budgetHealth?.healthScore || 0}% Healthy
-          </div>
-        </div>
-
-        {budgetStatuses.length > 0 && (
-          <div className="space-y-3">
-            {budgetStatuses.map((status) => (
-              <div key={status.budgetId}>
-                <div className="flex justify-between text-sm mb-1">
-                  <span className="font-medium text-gray-700">{status.categoryName}</span>
-                  <span className="text-gray-500">
-                    {formatCurrency(status.spent)} / {formatCurrency(status.budgetAmount)}
-                  </span>
-                </div>
-                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div 
-                    className={`h-full rounded-full transition-all ${
-                      status.isOverBudget ? 'bg-red-500' :
-                      status.percentage > 80 ? 'bg-yellow-500' : 'bg-green-500'
-                    }`}
-                    style={{ width: `${Math.min(status.percentage, 100)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {overview?.budgetHealth.alerts && overview.budgetHealth.alerts.length > 0 && (
-          <div className="mt-4 p-3 bg-yellow-50 rounded-lg">
-            <div className="flex items-center gap-2 text-yellow-800">
-              <AlertTriangle className="w-4 h-4" />
-              <span className="text-sm font-medium">{overview.budgetHealth.alerts[0]}</span>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Spending Trends */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Spending Trends</h2>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={overview?.trends || []}>
-                <defs>
-                  <linearGradient id="incomeGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="expenseGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="#9ca3af" />
-                <YAxis tick={{ fontSize: 12 }} stroke="#9ca3af" />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: 'white', 
-                    border: '1px solid #e5e7eb',
-                    borderRadius: '8px'
-                  }}
-                />
-                <Area 
-                  type="monotone" 
-                  dataKey="income" 
-                  stroke="#22c55e" 
-                  fill="url(#incomeGradient)"
-                  name="Income"
-                />
-                <Area 
-                  type="monotone" 
-                  dataKey="expenses" 
-                  stroke="#ef4444" 
-                  fill="url(#expenseGradient)"
-                  name="Expenses"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Category Breakdown */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Spending by Category</h2>
-          <div className="h-64 flex items-center">
-            {overview?.categoryBreakdown && overview.categoryBreakdown.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={overview.categoryBreakdown}
-                    dataKey="amount"
-                    nameKey="categoryName"
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={80}
-                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                    labelLine={false}
-                  >
-                    {overview.categoryBreakdown.map((entry, index) => (
-                      <Cell key={entry.categoryId} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip 
-                    contentStyle={{ 
-                      backgroundColor: 'white', 
-                      border: '1px solid #e5e7eb',
-                      borderRadius: '8px'
-                    }}
-                    formatter={(value: number) => formatCurrency(value)}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="text-center text-gray-500 w-full">
-                No spending data yet
-              </div>
-            )}
-          </div>
+          </section>
         </div>
       </div>
-
-      {/* Insights */}
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Insights</h2>
-        <div className="space-y-3">
-          {insights.map((insight, idx) => (
-            <div 
-              key={idx}
-              className={`
-                p-4 rounded-lg flex items-start gap-3
-                ${insight.severity === 'high' ? 'bg-red-50' :
-                  insight.severity === 'medium' ? 'bg-yellow-50' :
-                  'bg-green-50'}
-              `}
-            >
-              <AlertTriangle className={`
-                w-5 h-5 mt-0.5
-                ${insight.severity === 'high' ? 'text-red-600' :
-                  insight.severity === 'medium' ? 'text-yellow-600' :
-                  'text-green-600'}
-              `} />
-              <div>
-                <p className={`font-medium ${
-                  insight.severity === 'high' ? 'text-red-800' :
-                  insight.severity === 'medium' ? 'text-yellow-800' :
-                  'text-green-800'
-                }`}>
-                  {insight.title}
-                </p>
-                <p className={`text-sm ${
-                  insight.severity === 'high' ? 'text-red-600' :
-                  insight.severity === 'medium' ? 'text-yellow-600' :
-                  'text-green-600'
-                }`}>
-                  {insight.description}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      )}
     </div>
   );
 }
