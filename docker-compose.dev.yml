@@ -1,0 +1,21 @@
+# Autoreload overlay: source is mounted, backend runs `nest start --watch`, frontend runs `next dev`.
+#   docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.dev.yml up
+# (drop the override file to use the mock banking provider)
+services:
+  backend:
+    command: npm run start:dev
+    environment:
+      TSC_WATCHFILE: DynamicPriorityPolling
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+  frontend:
+    command: npm run dev
+    environment:
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next

@@ -70,6 +70,14 @@ docker compose up --build
 
 One command starts everything: Postgres, a one-shot `db-init` service (schema + demo seed, safe to rerun), the backend (waits for `db-init`), then the frontend. Postgres is not published on the host. Reset with `docker compose down -v`.
 
+**Development with autoreload.** The overlay mounts your source, runs `nest start --watch` for the API and `next dev` for the frontend (file polling is enabled so it works on macOS and Windows):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+```
+
+Add `-f docker-compose.override.yml` between the two files to also load your local Open Banking.io credentials. Passing `-f` disables the automatic loading of the override file. Edits to `frontend/src` and `backend/src` reload in a few seconds. Changing `package.json` or the Prisma schema still needs `--build`.
+
 ### 2. Access the App
 
 - **Frontend**: http://localhost:3000
