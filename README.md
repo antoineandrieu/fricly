@@ -226,7 +226,7 @@ Behaviour to know:
 - **Currency**: amounts use the currency of the visible accounts and are formatted in `fr-FR`. The snapshot has no currency conversion: it uses the first visible account's currency, so a multi-currency household needs a reference currency decision first.
 - **Budgets**: labelled *Dans le budget*, *Proche de la limite* or *Budget dépassé*, never by colour alone.
 - **Demo mode**: *Voir un exemple* swaps in fictional figures (balance 8 420 €, income 4 850 €, expenses 3 275 €) under a persistent banner. It makes no API call, writes nothing and is never mixed with real data. *Quitter la démo* goes back.
-- **Navigation**: top bar on desktop, accessible menu on mobile (closes with Escape), layout checked at 320 px. Family management lives in the household selector.
+- **Navigation**: persistent sidebar from 1024 px (logo, household selector, icon navigation, Family, user card with sign-out); on smaller screens a burger opens the same navigation in a drawer (closes with Escape, the backdrop or a link). Layout checked at 320, 768 and 1280 px.
 - **Language**: the interface is in French (`lang="fr"`). API error messages are not translated.
 
 Known limits: `balance.asOf` is always `null` (no last-sync date shown yet), and the access rules are covered by unit tests but not yet by a PostgreSQL end-to-end test.
