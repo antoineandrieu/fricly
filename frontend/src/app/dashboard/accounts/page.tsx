@@ -82,7 +82,7 @@ export default function AccountsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
+        <Loader2 className="w-8 h-8 animate-spin text-fricly-ink" />
       </div>
     );
   }
@@ -91,52 +91,52 @@ export default function AccountsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Accounts</h1>
-          <p className="text-gray-500">Your connected bank accounts</p>
+          <h1 className="text-2xl font-bold text-fricly-ink">Comptes</h1>
+          <p className="text-fricly-ink/70">Your connected bank accounts</p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+        <button className="flex items-center gap-2 px-4 py-2 bg-fricly-ink text-white rounded-xl hover:bg-fricly-ink/90 transition-colors">
           <Plus className="w-4 h-4" />
           Add Account
         </button>
       </div>
 
       {accounts.length === 0 ? (
-        <div className="bg-white p-12 rounded-xl border border-dashed border-gray-300 text-center">
-          <Building2 className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">No accounts yet</h3>
-          <p className="text-gray-500 mb-4">Connect a bank account to start tracking your finances</p>
-          <button className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
+        <div className="bg-white p-12 rounded-3xl border border-dashed border-fricly-ink/30 text-center">
+          <Building2 className="w-12 h-12 text-fricly-ink/60 mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-fricly-ink mb-2">No accounts yet</h3>
+          <p className="text-fricly-ink/70 mb-4">Connect a bank account to start tracking your finances</p>
+          <button className="px-4 py-2 bg-fricly-ink text-white rounded-xl hover:bg-fricly-ink/90">
             Connect Bank
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {accounts.map((account) => (
-            <div key={account.id} data-testid="account-card" className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+            <div key={account.id} data-testid="account-card" className="bg-white p-6 rounded-3xl shadow-sm border border-fricly-ink/10">
               <div className="flex items-center gap-4 mb-4">
-                <div className="p-3 bg-primary-50 rounded-lg">
-                  <Wallet className="w-6 h-6 text-primary-600" />
+                <div className="p-3 bg-fricly-lilac rounded-xl">
+                  <Wallet className="w-6 h-6 text-fricly-ink" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-semibold text-gray-900">{account.name}</h3>
-                  <p className="text-sm text-gray-500">{account.displayName || account.type}</p>
+                  <h3 className="font-semibold text-fricly-ink">{account.name}</h3>
+                  <p className="text-sm text-fricly-ink/70">{account.displayName || account.type}</p>
                 </div>
-                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">{visibilityOf(account, members)}</span>
+                <span className="rounded-full bg-fricly-lilac px-2 py-0.5 text-xs font-medium text-fricly-ink">{visibilityOf(account, members)}</span>
               </div>
 
               <div className="mb-4">
-                <p className="text-3xl font-bold text-gray-900">
+                <p className="text-3xl font-bold text-fricly-ink">
                   {formatCurrency(account.balance, account.currency)}
                 </p>
                 {account.iban && (
-                  <p className="text-sm text-gray-500 font-mono mt-1">{account.iban}</p>
+                  <p className="text-sm text-fricly-ink/70 font-mono mt-1">{account.iban}</p>
                 )}
               </div>
 
               <button
                 onClick={() => handleSync(account.id)}
                 disabled={syncing === account.id}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2 text-fricly-ink/80 hover:bg-fricly-lilac rounded-xl transition-colors disabled:opacity-50"
               >
                 <RefreshCw className={`w-4 h-4 ${syncing === account.id ? 'animate-spin' : ''}`} />
                 {syncing === account.id ? 'Syncing...' : 'Sync Transactions'}
@@ -144,7 +144,7 @@ export default function AccountsPage() {
               {account.myRole === 'OWNER' && (
                 <button
                   onClick={() => setSharingId(account.id)}
-                  className="mt-2 w-full flex items-center justify-center gap-2 px-4 py-2 text-primary-700 hover:bg-primary-50 rounded-lg transition-colors"
+                  className="mt-2 w-full flex items-center justify-center gap-2 px-4 py-2 text-fricly-ink hover:bg-fricly-lilac rounded-xl transition-colors"
                 >
                   <Share2 className="w-4 h-4" />
                   Partager
@@ -165,9 +165,9 @@ export default function AccountsPage() {
         />
       )}
 
-      <div className="bg-blue-50 p-4 rounded-lg">
-        <h3 className="font-medium text-blue-900 mb-2">Demo Mode</h3>
-        <p className="text-sm text-blue-700">
+      <div className="bg-fricly-lilac p-4 rounded-xl">
+        <h3 className="font-medium text-fricly-ink mb-2">Demo Mode</h3>
+        <p className="text-sm text-fricly-ink">
           Click "Sync Transactions" on any account to load sample transaction data.
         </p>
       </div>

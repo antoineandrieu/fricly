@@ -74,13 +74,13 @@ export function ShareDialog({ account, members, onClose, onSaved, onChanged }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div role="dialog" aria-modal="true" aria-label={`Partager ${account.name}`} className="w-full max-w-md space-y-4 rounded-xl bg-white p-6">
-        <h2 className="text-lg font-semibold text-gray-900">Partager {account.name}</h2>
-        <p className="text-sm text-gray-500">Les personnes choisies pourront consulter ce compte, sans le modifier.</p>
+      <div role="dialog" aria-modal="true" aria-label={`Partager ${account.name}`} className="w-full max-w-md space-y-4 rounded-3xl bg-white p-6">
+        <h2 className="text-lg font-semibold text-fricly-ink">Partager {account.name}</h2>
+        <p className="text-sm text-fricly-ink/70">Les personnes choisies pourront consulter ce compte, sans le modifier.</p>
 
         <fieldset className="space-y-2">
           {modes.map((item) => (
-            <label key={item.value} className="flex items-center gap-2 text-sm text-gray-800">
+            <label key={item.value} className="flex items-center gap-2 text-sm text-fricly-ink">
               <input type="radio" name="visibility" checked={mode === item.value} onChange={() => chooseMode(item.value)} />
               {item.label}
             </label>
@@ -88,10 +88,10 @@ export function ShareDialog({ account, members, onClose, onSaved, onChanged }: {
         </fieldset>
 
         {mode === 'members' && (
-          <fieldset className="space-y-2 border-t border-gray-100 pt-3">
-            {candidates.length === 0 && <p className="text-sm text-gray-500">Aucun autre membre.</p>}
+          <fieldset className="space-y-2 border-t border-fricly-ink/10 pt-3">
+            {candidates.length === 0 && <p className="text-sm text-fricly-ink/70">Aucun autre membre.</p>}
             {candidates.map((member) => (
-              <label key={member.userId} className="flex items-center gap-2 text-sm text-gray-800">
+              <label key={member.userId} className="flex items-center gap-2 text-sm text-fricly-ink">
                 <input type="checkbox" checked={selected.has(member.userId)} onChange={() => toggle(member.userId)} />
                 {member.user.name}
               </label>
@@ -102,8 +102,8 @@ export function ShareDialog({ account, members, onClose, onSaved, onChanged }: {
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
         <div className="flex justify-end gap-2">
-          <button onClick={onClose} className="rounded-lg px-4 py-2 text-gray-600 hover:bg-gray-100">Annuler</button>
-          <button onClick={save} disabled={saving} className="rounded-lg bg-primary-600 px-4 py-2 text-white hover:bg-primary-700 disabled:opacity-50">Enregistrer</button>
+          <button onClick={onClose} className="rounded-xl px-4 py-2 text-fricly-ink/80 hover:bg-fricly-lilac">Annuler</button>
+          <button onClick={save} disabled={saving} className="rounded-xl bg-fricly-ink px-4 py-2 text-white hover:bg-fricly-ink/90 disabled:opacity-50">Enregistrer</button>
         </div>
       </div>
     </div>

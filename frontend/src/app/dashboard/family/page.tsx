@@ -88,36 +88,36 @@ export default function FamilyPage() {
   const adminMembers = members.filter((member) => member.role === 'ADMIN');
 
   if (loading || householdLoading) {
-    return <div className="flex items-center justify-center h-64"><Loader2 className="w-8 h-8 animate-spin text-primary-600" /></div>;
+    return <div className="flex items-center justify-center h-64"><Loader2 className="w-8 h-8 animate-spin text-fricly-ink" /></div>;
   }
 
   if (!activeHouseholdId) {
-    return <p className="text-gray-500">Aucune famille sélectionnée.</p>;
+    return <p className="text-fricly-ink/70">Aucune famille sélectionnée.</p>;
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Famille</h1>
-        <p className="text-gray-500">Membres, tuteurs et invitations</p>
+        <h1 className="text-2xl font-bold text-fricly-ink">Famille</h1>
+        <p className="text-fricly-ink/70">Membres, tuteurs et invitations</p>
       </div>
 
-      {notice?.kind === 'error' && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{notice.message}</p>}
+      {notice?.kind === 'error' && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{notice.message}</p>}
 
-      <section className="bg-white rounded-xl border border-gray-100 p-6">
-        <h2 className="font-semibold text-gray-900 mb-4">Membres</h2>
-        <ul className="divide-y divide-gray-100">
+      <section className="bg-white rounded-3xl border border-fricly-ink/10 p-6">
+        <h2 className="font-semibold text-fricly-ink mb-4">Membres</h2>
+        <ul className="divide-y divide-fricly-ink/10">
           {members.map((member) => {
             const childGuardians = guardians.filter((link) => link.childUserId === member.userId);
             const candidates = adminMembers.filter((admin) => !childGuardians.some((link) => link.guardianUserId === admin.userId));
             return (
               <li key={member.id} className="py-3 space-y-2">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-medium text-gray-900">{member.user.name}</span>
-                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700">{ROLE_LABELS[member.role]}</span>
+                  <span className="font-medium text-fricly-ink">{member.user.name}</span>
+                  <span className="rounded-full bg-fricly-lilac px-2 py-0.5 text-xs text-fricly-ink">{ROLE_LABELS[member.role]}</span>
                 </div>
                 {member.role === 'CHILD' && (
-                  <div className="pl-4 space-y-2 text-sm text-gray-600">
+                  <div className="pl-4 space-y-2 text-sm text-fricly-ink/80">
                     {childGuardians.length === 0 && <p>Aucun tuteur</p>}
                     {childGuardians.map((link) => (
                       <p key={link.guardianUserId} className="flex items-center gap-2">
@@ -127,7 +127,7 @@ export default function FamilyPage() {
                           <button
                             aria-label={`Retirer ${nameOf(link.guardianUserId)} comme tuteur`}
                             onClick={() => run(() => api.removeChildGuardian(activeHouseholdId, member.userId, link.guardianUserId))}
-                            className="text-gray-400 hover:text-red-600"
+                            className="text-fricly-ink/60 hover:text-red-600"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -140,7 +140,7 @@ export default function FamilyPage() {
                           aria-label={`Ajouter un tuteur pour ${member.user.name}`}
                           value={guardianChoice[member.userId] ?? ''}
                           onChange={(event) => setGuardianChoice({ ...guardianChoice, [member.userId]: event.target.value })}
-                          className="rounded-lg border border-gray-200 px-2 py-1"
+                          className="rounded-xl border border-fricly-ink/15 px-2 py-1"
                         >
                           <option value="">Choisir un admin</option>
                           {candidates.map((admin) => <option key={admin.userId} value={admin.userId}>{admin.user.name}</option>)}
@@ -148,7 +148,7 @@ export default function FamilyPage() {
                         <button
                           disabled={!guardianChoice[member.userId]}
                           onClick={() => run(() => api.setChildGuardian(activeHouseholdId, member.userId, guardianChoice[member.userId]))}
-                          className="rounded-lg bg-primary-600 px-3 py-1 text-white disabled:opacity-50"
+                          className="rounded-xl bg-fricly-ink px-3 py-1 text-white disabled:opacity-50"
                         >
                           Ajouter le tuteur
                         </button>
@@ -163,21 +163,21 @@ export default function FamilyPage() {
       </section>
 
       {isAdmin && (
-        <section className="bg-white rounded-xl border border-gray-100 p-6 space-y-4">
-          <h2 className="font-semibold text-gray-900">Inviter un proche</h2>
+        <section className="bg-white rounded-3xl border border-fricly-ink/10 p-6 space-y-4">
+          <h2 className="font-semibold text-fricly-ink">Inviter un proche</h2>
           <form onSubmit={handleInvite} className="flex flex-wrap items-end gap-3">
-            <label className="text-sm text-gray-700">
+            <label className="text-sm text-fricly-ink">
               E-mail
-              <input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-1 block rounded-lg border border-gray-200 px-3 py-2" />
+              <input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-1 block rounded-xl border border-fricly-ink/15 px-3 py-2" />
             </label>
-            <label className="text-sm text-gray-700">
+            <label className="text-sm text-fricly-ink">
               Rôle
-              <select value={role} onChange={(event) => setRole(event.target.value as InvitableRole)} className="mt-1 block rounded-lg border border-gray-200 px-3 py-2">
+              <select value={role} onChange={(event) => setRole(event.target.value as InvitableRole)} className="mt-1 block rounded-xl border border-fricly-ink/15 px-3 py-2">
                 <option value="MEMBER">Membre</option>
                 <option value="CHILD">Compte enfant</option>
               </select>
             </label>
-            <button type="submit" className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-white hover:bg-primary-700">
+            <button type="submit" className="flex items-center gap-2 rounded-xl bg-fricly-ink px-4 py-2 text-white hover:bg-fricly-ink/90">
               <UserPlus className="w-4 h-4" />
               Inviter
             </button>
@@ -185,20 +185,20 @@ export default function FamilyPage() {
 
           {notice?.kind === 'added' && <p className="text-sm text-green-700">{notice.name} a été ajouté à la famille.</p>}
           {notice?.kind === 'link' && (
-            <div className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900 space-y-2">
+            <div className="rounded-xl bg-fricly-lilac p-3 text-sm text-fricly-ink space-y-2">
               <p>Invitation pour {notice.email}. Copiez ce lien maintenant : il ne sera plus affiché.</p>
-              <input readOnly aria-label="Lien d'invitation" value={notice.link} onFocus={(event) => event.currentTarget.select()} className="w-full rounded border border-blue-200 bg-white px-2 py-1 font-mono text-xs" />
+              <input readOnly aria-label="Lien d'invitation" value={notice.link} onFocus={(event) => event.currentTarget.select()} className="w-full rounded border border-fricly-ink/15 bg-white px-2 py-1 font-mono text-xs" />
             </div>
           )}
 
-          <h3 className="font-medium text-gray-900 pt-2">Invitations en attente</h3>
+          <h3 className="font-medium text-fricly-ink pt-2">Invitations en attente</h3>
           {invites.length === 0 ? (
-            <p className="text-sm text-gray-500">Aucune invitation en attente.</p>
+            <p className="text-sm text-fricly-ink/70">Aucune invitation en attente.</p>
           ) : (
-            <ul className="divide-y divide-gray-100">
+            <ul className="divide-y divide-fricly-ink/10">
               {invites.map((invite) => (
                 <li key={invite.id} className="flex items-center justify-between py-2 text-sm">
-                  <span className="flex items-center gap-2"><Mail className="w-4 h-4 text-gray-400" /><span>{invite.email}</span> <span className="text-gray-500">({ROLE_LABELS[invite.role]})</span></span>
+                  <span className="flex items-center gap-2"><Mail className="w-4 h-4 text-fricly-ink/60" /><span>{invite.email}</span> <span className="text-fricly-ink/70">({ROLE_LABELS[invite.role]})</span></span>
                   <button onClick={() => run(() => api.revokeHouseholdInvite(activeHouseholdId, invite.id))} className="text-red-600 hover:underline">Révoquer</button>
                 </li>
               ))}

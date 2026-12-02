@@ -79,7 +79,7 @@ export default function BudgetsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
+        <Loader2 className="w-8 h-8 animate-spin text-fricly-ink" />
       </div>
     );
   }
@@ -88,12 +88,12 @@ export default function BudgetsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Budgets</h1>
-          <p className="text-gray-500">Manage your spending limits</p>
+          <h1 className="text-2xl font-bold text-fricly-ink">Budgets</h1>
+          <p className="text-fricly-ink/70">Manage your spending limits</p>
         </div>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-fricly-ink text-white rounded-xl hover:bg-fricly-ink/90 transition-colors"
         >
           <Plus className="w-4 h-4" />
           Add Budget
@@ -102,16 +102,16 @@ export default function BudgetsPage() {
 
       {/* Add Budget Form */}
       {showForm && (
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+        <div className="bg-white p-6 rounded-3xl shadow-sm border border-fricly-ink/10">
           <h2 className="text-lg font-semibold mb-4">Create New Budget</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                <label className="block text-sm font-medium text-fricly-ink mb-2">Category</label>
                 <select
                   value={formData.categoryId}
                   onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                  className="w-full px-4 py-2 border border-fricly-ink/30 rounded-xl focus:ring-2 focus:ring-fricly-ink"
                   required
                 >
                   <option value="">Select category</option>
@@ -121,23 +121,23 @@ export default function BudgetsPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Amount</label>
+                <label className="block text-sm font-medium text-fricly-ink mb-2">Amount</label>
                 <input
                   type="number"
                   step="0.01"
                   value={formData.amount}
                   onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                  className="w-full px-4 py-2 border border-fricly-ink/30 rounded-xl focus:ring-2 focus:ring-fricly-ink"
                   placeholder="500.00"
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Period</label>
+                <label className="block text-sm font-medium text-fricly-ink mb-2">Period</label>
                 <select
                   value={formData.period}
                   onChange={(e) => setFormData({ ...formData, period: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                  className="w-full px-4 py-2 border border-fricly-ink/30 rounded-xl focus:ring-2 focus:ring-fricly-ink"
                 >
                   <option value="WEEKLY">Weekly</option>
                   <option value="MONTHLY">Monthly</option>
@@ -145,12 +145,12 @@ export default function BudgetsPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+                <label className="block text-sm font-medium text-fricly-ink mb-2">Start Date</label>
                 <input
                   type="date"
                   value={formData.startDate}
                   onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                  className="w-full px-4 py-2 border border-fricly-ink/30 rounded-xl focus:ring-2 focus:ring-fricly-ink"
                   required
                 />
               </div>
@@ -158,14 +158,14 @@ export default function BudgetsPage() {
             <div className="flex gap-2">
               <button
                 type="submit"
-                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+                className="px-4 py-2 bg-fricly-ink text-white rounded-xl hover:bg-fricly-ink/90"
               >
                 Create Budget
               </button>
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
+                className="px-4 py-2 border border-fricly-ink/30 rounded-xl hover:bg-fricly-lilac/40"
               >
                 Cancel
               </button>
@@ -176,12 +176,12 @@ export default function BudgetsPage() {
 
       {/* Budget List */}
       {budgets.length === 0 ? (
-        <div className="bg-white p-12 rounded-xl border border-dashed border-gray-300 text-center">
-          <h3 className="text-lg font-medium text-gray-900 mb-2">No budgets yet</h3>
-          <p className="text-gray-500 mb-4">Create budgets to track your spending</p>
+        <div className="bg-white p-12 rounded-3xl border border-dashed border-fricly-ink/30 text-center">
+          <h3 className="text-lg font-medium text-fricly-ink mb-2">No budgets yet</h3>
+          <p className="text-fricly-ink/70 mb-4">Create budgets to track your spending</p>
           <button
             onClick={() => setShowForm(true)}
-            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+            className="px-4 py-2 bg-fricly-ink text-white rounded-xl hover:bg-fricly-ink/90"
           >
             Create Your First Budget
           </button>
@@ -189,19 +189,19 @@ export default function BudgetsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {budgets.map((budget) => (
-            <div key={budget.id} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+            <div key={budget.id} className="bg-white p-6 rounded-3xl shadow-sm border border-fricly-ink/10">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">{budget.category.icon}</span>
                   <div>
-                    <h3 className="font-semibold text-gray-900">{budget.category.name}</h3>
-                    <p className="text-sm text-gray-500">{budget.period.toLowerCase()}</p>
+                    <h3 className="font-semibold text-fricly-ink">{budget.category.name}</h3>
+                    <p className="text-sm text-fricly-ink/70">{budget.period.toLowerCase()}</p>
                   </div>
                 </div>
                 <div className="flex gap-1">
                   <button
                     onClick={() => handleDelete(budget.id)}
-                    className="p-2 text-gray-400 hover:text-red-600 transition-colors"
+                    className="p-2 text-fricly-ink/60 hover:text-red-600 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -209,10 +209,10 @@ export default function BudgetsPage() {
               </div>
 
               <div className="mb-4">
-                <p className="text-3xl font-bold text-gray-900">{formatCurrency(budget.amount)}</p>
+                <p className="text-3xl font-bold text-fricly-ink">{formatCurrency(budget.amount)}</p>
               </div>
 
-              <div className="text-sm text-gray-500">
+              <div className="text-sm text-fricly-ink/70">
                 <p>Started {format(new Date(budget.startDate), 'MMM d, yyyy')}</p>
                 {budget.endDate && (
                   <p>Ends {format(new Date(budget.endDate), 'MMM d, yyyy')}</p>
@@ -220,7 +220,7 @@ export default function BudgetsPage() {
               </div>
 
               <div className={`mt-4 px-3 py-1 rounded-full text-xs font-medium inline-block ${
-                budget.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
+                budget.isActive ? 'bg-green-100 text-green-700' : 'bg-fricly-lilac text-fricly-ink/80'
               }`}>
                 {budget.isActive ? 'Active' : 'Inactive'}
               </div>

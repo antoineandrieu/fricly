@@ -114,13 +114,13 @@ export function ImportDialog({ accounts, onImported, onClose }: {
 
   const headers = preview?.headers ?? [];
   const columnSelect = (field: keyof CsvColumnMapping, label: string) => (
-    <label className="flex flex-col gap-1 text-sm text-gray-700">
+    <label className="flex flex-col gap-1 text-sm text-fricly-ink">
       {label}
       <select
         value={(draft[field] as string | undefined) ?? ''}
         onChange={(event) => changeColumn(field, event.target.value)}
         disabled={busy}
-        className="rounded-lg border border-gray-300 px-2 py-1"
+        className="rounded-xl border border-fricly-ink/30 px-2 py-1"
       >
         <option value="">—</option>
         {headers.map((header) => <option key={header} value={header}>{header}</option>)}
@@ -130,26 +130,26 @@ export function ImportDialog({ accounts, onImported, onClose }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div role="dialog" aria-modal="true" aria-label="Importer un CSV" className="max-h-[90vh] w-full max-w-4xl space-y-4 overflow-y-auto rounded-xl bg-white p-6">
-        <h2 className="text-lg font-semibold text-gray-900">Importer un CSV</h2>
+      <div role="dialog" aria-modal="true" aria-label="Importer un CSV" className="max-h-[90vh] w-full max-w-4xl space-y-4 overflow-y-auto rounded-3xl bg-white p-6">
+        <h2 className="text-lg font-semibold text-fricly-ink">Importer un CSV</h2>
 
         {step === 'file' && (
           <div className="space-y-4">
-            <p className="text-sm text-gray-500">Choisissez le compte, puis un export bancaire au format CSV (5 Mo et 10 000 lignes maximum). Rien n&apos;est enregistré avant votre confirmation.</p>
-            <label className="flex flex-col gap-1 text-sm text-gray-700">
+            <p className="text-sm text-fricly-ink/70">Choisissez le compte, puis un export bancaire au format CSV (5 Mo et 10 000 lignes maximum). Rien n&apos;est enregistré avant votre confirmation.</p>
+            <label className="flex flex-col gap-1 text-sm text-fricly-ink">
               Compte
-              <select value={accountId} onChange={(event) => setAccountId(event.target.value)} className="rounded-lg border border-gray-300 px-2 py-2">
+              <select value={accountId} onChange={(event) => setAccountId(event.target.value)} className="rounded-xl border border-fricly-ink/30 px-2 py-2">
                 {accounts.map((account) => <option key={account.id} value={account.id}>{account.displayName || account.name}</option>)}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-sm text-gray-700">
+            <label className="flex flex-col gap-1 text-sm text-fricly-ink">
               Fichier CSV
               <input type="file" accept=".csv,text/csv" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
             </label>
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             <div className="flex justify-end gap-2">
-              <button onClick={onClose} className="rounded-lg px-4 py-2 text-gray-600 hover:bg-gray-100">Annuler</button>
-              <button onClick={() => runPreview()} disabled={!file || !accountId || busy} className="rounded-lg bg-primary-600 px-4 py-2 text-white hover:bg-primary-700 disabled:opacity-50">Analyser</button>
+              <button onClick={onClose} className="rounded-xl px-4 py-2 text-fricly-ink/80 hover:bg-fricly-lilac">Annuler</button>
+              <button onClick={() => runPreview()} disabled={!file || !accountId || busy} className="rounded-xl bg-fricly-ink px-4 py-2 text-white hover:bg-fricly-ink/90 disabled:opacity-50">Analyser</button>
             </div>
           </div>
         )}
@@ -168,15 +168,15 @@ export function ImportDialog({ accounts, onImported, onClose }: {
               <button
                 onClick={() => preview.detectedMapping && runPreview({ ...preview.detectedMapping, dateFormat: 'DMY' })}
                 disabled={busy}
-                className="rounded-lg border border-primary-600 px-3 py-2 text-sm text-primary-700 hover:bg-primary-50"
+                className="rounded-xl border border-fricly-ink px-3 py-2 text-sm text-fricly-ink hover:bg-fricly-lilac"
               >
                 Interpréter les dates comme JJ/MM/AAAA
               </button>
             )}
 
-            <div className="overflow-x-auto rounded-lg border border-gray-200">
+            <div className="overflow-x-auto rounded-xl border border-fricly-ink/15">
               <table className="w-full text-sm">
-                <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
+                <thead className="bg-fricly-lilac/40 text-left text-xs uppercase text-fricly-ink/70">
                   <tr>
                     <th className="px-3 py-2" />
                     <th className="px-3 py-2">Ligne</th>
@@ -186,7 +186,7 @@ export function ImportDialog({ accounts, onImported, onClose }: {
                     <th className="px-3 py-2">Statut</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-fricly-ink/10">
                   {pageRows.map((row) => (
                     <tr key={row.rowNumber}>
                       <td className="px-3 py-2">
@@ -197,7 +197,7 @@ export function ImportDialog({ accounts, onImported, onClose }: {
                           onChange={() => toggle(row.rowNumber)}
                         />
                       </td>
-                      <td className="px-3 py-2 text-gray-500">{row.rowNumber}</td>
+                      <td className="px-3 py-2 text-fricly-ink/70">{row.rowNumber}</td>
                       <td className="px-3 py-2">{row.normalized ? frDate(row.normalized.date) : '—'}</td>
                       <td className="px-3 py-2">{row.normalized?.description ?? '—'}</td>
                       <td className="px-3 py-2 text-right">{row.normalized ? money(row.normalized.amountCents, currency) : '—'}</td>
@@ -213,11 +213,11 @@ export function ImportDialog({ accounts, onImported, onClose }: {
             </div>
 
             {pageCount > 1 && (
-              <div className="flex items-center justify-between text-sm text-gray-600">
+              <div className="flex items-center justify-between text-sm text-fricly-ink/80">
                 <span>Page {page + 1} / {pageCount}</span>
                 <div className="flex gap-2">
-                  <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="rounded-lg border border-gray-300 px-3 py-1 disabled:opacity-50">Précédent</button>
-                  <button onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))} disabled={page >= pageCount - 1} className="rounded-lg border border-gray-300 px-3 py-1 disabled:opacity-50">Suivant</button>
+                  <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="rounded-xl border border-fricly-ink/30 px-3 py-1 disabled:opacity-50">Précédent</button>
+                  <button onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))} disabled={page >= pageCount - 1} className="rounded-xl border border-fricly-ink/30 px-3 py-1 disabled:opacity-50">Suivant</button>
                 </div>
               </div>
             )}
@@ -226,11 +226,11 @@ export function ImportDialog({ accounts, onImported, onClose }: {
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
             <div className="flex justify-end gap-2">
-              <button onClick={onClose} className="rounded-lg px-4 py-2 text-gray-600 hover:bg-gray-100">Annuler</button>
+              <button onClick={onClose} className="rounded-xl px-4 py-2 text-fricly-ink/80 hover:bg-fricly-lilac">Annuler</button>
               <button
                 onClick={confirm}
                 disabled={busy || hasInvalidSelected || selectedRows.length === 0}
-                className="rounded-lg bg-primary-600 px-4 py-2 text-white hover:bg-primary-700 disabled:opacity-50"
+                className="rounded-xl bg-fricly-ink px-4 py-2 text-white hover:bg-fricly-ink/90 disabled:opacity-50"
               >
                 {`Importer ${plural(selectedRows.length, 'ligne', 'lignes')}`}
               </button>
@@ -240,13 +240,13 @@ export function ImportDialog({ accounts, onImported, onClose }: {
 
         {step === 'result' && summary && (
           <div className="space-y-4">
-            <ul className="space-y-1 text-sm text-gray-800">
+            <ul className="space-y-1 text-sm text-fricly-ink">
               <li>{plural(summary.imported, 'importée', 'importées')}</li>
               <li>{plural(summary.skippedDuplicates, 'doublon ignoré', 'doublons ignorés')}</li>
               <li>{plural(summary.invalidRows, 'ligne en erreur', 'lignes en erreur')}</li>
             </ul>
             <div className="flex justify-end">
-              <button onClick={onClose} className="rounded-lg bg-primary-600 px-4 py-2 text-white hover:bg-primary-700">Fermer</button>
+              <button onClick={onClose} className="rounded-xl bg-fricly-ink px-4 py-2 text-white hover:bg-fricly-ink/90">Fermer</button>
             </div>
           </div>
         )}
