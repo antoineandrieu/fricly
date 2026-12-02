@@ -23,7 +23,7 @@ describe('AccountsPage', () => {
 
     render(<AccountsPage />);
     await screen.findByText('Current account');
-    fireEvent.click(screen.getByRole('button', { name: /sync/i }));
+    fireEvent.click(screen.getByRole('button', { name: /synchroniser/i }));
 
     await waitFor(() => expect(api.syncConnection).toHaveBeenCalledWith('connection-1'));
     expect(api.getAccounts).toHaveBeenCalledTimes(2);

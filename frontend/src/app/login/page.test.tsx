@@ -12,9 +12,9 @@ vi.mock('next/navigation', () => ({ useRouter: () => router }));
 async function submit(next: string | null) {
   window.history.replaceState({}, '', next === null ? '/login' : `/login?next=${encodeURIComponent(next)}`);
   render(<LoginPage />);
-  fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'a@b.fr' } });
+  fireEvent.change(screen.getByPlaceholderText('vous@exemple.fr'), { target: { value: 'a@b.fr' } });
   fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'pw' } });
-  fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+  fireEvent.click(screen.getByRole('button', { name: /se connecter/i }));
   await waitFor(() => expect(router.push).toHaveBeenCalled());
 }
 

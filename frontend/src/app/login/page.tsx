@@ -28,18 +28,18 @@ export default function LoginPage() {
       await login(email, password);
       router.push(safeNext(new URLSearchParams(window.location.search).get('next')));
     } catch (err: any) {
-      setError(err.message || 'Login failed');
+      setError(err.message || 'Connexion impossible');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="w-full max-w-md p-8 bg-white rounded-lg shadow-lg">
+    <div className="min-h-screen flex items-center justify-center bg-fricly-canvas">
+      <div className="w-full max-w-md p-8 bg-white rounded-xl shadow-lg">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Fricly</h1>
-          <p className="text-gray-500 mt-2">Sign in to your account</p>
+          <h1 className="text-3xl font-bold text-fricly-ink">Fricly</h1>
+          <p className="text-fricly-ink/70 mt-2">Connectez-vous à votre compte</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -50,28 +50,28 @@ export default function LoginPage() {
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Email
+            <label className="block text-sm font-medium text-fricly-ink mb-2">
+              E-mail
             </label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              placeholder="you@example.com"
+              className="w-full px-4 py-2 border border-fricly-ink/30 rounded-md focus:ring-2 focus:ring-fricly-ink focus:border-transparent"
+              placeholder="vous@exemple.fr"
               required
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Password
+            <label className="block text-sm font-medium text-fricly-ink mb-2">
+              Mot de passe
             </label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-fricly-ink/30 rounded-md focus:ring-2 focus:ring-fricly-ink focus:border-transparent"
               placeholder="••••••••"
               required
             />
@@ -80,22 +80,22 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 px-4 bg-primary-600 text-white font-medium rounded-md hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-full py-3 px-4 bg-fricly-ink text-white font-medium rounded-md hover:bg-fricly-ink/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? 'Connexion…' : 'Se connecter'}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-gray-600">
+        <p className="mt-6 text-center text-sm text-fricly-ink/80">
           Don't have an account?{' '}
-          <Link href={authLink("/register")} className="text-primary-600 hover:text-primary-700 font-medium">
-            Sign up
+          <Link href={authLink("/register")} className="text-fricly-ink hover:text-primary-700 font-medium">
+            Créer un compte
           </Link>
         </p>
 
-        <div className="mt-8 p-4 bg-blue-50 rounded-md">
-          <p className="text-sm text-blue-800 font-medium mb-2">Demo Credentials:</p>
-          <p className="text-sm text-blue-700">alice@fricly.com / password123</p>
+        <div className="mt-8 p-4 bg-fricly-lilac rounded-md">
+          <p className="text-sm text-fricly-ink font-medium mb-2">Identifiants de démonstration :</p>
+          <p className="text-sm text-fricly-ink">alice@fricly.com / password123</p>
         </div>
       </div>
     </div>

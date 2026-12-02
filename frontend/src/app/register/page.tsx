@@ -28,18 +28,18 @@ export default function RegisterPage() {
       await register(email, password, name);
       router.push(safeNext(new URLSearchParams(window.location.search).get('next')));
     } catch (err: any) {
-      setError(err.message || 'Registration failed');
+      setError(err.message || 'Inscription impossible');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="w-full max-w-md p-8 bg-white rounded-lg shadow-lg">
+    <div className="min-h-screen flex items-center justify-center bg-fricly-canvas">
+      <div className="w-full max-w-md p-8 bg-white rounded-xl shadow-lg">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Fricly</h1>
-          <p className="text-gray-500 mt-2">Create your account</p>
+          <h1 className="text-3xl font-bold text-fricly-ink">Fricly</h1>
+          <p className="text-fricly-ink/70 mt-2">Créez votre compte</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -50,42 +50,42 @@ export default function RegisterPage() {
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Name
+            <label className="block text-sm font-medium text-fricly-ink mb-2">
+              Nom
             </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              placeholder="John Doe"
+              className="w-full px-4 py-2 border border-fricly-ink/30 rounded-md focus:ring-2 focus:ring-fricly-ink focus:border-transparent"
+              placeholder="Camille Martin"
               required
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Email
+            <label className="block text-sm font-medium text-fricly-ink mb-2">
+              E-mail
             </label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              placeholder="you@example.com"
+              className="w-full px-4 py-2 border border-fricly-ink/30 rounded-md focus:ring-2 focus:ring-fricly-ink focus:border-transparent"
+              placeholder="vous@exemple.fr"
               required
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Password
+            <label className="block text-sm font-medium text-fricly-ink mb-2">
+              Mot de passe
             </label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-fricly-ink/30 rounded-md focus:ring-2 focus:ring-fricly-ink focus:border-transparent"
               placeholder="••••••••"
               required
               minLength={6}
@@ -95,16 +95,16 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 px-4 bg-primary-600 text-white font-medium rounded-md hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-full py-3 px-4 bg-fricly-ink text-white font-medium rounded-md hover:bg-fricly-ink/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            {loading ? 'Creating account...' : 'Create Account'}
+            {loading ? 'Création…' : 'Créer mon compte'}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-gray-600">
+        <p className="mt-6 text-center text-sm text-fricly-ink/80">
           Already have an account?{' '}
-          <Link href={loginHref} className="text-primary-600 hover:text-primary-700 font-medium">
-            Sign in
+          <Link href={loginHref} className="text-fricly-ink hover:text-primary-700 font-medium">
+            Se connecter
           </Link>
         </p>
       </div>

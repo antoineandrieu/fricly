@@ -73,7 +73,7 @@ export default function AccountsPage() {
   };
 
   const formatCurrency = (amount: number, currency: string = 'EUR') => {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('fr-FR', {
       style: 'currency',
       currency,
     }).format(amount);
@@ -92,21 +92,21 @@ export default function AccountsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-fricly-ink">Comptes</h1>
-          <p className="text-fricly-ink/70">Your connected bank accounts</p>
+          <p className="text-fricly-ink/70">Vos comptes bancaires connectés</p>
         </div>
         <button className="flex items-center gap-2 px-4 py-2 bg-fricly-ink text-white rounded-xl hover:bg-fricly-ink/90 transition-colors">
           <Plus className="w-4 h-4" />
-          Add Account
+          Ajouter un compte
         </button>
       </div>
 
       {accounts.length === 0 ? (
         <div className="bg-white p-12 rounded-3xl border border-dashed border-fricly-ink/30 text-center">
           <Building2 className="w-12 h-12 text-fricly-ink/60 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-fricly-ink mb-2">No accounts yet</h3>
-          <p className="text-fricly-ink/70 mb-4">Connect a bank account to start tracking your finances</p>
+          <h3 className="text-lg font-medium text-fricly-ink mb-2">Aucun compte pour le moment</h3>
+          <p className="text-fricly-ink/70 mb-4">Connectez un compte bancaire pour suivre vos finances</p>
           <button className="px-4 py-2 bg-fricly-ink text-white rounded-xl hover:bg-fricly-ink/90">
-            Connect Bank
+            Connecter une banque
           </button>
         </div>
       ) : (
@@ -139,7 +139,7 @@ export default function AccountsPage() {
                 className="w-full flex items-center justify-center gap-2 px-4 py-2 text-fricly-ink/80 hover:bg-fricly-lilac rounded-xl transition-colors disabled:opacity-50"
               >
                 <RefreshCw className={`w-4 h-4 ${syncing === account.id ? 'animate-spin' : ''}`} />
-                {syncing === account.id ? 'Syncing...' : 'Sync Transactions'}
+                {syncing === account.id ? 'Synchronisation…' : 'Synchroniser'}
               </button>
               {account.myRole === 'OWNER' && (
                 <button
@@ -166,9 +166,9 @@ export default function AccountsPage() {
       )}
 
       <div className="bg-fricly-lilac p-4 rounded-xl">
-        <h3 className="font-medium text-fricly-ink mb-2">Demo Mode</h3>
+        <h3 className="font-medium text-fricly-ink mb-2">Mode démo</h3>
         <p className="text-sm text-fricly-ink">
-          Click "Sync Transactions" on any account to load sample transaction data.
+          Cliquez sur « Synchroniser » sur un compte pour charger des transactions d’exemple.
         </p>
       </div>
     </div>

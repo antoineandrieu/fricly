@@ -6,13 +6,13 @@ import { AuthProvider } from '@/hooks/useAuth';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Fricly - Personal Finance Tracker',
-  description: 'Track your finances with ease',
+  title: 'Fricly - Finances personnelles et familiales',
+  description: 'Suivez vos finances en toute simplicité',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="fr">
       <body className={inter.className}>
         <AuthProvider>{children}</AuthProvider>
       </body>
