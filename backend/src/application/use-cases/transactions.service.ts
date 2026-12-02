@@ -68,6 +68,9 @@ export class TransactionsService {
     tagIds?: string[];
   }, accountWhere: Prisma.AccountWhereInput) {
     const account = await this.requireAccount(data.accountId, accountWhere);
+    if (data.categoryId) await this.requireCategory(data.categoryId);
+    const tagIds = data.tagIds ? [...new Set(data.tagIds)] : undefined;
+    if (tagIds?.length) await this.requireTags(tagIds, account.householdId);
 
     return this.prisma.transaction.create({
       data: {
@@ -79,7 +82,7 @@ export class TransactionsService {
         date: new Date(data.date),
         categoryId: data.categoryId,
         isManual: true,
-        tags: data.tagIds ? { connect: data.tagIds.map(id => ({ id })) } : undefined,
+        tags: tagIds ? { connect: tagIds.map(id => ({ id })) } : undefined,
       },
       include: { category: true, tags: true },
     });
@@ -93,6 +96,7 @@ export class TransactionsService {
     if (!tx) {
       throw new NotFoundException('Transaction not found');
     }
+    if (categoryId) await this.requireCategory(categoryId);
 
     return this.prisma.transaction.update({
       where: { id: transactionId },
@@ -109,6 +113,7 @@ export class TransactionsService {
     if (!tx) {
       throw new NotFoundException('Transaction not found');
     }
+    await this.requireTags([tagId], tx.householdId);
 
     return this.prisma.transaction.update({
       where: { id: transactionId },
@@ -147,6 +152,16 @@ export class TransactionsService {
     }
 
     return this.prisma.transaction.delete({ where: { id } });
+  }
+
+  private async requireCategory(categoryId: string) {
+    const category = await this.prisma.category.findUnique({ where: { id: categoryId } });
+    if (!category) throw new NotFoundException('Category not found');
+  }
+
+  private async requireTags(tagIds: string[], householdId: string) {
+    const found = await this.prisma.tag.findMany({ where: { id: { in: tagIds }, householdId }, select: { id: true } });
+    if (found.length !== new Set(tagIds).size) throw new NotFoundException('Tag not found');
   }
 
   private async requireAccount(accountId: string, accountWhere: Prisma.AccountWhereInput) {

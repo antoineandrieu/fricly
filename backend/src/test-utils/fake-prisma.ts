@@ -16,6 +16,7 @@ export interface FakeData {
   transactions: Row[];
   budgets?: Row[];
   categories?: Row[];
+  tags?: Row[];
 }
 
 const OPERATORS = ['equals', 'in', 'notIn', 'lt', 'lte', 'gt', 'gte', 'not'];
@@ -233,8 +234,37 @@ export function createFakePrisma(data: FakeData) {
         return Object.assign(row, d);
       },
     },
-    budget: { findMany: async () => data.budgets ?? [] },
-    category: { findUnique: async ({ where }: Row) => (data.categories ?? []).find((c) => c.id === where.id) ?? null },
+    budget: {
+      findMany: async (args: Row = {}) => (data.budgets ??= []).filter((b) => matches(b, args.where)),
+      findFirst: async (args: Row = {}) => (data.budgets ??= []).find((b) => matches(b, args.where)) ?? null,
+      create: async ({ data: d }: Row) => {
+        const row = { id: id('budget'), ...d };
+        (data.budgets ??= []).push(row);
+        return row;
+      },
+      update: async ({ where, data: d }: Row) => Object.assign((data.budgets ??= []).find((b) => b.id === where.id)!, d),
+      delete: async ({ where }: Row) => {
+        const list = (data.budgets ??= []);
+        return list.splice(list.findIndex((b) => b.id === where.id), 1)[0];
+      },
+    },
+    category: {
+      findUnique: async ({ where }: Row) => (data.categories ?? []).find((c) => c.id === where.id) ?? null,
+      findMany: async (args: Row = {}) => (data.categories ??= []).filter((c) => matches(c, args.where)),
+      create: async ({ data: d }: Row) => {
+        const row = { id: id('category'), ...d };
+        (data.categories ??= []).push(row);
+        return row;
+      },
+    },
+    tag: {
+      findMany: async (args: Row = {}) => (data.tags ??= []).filter((t) => matches(t, args.where)),
+      create: async ({ data: d }: Row) => {
+        const row = { id: id('tag'), ...d };
+        (data.tags ??= []).push(row);
+        return row;
+      },
+    },
   };
   return prisma;
 }

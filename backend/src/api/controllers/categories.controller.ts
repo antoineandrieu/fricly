@@ -1,16 +1,31 @@
-import { Controller, Get, Post, Body, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards, Request, Headers } from '@nestjs/common';
+import { IsIn, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 import { AuthGuard } from '@nestjs/passport';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
-import { HouseholdsService } from '../../application/use-cases/households.service';
+import { AccessService } from '../../application/use-cases/access.service';
+import { requireHouseholdHeader } from './household-scope';
 
-class CreateCategoryDto {
+export class CreateCategoryDto {
+  @IsString()
+  @IsNotEmpty()
   name: string;
+
+  @IsOptional()
+  @IsString()
   icon?: string;
+
+  @IsOptional()
+  @IsString()
   color?: string;
+
+  @IsOptional()
+  @IsIn(['DEBIT', 'CREDIT'])
   type?: string;
 }
 
-class CreateTagDto {
+export class CreateTagDto {
+  @IsString()
+  @IsNotEmpty()
   name: string;
 }
 
@@ -19,22 +34,30 @@ class CreateTagDto {
 export class CategoriesController {
   constructor(
     private prisma: PrismaService,
-    private householdsService: HouseholdsService,
+    private accessService: AccessService,
   ) {}
 
-  private async getHouseholdId(req: any): Promise<string> {
-    const household = await this.householdsService.getHouseholdByUserId(req.user.userId);
-    if (!household) throw new Error('No household found');
-    return household.id;
+  private async reader(req: any, header: string | undefined): Promise<string> {
+    const householdId = requireHouseholdHeader(header);
+    await this.accessService.requireHouseholdMember(req.user.userId, householdId);
+    return householdId;
+  }
+
+  private async writer(req: any, header: string | undefined): Promise<string> {
+    const householdId = requireHouseholdHeader(header);
+    await this.accessService.requireHouseholdWriter(req.user.userId, householdId);
+    return householdId;
   }
 
   @Get()
-  async list() {
+  async list(@Request() req: any, @Headers('x-household-id') header?: string) {
+    await this.reader(req, header);
     return this.prisma.category.findMany({ orderBy: { name: 'asc' } });
   }
 
   @Post()
-  async create(@Body() dto: CreateCategoryDto) {
+  async create(@Body() dto: CreateCategoryDto, @Request() req: any, @Headers('x-household-id') header?: string) {
+    await this.writer(req, header);
     return this.prisma.category.create({
       data: {
         name: dto.name,
@@ -52,24 +75,30 @@ export class CategoriesController {
 export class TagsController {
   constructor(
     private prisma: PrismaService,
-    private householdsService: HouseholdsService,
+    private accessService: AccessService,
   ) {}
 
-  private async getHouseholdId(req: any): Promise<string> {
-    const household = await this.householdsService.getHouseholdByUserId(req.user.userId);
-    if (!household) throw new Error('No household found');
-    return household.id;
+  private async reader(req: any, header: string | undefined): Promise<string> {
+    const householdId = requireHouseholdHeader(header);
+    await this.accessService.requireHouseholdMember(req.user.userId, householdId);
+    return householdId;
+  }
+
+  private async writer(req: any, header: string | undefined): Promise<string> {
+    const householdId = requireHouseholdHeader(header);
+    await this.accessService.requireHouseholdWriter(req.user.userId, householdId);
+    return householdId;
   }
 
   @Get()
-  async list(@Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
+  async list(@Request() req: any, @Headers('x-household-id') header?: string) {
+    const householdId = await this.reader(req, header);
     return this.prisma.tag.findMany({ where: { householdId }, orderBy: { name: 'asc' } });
   }
 
   @Post()
-  async create(@Body() dto: CreateTagDto, @Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
+  async create(@Body() dto: CreateTagDto, @Request() req: any, @Headers('x-household-id') header?: string) {
+    const householdId = await this.writer(req, header);
     return this.prisma.tag.create({
       data: { name: dto.name, householdId },
     });

@@ -1,5 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { HouseholdRole, TransactionType } from '@prisma/client';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { AccountAccessRole, HouseholdRole, Prisma, TransactionType } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { AccessService } from './access.service';
@@ -93,9 +93,45 @@ export class HouseholdsService {
 
   async removeMember(householdId: string, memberUserId: string, adminUserId: string) {
     await this.requireAdmin(householdId, adminUserId);
-    return this.prisma.householdMember.delete({
-      where: { userId_householdId: { userId: memberUserId, householdId } },
-    });
+    if (memberUserId === adminUserId) throw new BadRequestException('You cannot remove yourself from the household');
+
+    return this.prisma.$transaction(async (tx) => {
+      const target = await tx.householdMember.findUnique({
+        where: { userId_householdId: { userId: memberUserId, householdId } },
+      });
+      if (!target) throw new NotFoundException('Member not found');
+
+      if (target.role === HouseholdRole.ADMIN) {
+        const admins = await tx.householdMember.count({ where: { householdId, role: HouseholdRole.ADMIN } });
+        if (admins <= 1) throw new ConflictException('Cannot remove the last admin of the household');
+      }
+
+      const owned = await tx.accountAccess.findMany({
+        where: { userId: memberUserId, role: AccountAccessRole.OWNER, account: { householdId } },
+        select: { accountId: true },
+      });
+      for (const { accountId } of owned) {
+        const otherOwners = await tx.accountAccess.count({
+          where: { accountId, role: AccountAccessRole.OWNER, userId: { not: memberUserId } },
+        });
+        if (otherOwners === 0) {
+          throw new ConflictException('Member is the last owner of an account; transfer ownership first');
+        }
+      }
+
+      await tx.accountAccess.deleteMany({ where: { userId: memberUserId, account: { householdId } } });
+      await tx.childGuardian.deleteMany({
+        where: { householdId, OR: [{ childUserId: memberUserId }, { guardianUserId: memberUserId }] },
+      });
+      const user = await tx.user.findUnique({ where: { id: memberUserId }, select: { email: true } });
+      if (user) {
+        await tx.householdInvite.updateMany({
+          where: { householdId, email: this.normalizeEmail(user.email), acceptedAt: null, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      }
+      return tx.householdMember.delete({ where: { userId_householdId: { userId: memberUserId, householdId } } });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   async createInvite(input: CreateInviteInput, requesterId: string) {
@@ -149,18 +185,23 @@ export class HouseholdsService {
       throw new BadRequestException('Invitation email does not match');
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      const claimed = await tx.householdInvite.updateMany({
-        where: { id: invite.id, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
-        data: { acceptedAt: new Date() },
-      });
-      if (claimed.count !== 1) throw new BadRequestException('Invitation is invalid');
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const claimed = await tx.householdInvite.updateMany({
+          where: { id: invite.id, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+          data: { acceptedAt: new Date() },
+        });
+        if (claimed.count !== 1) throw new BadRequestException('Invitation is invalid');
 
-      return tx.householdMember.create({
-        data: { householdId: invite.householdId, userId, role: invite.role },
-        include: { user: { select: { id: true, email: true, name: true } } },
+        return tx.householdMember.create({
+          data: { householdId: invite.householdId, userId, role: invite.role },
+          include: { user: { select: { id: true, email: true, name: true } } },
+        });
       });
-    });
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'P2002') throw new ConflictException('User is already a member');
+      throw error;
+    }
   }
 
   async revokeInvite(inviteId: string, requesterId: string) {

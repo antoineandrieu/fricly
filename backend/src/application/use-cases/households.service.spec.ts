@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { HouseholdRole } from '@prisma/client';
 import { createHash } from 'crypto';
 import { HouseholdsService } from './households.service';
@@ -335,3 +335,20 @@ describe('HouseholdsService family workflows', () => {
     });
   });
 });
+
+describe('HouseholdsService.acceptInvite duplicate membership', () => {
+  it('returns 409 instead of a 500 when the user is already a member', async () => {
+    const email = 'child@example.com';
+    const prisma = createPrisma({
+      householdInvite: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'i', householdId: 'h', email, role: HouseholdRole.CHILD, expiresAt: new Date(Date.now() + 1e6), acceptedAt: null, revokedAt: null }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'u', email }) },
+      householdMember: { create: jest.fn().mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' })) },
+    });
+    const service = new HouseholdsService(prisma, {} as any);
+    await expect(service.acceptInvite('tok', 'u')).rejects.toBeInstanceOf(ConflictException);
+  });
+});
+

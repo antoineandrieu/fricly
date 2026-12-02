@@ -24,6 +24,16 @@ export class AccessService {
     }
   }
 
+  /** Household-level writes (budgets, tags, categories): ADMIN and MEMBER only. 404 for everyone else. */
+  async requireHouseholdWriter(userId: string, householdId: string): Promise<void> {
+    const membership = await this.prisma.householdMember.findUnique({
+      where: { userId_householdId: { userId, householdId } },
+    });
+    if (!membership || (membership.role !== HouseholdRole.ADMIN && membership.role !== HouseholdRole.MEMBER)) {
+      throw new NotFoundException('Household not found');
+    }
+  }
+
   accessibleAccountWhere(userId: string, householdId: string): Prisma.AccountWhereInput {
     return {
       householdId,

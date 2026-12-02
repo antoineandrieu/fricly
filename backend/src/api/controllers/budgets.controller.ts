@@ -1,22 +1,52 @@
-import { Controller, Get, Post, Param, Body, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Param, Body, UseGuards, Request, Headers } from '@nestjs/common';
+import { Type } from 'class-transformer';
+import { IsBoolean, IsDateString, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
 import { AuthGuard } from '@nestjs/passport';
 import { BudgetsService } from '../../application/use-cases/budgets.service';
-import { HouseholdsService } from '../../application/use-cases/households.service';
+import { AccessService } from '../../application/use-cases/access.service';
+import { requireHouseholdHeader } from './household-scope';
 import { Patch, Delete } from '@nestjs/common';
 
-class CreateBudgetDto {
+export class CreateBudgetDto {
+  @IsString()
+  @IsNotEmpty()
   categoryId: string;
+
+  @Type(() => Number)
+  @IsNumber()
   amount: number;
+
+  @IsIn(['WEEKLY', 'MONTHLY', 'YEARLY'])
   period: string;
+
+  @IsDateString()
   startDate: string;
+
+  @IsOptional()
+  @IsDateString()
   endDate?: string;
 }
 
-class UpdateBudgetDto {
+export class UpdateBudgetDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
   amount?: number;
+
+  @IsOptional()
+  @IsIn(['WEEKLY', 'MONTHLY', 'YEARLY'])
   period?: string;
+
+  @IsOptional()
+  @IsDateString()
   startDate?: string;
+
+  @IsOptional()
+  @IsDateString()
   endDate?: string;
+
+  @IsOptional()
+  @IsBoolean()
   isActive?: boolean;
 }
 
@@ -25,37 +55,39 @@ class UpdateBudgetDto {
 export class BudgetsController {
   constructor(
     private budgetsService: BudgetsService,
-    private householdsService: HouseholdsService,
+    private accessService: AccessService,
   ) {}
 
-  private async getHouseholdId(req: any): Promise<string> {
-    const household = await this.householdsService.getHouseholdByUserId(req.user.userId);
-    if (!household) throw new Error('No household found');
-    return household.id;
+  private async reader(req: any, header: string | undefined): Promise<string> {
+    const householdId = requireHouseholdHeader(header);
+    await this.accessService.requireHouseholdMember(req.user.userId, householdId);
+    return householdId;
+  }
+
+  private async writer(req: any, header: string | undefined): Promise<string> {
+    const householdId = requireHouseholdHeader(header);
+    await this.accessService.requireHouseholdWriter(req.user.userId, householdId);
+    return householdId;
   }
 
   @Get()
-  async list(@Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.budgetsService.list(householdId);
+  async list(@Request() req: any, @Headers('x-household-id') header?: string) {
+    return this.budgetsService.list(await this.reader(req, header));
   }
 
   @Get('active')
-  async getActive(@Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.budgetsService.getActive(householdId);
+  async getActive(@Request() req: any, @Headers('x-household-id') header?: string) {
+    return this.budgetsService.getActive(await this.reader(req, header));
   }
 
   @Get(':id')
-  async get(@Param('id') id: string, @Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.budgetsService.getById(id, householdId);
+  async get(@Param('id') id: string, @Request() req: any, @Headers('x-household-id') header?: string) {
+    return this.budgetsService.getById(id, await this.reader(req, header));
   }
 
   @Post()
-  async create(@Body() dto: CreateBudgetDto, @Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.budgetsService.create(dto, householdId);
+  async create(@Body() dto: CreateBudgetDto, @Request() req: any, @Headers('x-household-id') header?: string) {
+    return this.budgetsService.create(dto, await this.writer(req, header));
   }
 
   @Patch(':id')
@@ -63,14 +95,13 @@ export class BudgetsController {
     @Param('id') id: string,
     @Body() dto: UpdateBudgetDto,
     @Request() req: any,
+    @Headers('x-household-id') header?: string,
   ) {
-    const householdId = await this.getHouseholdId(req);
-    return this.budgetsService.update(id, dto, householdId);
+    return this.budgetsService.update(id, dto, await this.writer(req, header));
   }
 
   @Delete(':id')
-  async delete(@Param('id') id: string, @Request() req: any) {
-    const householdId = await this.getHouseholdId(req);
-    return this.budgetsService.delete(id, householdId);
+  async delete(@Param('id') id: string, @Request() req: any, @Headers('x-household-id') header?: string) {
+    return this.budgetsService.delete(id, await this.writer(req, header));
   }
 }

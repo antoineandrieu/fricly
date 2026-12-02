@@ -10,7 +10,7 @@ Fricly is an open-source, self-hostable, multi-user personal finance tracker. Tr
 
 ## ✨ Features
 
-- **Multi-User Households**: Invite family members with role-based permissions (Admin, Member, Viewer)
+- **Multi-User Households**: Invite family members with role-based permissions (Admin, Member, Child)
 - **Bank Integration**: Provider-neutral `BankingProvider` contract; mock mode by default, experimental self-hosted open-banking.io adapter (BYOOB)
 - **Transaction Tracking**: Manual, idempotent sync per bank connection
 - **Category & Tags**: Organize spending with categories and custom tags
@@ -137,13 +137,14 @@ npm run dev
 |-------|------|---------------|
 | Household | `ADMIN` | Manages members, invites and guardians. Sees only accounts they have access to. |
 | Household | `MEMBER` | Regular adult member. |
-| Household | `VIEWER` | Household role with no write rights. |
+| Household | `VIEWER` | Read-only household role (budgets, tags, categories). It exists in the data model but **cannot be invited or added through the API** (invites accept only `MEMBER` or `CHILD`). |
 | Household | `CHILD` | Child member; accounts they own are also visible/manageable by their guardians. |
 | Account | `OWNER` | Reads and writes the account and its transactions, manages sharing. An account always keeps at least one owner (a joint account has several). |
 | Account | `VIEWER` | Read-only on the account and its transactions. |
 
 - Being in a household reveals **no** account by itself. Visibility comes only from an account access row, or from being a guardian (household `ADMIN`) of a `CHILD` who owns it.
-- A second admin who is not the child's guardian does not see the child's accounts. A guardian link never exposes an adult's accounts.
+- A second admin who is not the child's guardian does not see the child's accounts. A guardian link never exposes an adult's *individual* accounts. The one exception is a **joint account**: if a `CHILD` is one of its `OWNER`s, every current guardian (household `ADMIN`) of that child gets full owner-level access (view and manage), even when an adult also owns the account. Add a child as co-owner only if their guardians should see and manage the account.
+- Budgets, tags and categories use `X-Household-Id` too. `ADMIN` and `MEMBER` may read and write; `CHILD` and `VIEWER` may only read (writes return 404). Removing a member deletes their account access and guardian links in that household only, and is refused (409) if it would leave an account without an owner or the household without an admin.
 - Every request carries `X-Household-Id`; dashboards, trends and net worth are computed per household and per caller, never across households.
 - New synced accounts get exactly one `OWNER`: the user who triggered the sync. Syncing never changes the access of existing accounts.
 - Invitations: the API returns a one-time token that the admin copies and sends by hand (**copy-only in V1, no SMTP yet**). Only the SHA-256 hash is stored. Invites expire after 7 days, can be revoked, are single-use and only work for the invited email. Accepting one creates a membership but grants access to **no** existing account.
@@ -156,6 +157,7 @@ The `20261130160000_family_account_sharing` migration adds per-account access ro
 2. Apply it: `cd backend && npx prisma migrate deploy`.
 3. Legacy accounts get `OWNER` = the **oldest `ADMIN`** of their household. **The migration aborts if any account belongs to a household with no `ADMIN`**; fix the data (promote a member to `ADMIN`) and rerun.
 4. Rollback = restore the backup; there is no down migration.
+5. **If the migration fails** (e.g. the missing-`ADMIN` check), it aborts inside its own transaction, so nothing is applied but Prisma records it as failed and blocks later deploys. Fix the data, then run `npx prisma migrate resolve --rolled-back 20261130160000_family_account_sharing` and `npx prisma migrate deploy` again.
 
 ### Running the tests
 

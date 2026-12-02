@@ -75,6 +75,7 @@ describe('TransactionsService account access', () => {
 
   it('lets an owner mutate and delete a manual transaction', async () => {
     const { service, owner, data } = setup();
+    data.categories = [{ id: 'cat-1' }];
     await service.updateCategory('tA', 'cat-1', owner('alice'));
     expect(data.transactions.find((t) => t.id === 'tA')!.categoryId).toBe('cat-1');
     await service.delete('tA', owner('alice'));
@@ -82,7 +83,8 @@ describe('TransactionsService account access', () => {
   });
 
   it('lets a guardian mutate a CHILD-owned account but not an adult-owned one', async () => {
-    const { service, owner } = setup();
+    const { service, owner, data } = setup();
+    data.categories = [{ id: 'c' }];
     await expect(service.updateCategory('tK', 'c', owner('dad'))).resolves.toBeDefined();
     await expect(service.updateCategory('tE', 'c', owner('dad'))).rejects.toBeInstanceOf(NotFoundException);
   });
@@ -101,3 +103,41 @@ describe('TransactionsService account access', () => {
     expect(data.transactions.find((t) => t.description === 'x')).toMatchObject({ accountId: 'B', householdId: H });
   });
 });
+
+describe('TransactionsService category/tag household validation', () => {
+  function withRefs() {
+    const w = setup();
+    w.data.categories = [{ id: 'cat' }];
+    w.data.tags = [
+      { id: 'tag1', householdId: H, name: 'a' },
+      { id: 'tag-other', householdId: 'household-2', name: 'b' },
+    ];
+    return w;
+  }
+  const input = (extra: any) => ({ accountId: 'A', amount: 1, description: 'd', date: '2026-01-01', ...extra });
+
+  it('createManual accepts a known category and same-household tags', async () => {
+    const { service, owner } = withRefs();
+    await expect(service.createManual(input({ categoryId: 'cat', tagIds: ['tag1'] }), owner('alice'))).resolves.toBeDefined();
+  });
+
+  it('createManual 404s on unknown category or foreign/unknown tags and creates nothing', async () => {
+    const { service, owner, data } = withRefs();
+    const n = data.transactions.length;
+    await expect(service.createManual(input({ categoryId: 'nope' }), owner('alice'))).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.createManual(input({ tagIds: ['tag-other'] }), owner('alice'))).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.createManual(input({ tagIds: ['tag1', 'missing'] }), owner('alice'))).rejects.toBeInstanceOf(NotFoundException);
+    expect(data.transactions).toHaveLength(n);
+  });
+
+  it('updateCategory and addTag 404 on invalid refs and mutate nothing', async () => {
+    const { service, owner, data } = withRefs();
+    await expect(service.updateCategory('tA', 'nope', owner('alice'))).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.addTag('tA', 'tag-other', owner('alice'))).rejects.toBeInstanceOf(NotFoundException);
+    expect(data.transactions.find((t) => t.id === 'tA')!.tags ?? []).toEqual([]);
+    await expect(service.updateCategory('tA', null, owner('alice'))).resolves.toBeDefined();
+    await expect(service.updateCategory('tA', 'cat', owner('alice'))).resolves.toBeDefined();
+    await expect(service.addTag('tA', 'tag1', owner('alice'))).resolves.toBeDefined();
+  });
+});
+
