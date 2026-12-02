@@ -75,12 +75,12 @@ export default function DashboardPage() {
         <section className={`${card} bg-white`}><DataState status="error" label="Vue d’ensemble" onRetry={load}>{null}</DataState></section>
       ) : (
       <div className="grid gap-5 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-2">
+        <div className="min-w-0 space-y-5 lg:col-span-2">
           <section aria-labelledby="balance-title" className={`${card} relative overflow-hidden bg-fricly-lime`}>
             <h2 id="balance-title" className="text-sm font-semibold">Solde total</h2>
-            <div className="mt-3 pr-24 sm:pr-40">
+            <div className="mt-3 min-[360px]:pr-24 sm:pr-40">
               <DataState status={balanceStatus} label="Solde" onRetry={load}>
-                {data?.balance && <p className={`${money} text-4xl sm:text-6xl`}>{formatMoney(data.balance.amount, data.balance.currency)}</p>}
+                {data?.balance && <p className={`${money} text-3xl min-[400px]:text-4xl sm:text-6xl`}>{formatMoney(data.balance.amount, data.balance.currency)}</p>}
                 {data?.balance?.asOf && <p className="mt-1 text-sm">Mis à jour le {new Date(data.balance.asOf).toLocaleDateString('fr-FR')}</p>}
               </DataState>
             </div>
@@ -105,18 +105,18 @@ export default function DashboardPage() {
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
-                  <table className="sr-only">
+                  <div className="sr-only"><table>
                     <caption>Revenus et dépenses par mois</caption>
                     <thead><tr><th>Mois</th><th>Revenus</th><th>Dépenses</th></tr></thead>
                     <tbody>{data.trends.map((row) => <tr key={row.month}><td>{formatMonth(row.month)}</td><td>{formatMoney(row.income, row.currency)}</td><td>{formatMoney(row.expenses, row.currency)}</td></tr>)}</tbody>
-                  </table>
+                  </table></div>
                 </>
               )}
             </DataState>
           </section>
         </div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 xl:grid-cols-2">
             <section aria-labelledby="income-title" className={`${card} bg-white`}>
               <h2 id="income-title" className="flex items-center gap-1 text-sm font-semibold"><ArrowUpRight aria-hidden="true" size={16} />Revenus</h2>
