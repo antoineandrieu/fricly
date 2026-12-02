@@ -3,135 +3,39 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
+import { Menu, X, LogOut } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { HouseholdProvider } from '@/contexts/household-context';
 import { HouseholdGate, HouseholdSelector } from '@/components/household-selector';
-import { 
-  LayoutDashboard, 
-  CreditCard, 
-  ArrowRightLeft, 
-  PieChart, 
-  Wallet, 
-  LogOut,
-  Menu,
-  X,
-  Users
-} from 'lucide-react';
 
 const navItems = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/dashboard/accounts', label: 'Accounts', icon: Wallet },
-  { href: '/dashboard/transactions', label: 'Transactions', icon: ArrowRightLeft },
-  { href: '/dashboard/budgets', label: 'Budgets', icon: PieChart },
-  { href: '/dashboard/family', label: 'Famille', icon: Users },
+  { href: '/dashboard', label: 'Vue d’ensemble' },
+  { href: '/dashboard/transactions', label: 'Transactions' },
+  { href: '/dashboard/budgets', label: 'Budgets' },
+  { href: '/dashboard/accounts', label: 'Comptes' },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
+  useEffect(() => { if (!loading && !user) router.push('/login'); }, [user, loading, router]);
   useEffect(() => {
-    if (!loading && !user) {
-      router.push('/login');
-    }
-  }, [user, loading, router]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-pulse text-gray-500">Loading...</div>
-      </div>
-    );
-  }
-
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false); };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, []);
+  if (loading) return <div className="min-h-screen bg-fricly-canvas p-6 text-fricly-ink">Chargement…</div>;
   if (!user) return null;
 
-  const handleLogout = () => {
-    logout();
-    router.push('/login');
-  };
+  const navigation = (mobile = false) => <nav aria-label={mobile ? 'Navigation mobile' : 'Navigation principale'} className={mobile ? 'grid gap-2' : 'flex items-center gap-1'}>{navItems.map((item) => <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className={`rounded-full px-4 py-2 text-sm font-semibold ${pathname === item.href ? 'bg-fricly-lime text-fricly-ink' : 'text-fricly-ink/70 hover:bg-fricly-lilac'}`}>{item.label}</Link>)}</nav>;
 
-  return (
-    <HouseholdProvider>
-    <div className="min-h-screen bg-gray-50 flex">
-      {/* Mobile sidebar overlay */}
-      {sidebarOpen && (
-        <div 
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
-      {/* Sidebar */}
-      <aside className={`
-        fixed lg:static inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 
-        transform transition-transform duration-200 ease-in-out
-        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-      `}>
-        <div className="flex flex-col h-full">
-          <div className="p-6 border-b border-gray-200">
-            <h1 className="text-2xl font-bold text-gray-900">Fricly</h1>
-            <p className="text-sm text-gray-500 mt-1">{user.name}</p>
-            <div className="mt-4"><HouseholdSelector /></div>
-          </div>
-
-          <nav className="flex-1 p-4 space-y-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setSidebarOpen(false)}
-                  className={`
-                    flex items-center gap-3 px-4 py-3 rounded-lg transition-colors
-                    ${isActive 
-                      ? 'bg-primary-50 text-primary-700' 
-                      : 'text-gray-600 hover:bg-gray-100'
-                    }
-                  `}
-                >
-                  <Icon className="w-5 h-5" />
-                  <span className="font-medium">{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="p-4 border-t border-gray-200">
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-3 px-4 py-3 w-full text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              <LogOut className="w-5 h-5" />
-              <span className="font-medium">Sign Out</span>
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      {/* Main content */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Mobile header */}
-        <header className="lg:hidden bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between">
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg"
-          >
-            <Menu className="w-6 h-6" />
-          </button>
-          <span className="font-semibold text-gray-900">Fricly</span>
-          <div className="w-10" />
-        </header>
-
-        <main className="flex-1 p-4 lg:p-8 overflow-auto">
-          <HouseholdGate>{children}</HouseholdGate>
-        </main>
-      </div>
-    </div>
-    </HouseholdProvider>
-  );
+  return <HouseholdProvider><div className="min-h-screen bg-fricly-canvas text-fricly-ink">
+    <header className="sticky top-0 z-30 border-b border-fricly-ink/10 bg-fricly-canvas/95"><div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6"><Link href="/dashboard" className="text-2xl font-black tracking-tight">Fricly</Link><div className="hidden items-center gap-5 md:flex">{navigation()}<HouseholdSelector /></div><button type="button" aria-label="Ouvrir le menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="grid min-h-11 min-w-11 place-items-center rounded-full hover:bg-fricly-lilac md:hidden"><Menu aria-hidden="true" /></button></div></header>
+    {menuOpen && <div role="dialog" aria-modal="true" aria-label="Navigation mobile" className="fixed inset-x-0 top-0 z-50 border-b border-fricly-ink/10 bg-fricly-canvas p-4 shadow-lg md:hidden"><div className="mb-5 flex items-center justify-between"><span className="text-2xl font-black">Fricly</span><button type="button" aria-label="Fermer le menu" onClick={() => setMenuOpen(false)} className="grid min-h-11 min-w-11 place-items-center rounded-full hover:bg-fricly-lilac"><X aria-hidden="true" /></button></div>{navigation(true)}<div className="mt-5 border-t border-fricly-ink/10 pt-4"><HouseholdSelector /></div></div>}
+    <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-10"><HouseholdGate>{children}</HouseholdGate></main>
+    <footer className="mx-auto flex max-w-7xl justify-end px-4 pb-6 sm:px-6"><button onClick={() => { logout(); router.push('/login'); }} className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm text-fricly-ink/70 hover:bg-fricly-lilac"><LogOut aria-hidden="true" size={16} />Se déconnecter</button></footer>
+  </div></HouseholdProvider>;
 }
