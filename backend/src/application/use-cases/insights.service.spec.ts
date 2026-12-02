@@ -62,4 +62,34 @@ describe('InsightsService account scoping', () => {
     expect(await service.getAnomalies(where('bob'))).toEqual([]);
     expect((await service.getSuggestions(where('bob'))).map((s) => s.title)).toEqual(['Great job!']);
   });
+
+  it('builds a month snapshot from visible accounts only, including zero values and ISO trends', async () => {
+    const { service, where, data } = setup();
+    data.accounts.find((account) => account.id === 'A')!.currency = 'USD';
+    data.transactions = [
+      { id: 'feb-income', accountId: 'A', householdId: H, amount: 25, currency: 'USD', date: new Date('2026-02-10T12:00:00Z'), categoryId: null },
+      { id: 'feb-expense', accountId: 'A', householdId: H, amount: -5, currency: 'USD', date: new Date('2026-02-12T12:00:00Z'), categoryId: null },
+      { id: 'hidden', accountId: 'B', householdId: H, amount: -1000, currency: 'EUR', date: new Date('2026-02-13T12:00:00Z'), categoryId: null },
+      { id: 'january', accountId: 'A', householdId: H, amount: -99, currency: 'USD', date: new Date('2026-01-31T12:00:00Z'), categoryId: null },
+    ];
+
+    const snapshot = await service.getDashboard(where('bob'), new Date('2026-02-01T00:00:00Z'));
+
+    expect(snapshot.period).toBe('2026-02');
+    expect(snapshot.balance).toMatchObject({ amount: 1000, currency: 'USD' });
+    expect(snapshot.flows).toMatchObject({ income: 25, expenses: 5, currency: 'USD', unavailable: false });
+    expect(snapshot.trends).toHaveLength(6);
+    expect(snapshot.trends.at(-1)).toMatchObject({ month: '2026-02', income: 25, expenses: 5, currency: 'USD' });
+    expect(snapshot.recentTransactions.map((transaction) => transaction.id)).toEqual(['feb-expense', 'feb-income', 'january']);
+    expect(snapshot.availability).toMatchObject({ balance: 'available', flows: 'available' });
+  });
+
+  it('keeps zero flows as values instead of marking them unavailable', async () => {
+    const { service, where, data } = setup();
+    data.transactions = [];
+
+    const snapshot = await service.getDashboard(where('bob'), new Date('2026-02-01T00:00:00Z'));
+
+    expect(snapshot.flows).toMatchObject({ income: 0, expenses: 0, unavailable: false });
+  });
 });

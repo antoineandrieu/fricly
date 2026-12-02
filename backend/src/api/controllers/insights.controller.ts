@@ -1,4 +1,4 @@
-import { Controller, Get, Query, UseGuards, Request, Headers } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Query, UseGuards, Request, Headers } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { InsightsService } from '../../application/use-cases/insights.service';
 import { AccessService } from '../../application/use-cases/access.service';
@@ -19,6 +19,17 @@ export class InsightsController {
   @Get('overview')
   async overview(@Request() req: any, @Headers('x-household-id') householdId: string | undefined) {
     return this.insightsService.getOverview(await this.where(req, householdId));
+  }
+
+  @Get('dashboard')
+  async dashboard(
+    @Request() req: any,
+    @Headers('x-household-id') householdId: string | undefined,
+    @Query('month') month: string,
+  ) {
+    const accountWhere = await this.where(req, householdId);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month ?? '')) throw new BadRequestException('month must use YYYY-MM');
+    return this.insightsService.getDashboard(accountWhere, new Date(`${month}-01T00:00:00.000Z`));
   }
 
   @Get()
