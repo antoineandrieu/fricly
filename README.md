@@ -217,6 +217,12 @@ Behaviour to know:
 - **Privacy:** the file is read to build the preview and then discarded. Fricly stores only the transactions you confirm, never the CSV.
 - Open Banking stays optional and independent from this feature.
 
+## 🏠 Landing and public demo
+
+- `/` is a public landing page with two entry points: **Essayer la démo** and **Se connecter**. A signed-in visitor is redirected to `/dashboard`.
+- `/demo` shows the dashboard with fictional data only, with no account and no API call.
+- Real sign-in is closed by default: **Se connecter** leads to `/demo` until you build the frontend with `NEXT_PUBLIC_LOGIN_ENABLED=true`, which points it to `/login`. `/login` and `/register` stay reachable by URL.
+
 ## 📊 Dashboard overview
 
 `/dashboard` shows one month at a time for the **active household**, restricted to the accounts the caller can see (same rules as everywhere else).
