@@ -13,6 +13,8 @@ import {
   parseStrictDate,
 } from './csv-import.service';
 
+const IMPORT_BATCH_SIZE = 1000;
+
 export interface ConfirmCsvRow {
   rowNumber: number;
   date: string;
@@ -257,6 +259,7 @@ export class TransactionsService {
         accountId,
         householdId: account.householdId,
         externalId,
+        currency: account.currency,
         amount: row.amountCents / 100,
         description,
         date: new Date(`${row.date}T00:00:00.000Z`),
@@ -265,10 +268,14 @@ export class TransactionsService {
     }
     if (errors.length) throw new BadRequestException({ message: 'Some selected rows are invalid', errors });
 
-    const { count } = await this.prisma.transaction.createMany({
-      data: [...byFingerprint.values()],
-      skipDuplicates: true,
-    });
+    // Batches keep each INSERT under PostgreSQL's bind-parameter limit; the array form runs them in one transaction.
+    const data = [...byFingerprint.values()];
+    const batches = [];
+    for (let i = 0; i < data.length; i += IMPORT_BATCH_SIZE) {
+      batches.push(this.prisma.transaction.createMany({ data: data.slice(i, i + IMPORT_BATCH_SIZE), skipDuplicates: true }));
+    }
+    const results = await this.prisma.$transaction(batches);
+    const count = results.reduce((total, result) => total + result.count, 0);
     return { imported: count, skippedDuplicates: rows.length - count, errors: [] };
   }
 

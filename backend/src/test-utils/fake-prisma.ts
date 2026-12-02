@@ -119,7 +119,12 @@ export function createFakePrisma(data: FakeData) {
     return Object.fromEntries(Object.keys(select).filter((k) => select[k] && k in row).map((k) => [k, row[k]]));
   };
   const prisma: any = {
-    $transaction: async (fn: any) => fn(prisma),
+    $transaction: async (fn: any) => {
+      if (!Array.isArray(fn)) return fn(prisma);
+      const results = [];
+      for (const op of fn) results.push(await op);
+      return results;
+    },
     householdMember: {
       findUnique: async ({ where }: Row) => {
         const k = where.userId_householdId;

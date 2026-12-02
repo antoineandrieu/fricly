@@ -206,12 +206,13 @@ What is accepted:
 
 - Delimiters `,` `;` or tab, UTF-8 or Windows-1252 text.
 - Dates as `DD/MM/YYYY`, `DD-MM-YYYY` or `YYYY-MM-DD`. A date like `01/02/2026` is ambiguous on its own: Fricly asks you to confirm day-first (`JJ/MM/AAAA`) instead of guessing, unless another date in the file (such as `31/01/2026`) already settles it.
-- Amounts as one signed column or as separate debit and credit columns, with `,` or `.` decimals, spaces or dots as thousands separators, parentheses for negatives, and a currency symbol or code (`1 234,56 €`, `EUR 1,234.56`, `(42.50)`).
+- Amounts as one signed column or as separate debit and credit columns, with `,` or `.` decimals, spaces or a single `.` / `,` followed by exactly three digits as thousands separators (`1.234` is read as 1,234.00; at most two decimals are accepted), parentheses for negatives, and a currency symbol or code (`1 234,56 €`, `EUR 1,234.56`, `(42.50)`).
 
 Behaviour to know:
 
 - **Duplicates:** importing the same file again creates nothing new. Two genuinely identical lines in one file are both kept.
 - **Who can import:** the account's owner, or the guardian of a child's account. Read-only viewers cannot.
+- **Currency:** imported transactions take the currency of the account you import into; the file's own currency symbols are ignored.
 - **Imported transactions** are uncategorised and untagged; categorise them afterwards.
 - **Privacy:** the file is read to build the preview and then discarded. Fricly stores only the transactions you confirm, never the CSV.
 - Open Banking stays optional and independent from this feature.

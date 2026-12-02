@@ -66,11 +66,12 @@ describe('CsvImportService.preview', () => {
       ['EUR -4.50', -450],
       ['1.234', 123400],
       ['0,05', 5],
+      ['1.234,5', 123450],
     ])('parses amount %s as %i cents', (amount, cents) => {
       expect(one('2026-01-31', amount).normalized?.amountCents).toBe(cents);
     });
 
-    it.each(['abc', '', '1,2,3', '12..5', '1e5', '1,2345', '12abc'])('rejects invalid amount %p', (amount) => {
+    it.each(['abc', '', '1,2,3', '12..5', '1e5', '1,2345', '12abc', '0.123', '0,123'])('rejects invalid amount %p', (amount) => {
       const row = one('2026-01-31', amount);
       expect(row.status).toBe('error');
       expect(row.errors.join(' ')).toMatch(/amount/i);

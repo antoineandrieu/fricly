@@ -171,6 +171,31 @@ describe('TransactionsService CSV import', () => {
         .toEqual([fingerprintCsvTransaction('A', GOOD[0]), fingerprintCsvTransaction('A', GOOD[1], 1)].sort());
     });
 
+    it('stores imported transactions in the currency of the target account', async () => {
+      const { service, owner, data } = setup();
+      data.accounts.find((a: any) => a.id === 'A').currency = 'USD';
+      await service.confirmCsvImport('A', [GOOD[0]], owner('alice'));
+
+      expect(imported(data)[0].currency).toBe('USD');
+    });
+
+    it('writes large imports in several batches inside one atomic transaction', async () => {
+      const { service, owner, data, prisma } = setup();
+      const batches: number[] = [];
+      const original = prisma.transaction.createMany;
+      prisma.transaction.createMany = (args: any) => { batches.push(args.data.length); return original(args); };
+      const spy = jest.spyOn(prisma, '$transaction');
+      const rows = Array.from({ length: 2500 }, (_, i) => ({ rowNumber: i + 2, date: '2026-01-31', description: `Row ${i}`, amountCents: -(i + 1), occurrence: 0 }));
+
+      await expect(service.confirmCsvImport('A', rows, owner('alice'))).resolves.toMatchObject({ imported: 2500, skippedDuplicates: 0 });
+
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(Array.isArray(spy.mock.calls[0][0])).toBe(true);
+      expect(batches.length).toBeGreaterThan(1);
+      expect(batches.reduce((a, b) => a + b, 0)).toBe(2500);
+      expect(imported(data)).toHaveLength(2500);
+    });
+
     it('keeps two genuinely identical lines of one file, but a re-import creates nothing', async () => {
       const { service, owner, data } = setup();
       await service.confirmCsvImport('A', GOOD, owner('alice'));

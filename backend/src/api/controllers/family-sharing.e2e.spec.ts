@@ -1,6 +1,8 @@
 import { execFileSync } from 'child_process';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { applyHttpLimits } from '../../http-limits';
 import { PrismaClient } from '@prisma/client';
 
 /**
@@ -109,7 +111,9 @@ describeE2e('family account sharing (real PostgreSQL)', () => {
     process.env.BANKING_PROVIDER = 'mock';
     process.env.JWT_SECRET = 'e2e-secret';
     const { AppModule } = await import('../../app.module');
-    app = await NestFactory.create(AppModule, { logger: false });
+    const nest = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false });
+    applyHttpLimits(nest);
+    app = nest;
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     await app.listen(0, '127.0.0.1');
     baseUrl = await app.getUrl();
@@ -412,6 +416,32 @@ describeE2e('family account sharing (real PostgreSQL)', () => {
       const confirm = await call('POST', '/transactions/import/confirm', 'A', familyId, { accountId: account, rows: toConfirmRows(preview) });
       expect(confirm.body).toMatchObject({ imported: 1 });
       expect(await db.transaction.count({ where: { accountId: account, description: 'Pocket money' } })).toBe(1);
+    });
+
+    it('confirms the advertised maximum of 10,000 rows in one request, atomically, and a re-import adds nothing', async () => {
+      const account = acct['A-private'];
+      const before = await importedCount(account);
+      const rows = Array.from({ length: 10_000 }, (_, i) => ({
+        rowNumber: i + 2, date: '2026-07-01', description: `Bulk purchase number ${i}`, amountCents: -(i + 1), occurrence: 0,
+      }));
+
+      const first = await call('POST', '/transactions/import/confirm', 'A', familyId, { accountId: account, rows });
+      expect(first.status).toBe(201);
+      expect(first.body).toEqual({ imported: 10_000, skippedDuplicates: 0, errors: [] });
+      expect(await importedCount(account)).toBe(before + 10_000);
+
+      const again = await call('POST', '/transactions/import/confirm', 'A', familyId, { accountId: account, rows });
+      expect(again.body).toEqual({ imported: 0, skippedDuplicates: 10_000, errors: [] });
+      expect(await importedCount(account)).toBe(before + 10_000);
+    }, 120000);
+
+    it('stores imported transactions in the currency of the account', async () => {
+      const account = acct['C-child'];
+      await db.account.update({ where: { id: account }, data: { currency: 'USD' } });
+      const rows = [{ rowNumber: 2, date: '2026-08-01', description: 'Dollar purchase', amountCents: -500, occurrence: 0 }];
+
+      expect((await call('POST', '/transactions/import/confirm', 'A', familyId, { accountId: account, rows })).status).toBe(201);
+      expect((await db.transaction.findFirstOrThrow({ where: { accountId: account, description: 'Dollar purchase' } })).currency).toBe('USD');
     });
 
     it('rejects missing, non-CSV, oversized and badly mapped uploads without storing anything', async () => {

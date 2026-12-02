@@ -17,8 +17,8 @@ interface Summary {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
-const money = (cents: number) =>
-  new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(cents / 100);
+const money = (cents: number, currency: string) =>
+  new Intl.NumberFormat('fr-FR', { style: 'currency', currency }).format(cents / 100);
 
 const frDate = (iso: string) => iso.split('-').reverse().join('/');
 
@@ -46,6 +46,7 @@ export function ImportDialog({ accounts, onImported, onClose }: {
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
 
+  const currency = accounts.find((account) => account.id === accountId)?.currency || 'EUR';
   const rows = preview?.rows ?? [];
   const pageRows = rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -199,7 +200,7 @@ export function ImportDialog({ accounts, onImported, onClose }: {
                       <td className="px-3 py-2 text-gray-500">{row.rowNumber}</td>
                       <td className="px-3 py-2">{row.normalized ? frDate(row.normalized.date) : '—'}</td>
                       <td className="px-3 py-2">{row.normalized?.description ?? '—'}</td>
-                      <td className="px-3 py-2 text-right">{row.normalized ? money(row.normalized.amountCents) : '—'}</td>
+                      <td className="px-3 py-2 text-right">{row.normalized ? money(row.normalized.amountCents, currency) : '—'}</td>
                       <td className="px-3 py-2">
                         {row.status === 'error'
                           ? <span className="text-red-700">{row.errors.join(' · ')}</span>

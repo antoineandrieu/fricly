@@ -158,7 +158,7 @@ export function parseCurrencyToCents(value: string): { cents?: number; error?: s
     if (occurrences > 1) {
       if (!groupedBy(separator, text)) return { error: 'Invalid amount' };
       integerPart = text.split(separator).join('');
-    } else if (afterLast.length === 3 && text.indexOf(separator) > 0) {
+    } else if (afterLast.length === 3 && text.indexOf(separator) > 0 && text.slice(0, text.indexOf(separator)) !== '0') {
       integerPart = text.split(separator).join('');
     } else {
       integerPart = text.slice(0, text.indexOf(separator)) || '0';

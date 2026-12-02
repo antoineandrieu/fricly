@@ -8,6 +8,7 @@ vi.mock('@/lib/api', () => ({ api }));
 const accounts: any[] = [
   { id: 'acc-1', name: 'Courant', currency: 'EUR', balance: 0, myRole: 'OWNER' },
   { id: 'acc-2', name: 'Argent de poche', currency: 'EUR', balance: 0, myRole: 'OWNER' },
+  { id: 'acc-usd', name: 'Compte USD', currency: 'USD', balance: 0, myRole: 'OWNER' },
 ];
 const mapping = { dateColumn: 'Date', descriptionColumn: 'Libellé', amountColumn: 'Montant' };
 const valid = (rowNumber: number, description: string, amountCents: number, extra: object = {}) => ({
@@ -84,6 +85,24 @@ describe('ImportDialog', () => {
     fireEvent.click(boxes[2]);
     expect(screen.getByRole('button', { name: /importer 1 ligne/i })).toBeEnabled();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('formats amounts in the currency of the chosen account', async () => {
+    setup();
+    fireEvent.change(screen.getByLabelText(/compte/i), { target: { value: 'acc-usd' } });
+    await analyse(preview([valid(2, 'Coffee', -450)]));
+    expect(within(screen.getByRole('table')).getByText(/4,50/)).toHaveTextContent(/\$|USD/);
+    expect(within(screen.getByRole('table')).queryByText(/€/)).not.toBeInTheDocument();
+  });
+
+  it('sends the confirmation only once when the button is clicked twice', async () => {
+    setup();
+    await analyse();
+    api.confirmCsvImport.mockReturnValue(new Promise(() => undefined));
+    const button = screen.getByRole('button', { name: /importer 1 ligne/i });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(api.confirmCsvImport).toHaveBeenCalledTimes(1);
   });
 
   it('disables confirmation when nothing is selected', async () => {
