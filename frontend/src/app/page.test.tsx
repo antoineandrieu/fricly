@@ -12,7 +12,9 @@ describe('Landing page', () => {
   it('offers the demo and the sign-in entry points', () => {
     render(<Home />);
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Essayer la démo' })).toHaveAttribute('href', '/demo');
+    const demoLinks = screen.getAllByRole('link', { name: 'Essayer la démo' });
+    expect(demoLinks.length).toBeGreaterThan(0);
+    for (const link of demoLinks) expect(link).toHaveAttribute('href', '/demo');
     // Login is not open yet: it leads to the demo until NEXT_PUBLIC_LOGIN_ENABLED is true.
     for (const link of screen.getAllByRole('link', { name: 'Se connecter' })) expect(link).toHaveAttribute('href', '/demo');
     expect(push).not.toHaveBeenCalled();
