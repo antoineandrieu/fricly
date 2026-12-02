@@ -87,16 +87,11 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-6 text-center text-sm text-fricly-ink/80">
-          Don't have an account?{' '}
-          <Link href={authLink("/register")} className="text-fricly-ink hover:text-primary-700 font-medium">
+          Pas encore de compte ?{' '}
+          <Link href={authLink("/register")} className="font-semibold text-fricly-ink underline underline-offset-4">
             Créer un compte
           </Link>
         </p>
-
-        <div className="mt-8 p-4 bg-fricly-lilac rounded-md">
-          <p className="text-sm text-fricly-ink font-medium mb-2">Identifiants de démonstration :</p>
-          <p className="text-sm text-fricly-ink">alice@fricly.com / password123</p>
-        </div>
       </div>
     </div>
   );
