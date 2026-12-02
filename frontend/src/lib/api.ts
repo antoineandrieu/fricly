@@ -1,6 +1,6 @@
 import type {
   Account, AccountAccessRole, ChildGuardianLink, ConfirmCsvRow, CreatedHouseholdInvite, CsvColumnMapping, CsvImportResult,
-  CsvPreview, HouseholdInvite, HouseholdMember, HouseholdSummary, InvitableRole,
+  CsvPreview, DashboardSnapshot, HouseholdInvite, HouseholdMember, HouseholdSummary, InvitableRole,
 } from '@/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -307,6 +307,10 @@ class ApiClient {
   // Insights
   async getOverview() {
     return this.request<any>('/insights/overview');
+  }
+
+  async getDashboard(month: string) {
+    return this.request<DashboardSnapshot>(`/insights/dashboard?month=${encodeURIComponent(month)}`);
   }
 
   async getInsights() {
