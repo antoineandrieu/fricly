@@ -41,6 +41,31 @@ describeE2e('family account sharing (real PostgreSQL)', () => {
     return { status: response.status, body: parsed };
   }
 
+  async function callForm(path: string, who: string, household: string | undefined, form: FormData): Promise<Res> {
+    const headers: Record<string, string> = { authorization: `Bearer ${tokens[who]}` };
+    if (household) headers['x-household-id'] = household;
+    const response = await fetch(`${baseUrl}${path}`, { method: 'POST', headers, body: form });
+    const text = await response.text();
+    responses.push(`POST ${path} -> ${response.status}\n${text}`);
+    let parsed: any = text;
+    try { parsed = text ? JSON.parse(text) : null; } catch { /* keep text */ }
+    return { status: response.status, body: parsed };
+  }
+
+  const csvForm = (accountId: string, csv: string | Buffer, extra: { name?: string; type?: string; mapping?: object } = {}) => {
+    const form = new FormData();
+    form.append('accountId', accountId);
+    if (extra.mapping) form.append('mapping', JSON.stringify(extra.mapping));
+    form.append('file', new Blob([typeof csv === 'string' ? csv : new Uint8Array(csv)], { type: extra.type ?? 'text/csv' }), extra.name ?? 'statement.csv');
+    return form;
+  };
+  const previewCsv = (who: string, accountId: string, csv: string, household: string | null = familyId) =>
+    callForm('/transactions/import/preview', who, household ?? undefined, csvForm(accountId, csv));
+  const toConfirmRows = (preview: Res) => preview.body.rows
+    .filter((r: any) => r.status === 'valid' && !r.duplicate)
+    .map((r: any) => ({ rowNumber: r.rowNumber, ...r.normalized, occurrence: r.occurrence }));
+  const importedCount = (accountId: string) => db.transaction.count({ where: { accountId, externalId: { not: { startsWith: 'tx-' } } } });
+
   const get = (path: string, who: string, household = familyId) => call('GET', path, who, household);
   const accountNames = async (who: string, household = familyId) => ((await get('/accounts', who, household)).body as any[]).map((a) => a.name).sort();
 
@@ -291,5 +316,121 @@ describeE2e('family account sharing (real PostgreSQL)', () => {
     const list = await get('/connections', 'A');
     expect(list.status).toBe(200);
     expect((await get(`/connections/${ids.mainConnection}`, 'A')).status).toBe(200);
+  });
+
+  describe('manual CSV import', () => {
+    const CSV = 'Date;Description;Amount\n31/01/2026;Coffee;-4,50\n31/01/2026;Coffee;-4,50\n01/02/2026;Salary;1 500,00\n';
+
+    it('previews, imports, and ignores a re-import while keeping genuinely identical lines', async () => {
+      const account = acct['A-private'];
+      const before = await importedCount(account);
+
+      const preview = await previewCsv('A', account, CSV);
+      expect(preview.status).toBe(201);
+      expect(preview.body.rows.map((r: any) => [r.status, r.duplicate, r.occurrence])).toEqual([['valid', false, 0], ['valid', false, 1], ['valid', false, 0]]);
+      expect(await importedCount(account)).toBe(before); // preview writes nothing
+
+      const rows = toConfirmRows(preview);
+      const confirm = await call('POST', '/transactions/import/confirm', 'A', familyId, { accountId: account, rows });
+      expect(confirm.status).toBe(201);
+      expect(confirm.body).toEqual({ imported: 3, skippedDuplicates: 0, errors: [] });
+
+      const created = await db.transaction.findMany({ where: { accountId: account, description: { in: ['Coffee', 'Salary'] } } });
+      expect(created).toHaveLength(3);
+      for (const row of created) {
+        expect(row).toMatchObject({ isManual: true, categoryId: null, rawData: null, householdId: familyId });
+        expect(row.externalId).toMatch(/^[0-9a-f]{64}$/);
+      }
+      expect(created.find((r) => r.description === 'Salary')!.amount).toBe(1500);
+
+      const again = await previewCsv('A', account, CSV);
+      expect(again.body.rows.every((r: any) => r.duplicate)).toBe(true);
+      const reimport = await call('POST', '/transactions/import/confirm', 'A', familyId, { accountId: account, rows });
+      expect(reimport.body).toEqual({ imported: 0, skippedDuplicates: 3, errors: [] });
+      expect(await importedCount(account)).toBe(before + 3);
+
+      const visible = await get('/transactions?limit=200', 'A');
+      expect(visible.body.transactions.filter((t: any) => t.description === 'Coffee')).toHaveLength(2);
+      expect((await get('/transactions?limit=200', 'B')).body.transactions.some((t: any) => t.description === 'Salary')).toBe(false);
+    });
+
+    it('creates each fingerprint exactly once under two concurrent confirmations', async () => {
+      const account = acct['A-private'];
+      const before = await importedCount(account);
+      const preview = await previewCsv('A', account, 'Date,Description,Amount\n2026-03-01,Rent,-800.00\n2026-03-02,Groceries,-52.30\n2026-03-03,Refund,12.00\n');
+      const rows = toConfirmRows(preview);
+
+      const results = await Promise.all([
+        call('POST', '/transactions/import/confirm', 'A', familyId, { accountId: account, rows }),
+        call('POST', '/transactions/import/confirm', 'A', familyId, { accountId: account, rows }),
+      ]);
+
+      expect(results.map((r) => r.status)).toEqual([201, 201]);
+      expect(results.reduce((n, r) => n + r.body.imported, 0)).toBe(3);
+      expect(results.reduce((n, r) => n + r.body.skippedDuplicates, 0)).toBe(3);
+      expect(await importedCount(account)).toBe(before + 3);
+    });
+
+    it('writes nothing when one selected row is invalid, and rejects malformed payloads', async () => {
+      const account = acct['A-private'];
+      const before = await importedCount(account);
+      const good = { rowNumber: 2, date: '2026-04-01', description: 'Valid', amountCents: -100, occurrence: 0 };
+
+      const mixed = await call('POST', '/transactions/import/confirm', 'A', familyId, { accountId: account, rows: [good, { ...good, rowNumber: 3, date: '2026-02-31' }] });
+      expect(mixed.status).toBe(400);
+      expect(await call('POST', '/transactions/import/confirm', 'A', familyId, { accountId: account, rows: [] })).toMatchObject({ status: 400 });
+      expect(await call('POST', '/transactions/import/confirm', 'A', familyId, { accountId: account, rows: [{ ...good, amountCents: 1.5 }] })).toMatchObject({ status: 400 });
+      expect(await call('POST', '/transactions/import/confirm', 'A', familyId, { accountId: account })).toMatchObject({ status: 400 });
+      expect(await importedCount(account)).toBe(before);
+    });
+
+    it('denies viewers, non-owners, non-guardians and foreign households with 404 and no write', async () => {
+      const row = [{ rowNumber: 2, date: '2026-05-01', description: 'Nope', amountCents: -1, occurrence: 0 }];
+      const attempts: Array<[string, string, string | null]> = [
+        ['B', acct['A-shared'], familyId], // viewer
+        ['B', acct['A-private'], familyId], // member without access
+        ['D', acct['C-child'], familyId], // admin who is not the child's guardian
+        ['A', acct['B-private'], familyId], // guardian link never reaches an adult-owned account
+        ['E', acct['A-private'], familyId], // not a member of the household
+        ['A', acct['A-private'], otherHouseholdId], // account belongs to another household
+        ['A', acct['A-private'], null], // header required
+      ];
+      const before = await db.transaction.count();
+
+      for (const [who, account, household] of attempts) {
+        expect({ who, account, preview: (await previewCsv(who, account, CSV, household)).status }).toEqual({ who, account, preview: 404 });
+        const confirm = await call('POST', '/transactions/import/confirm', who, household ?? undefined, { accountId: account, rows: row });
+        expect({ who, account, confirm: confirm.status }).toEqual({ who, account, confirm: 404 });
+      }
+      expect(await db.transaction.count()).toBe(before);
+    });
+
+    it('lets a guardian import into the child account it guards', async () => {
+      const account = acct['C-child'];
+      const preview = await previewCsv('A', account, 'Date,Description,Amount\n2026-06-01,Pocket money,10.00\n');
+      expect(preview.status).toBe(201);
+      const confirm = await call('POST', '/transactions/import/confirm', 'A', familyId, { accountId: account, rows: toConfirmRows(preview) });
+      expect(confirm.body).toMatchObject({ imported: 1 });
+      expect(await db.transaction.count({ where: { accountId: account, description: 'Pocket money' } })).toBe(1);
+    });
+
+    it('rejects missing, non-CSV, oversized and badly mapped uploads without storing anything', async () => {
+      const account = acct['A-private'];
+      const before = await db.transaction.count();
+      const form = (build: (f: FormData) => void) => { const f = new FormData(); f.append('accountId', account); build(f); return f; };
+      const send = (f: FormData) => callForm('/transactions/import/preview', 'A', familyId, f);
+
+      expect((await send(form(() => undefined))).status).toBe(400); // no file
+      expect((await send(csvForm(account, '%PDF-1.4', { name: 'statement.pdf', type: 'application/pdf' }))).status).toBe(400);
+      expect((await send(csvForm(account, Buffer.alloc(5 * 1024 * 1024 + 10, 'a')))).status).toBe(413);
+      expect((await send(csvForm(account, CSV, { mapping: { dateColumn: 'Date' } }))).status).toBe(400);
+      expect((await send(csvForm(account, 'Date,Description,Amount\n'))).status).toBe(400); // no data rows
+
+      const blocked = await send(csvForm(account, 'A;B;C\n1;2;3\n'));
+      expect(blocked.status).toBe(201);
+      expect(blocked.body.detectedMapping).toBeNull();
+      expect(blocked.body.rows[0].status).toBe('error');
+      expect(await db.transaction.count()).toBe(before);
+    });
   });
 });

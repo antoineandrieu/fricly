@@ -22,3 +22,5 @@ docker run -d --name fricly-e2e -e POSTGRES_PASSWORD=e2e -e POSTGRES_DB=e2e -p 1
 E2E_DATABASE_URL=postgresql://postgres:e2e@127.0.0.1:54329/e2e npx jest --runInBand family-sharing.e2e
 docker stop fricly-e2e && docker rm fricly-e2e
 ```
+
+The same file also covers manual CSV import (`POST /transactions/import/preview` and `/confirm`): preview writes nothing, a re-import creates no duplicates, concurrent confirmations create each row once, and viewers, non-guardian admins and foreign households get `404`. It needs the same disposable `E2E_DATABASE_URL`; never point it at the compose database or its volume. Use throwaway CSV content only.
