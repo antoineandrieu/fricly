@@ -2,12 +2,48 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { CategorizerService } from '../../domain/services/categorizer.service';
+import {
+  CsvColumnMapping,
+  CsvImportService,
+  CsvPreview,
+  CsvPreviewRow,
+  MAX_CSV_ROWS,
+  MAX_DESCRIPTION_LENGTH,
+  fingerprintCsvTransaction,
+  parseStrictDate,
+} from './csv-import.service';
+
+export interface ConfirmCsvRow {
+  rowNumber: number;
+  date: string;
+  description: string;
+  amountCents: number;
+  occurrence?: number;
+}
+
+export interface CsvImportResult {
+  imported: number;
+  skippedDuplicates: number;
+  errors: Array<{ rowNumber: number; message: string }>;
+}
+
+export interface CsvImportPreviewRow extends CsvPreviewRow {
+  /** Position of this line among identical lines of the file (0 for the first). */
+  occurrence: number;
+  /** True when the account already holds a transaction with the same fingerprint. */
+  duplicate: boolean;
+}
+
+export interface CsvImportPreview extends Omit<CsvPreview, 'rows'> {
+  rows: CsvImportPreviewRow[];
+}
 
 @Injectable()
 export class TransactionsService {
   constructor(
     private prisma: PrismaService,
     private categorizer: CategorizerService,
+    private csvImport: CsvImportService = new CsvImportService(),
   ) {}
 
   async list(accountWhere: Prisma.AccountWhereInput, filters?: {
@@ -152,6 +188,103 @@ export class TransactionsService {
     }
 
     return this.prisma.transaction.delete({ where: { id } });
+  }
+
+  /** 404s unless the caller may write to the account; call before touching any uploaded content. */
+  async assertCanImport(accountId: string, ownerWhere: Prisma.AccountWhereInput): Promise<void> {
+    await this.requireAccount(accountId, ownerWhere);
+  }
+
+  async previewCsvImport(
+    accountId: string,
+    input: Buffer,
+    mapping: CsvColumnMapping | undefined,
+    ownerWhere: Prisma.AccountWhereInput,
+  ): Promise<CsvImportPreview> {
+    await this.requireAccount(accountId, ownerWhere);
+    const preview = this.csvImport.preview(input, mapping);
+
+    const seen = new Map<string, number>();
+    const rows = preview.rows.map((row) => {
+      if (!row.normalized) return { ...row, occurrence: 0, duplicate: false };
+      const base = fingerprintCsvTransaction(accountId, row.normalized);
+      const occurrence = seen.get(base) ?? 0;
+      seen.set(base, occurrence + 1);
+      return { ...row, occurrence, duplicate: false, fingerprint: fingerprintCsvTransaction(accountId, row.normalized, occurrence) };
+    });
+
+    const fingerprints = rows.flatMap((r: any) => (r.fingerprint ? [r.fingerprint] : []));
+    const existing = fingerprints.length
+      ? await this.prisma.transaction.findMany({
+          where: { accountId, externalId: { in: fingerprints } },
+          select: { externalId: true },
+        })
+      : [];
+    const known = new Set(existing.map((t: any) => t.externalId));
+
+    return {
+      ...preview,
+      rows: rows.map(({ fingerprint, ...row }: any) => ({ ...row, duplicate: !!fingerprint && known.has(fingerprint) })),
+    };
+  }
+
+  async confirmCsvImport(
+    accountId: string,
+    rows: ConfirmCsvRow[],
+    ownerWhere: Prisma.AccountWhereInput,
+  ): Promise<CsvImportResult> {
+    const account = await this.requireAccount(accountId, ownerWhere);
+    if (!rows.length) throw new BadRequestException('No rows selected');
+    if (rows.length > MAX_CSV_ROWS) throw new BadRequestException('Too many rows selected');
+
+    const errors: Array<{ rowNumber: number; message: string }> = [];
+    const rowNumbers = new Set<number>();
+    const byFingerprint = new Map<string, Prisma.TransactionCreateManyInput>();
+    for (const row of rows) {
+      const problem = this.validateConfirmRow(row, rowNumbers);
+      if (problem) {
+        errors.push({ rowNumber: row?.rowNumber, message: problem });
+        continue;
+      }
+      const description = row.description.replace(/\s+/g, ' ').trim();
+      const externalId = fingerprintCsvTransaction(
+        accountId,
+        { date: row.date, description, amountCents: row.amountCents },
+        row.occurrence ?? 0,
+      );
+      if (byFingerprint.has(externalId)) continue;
+      byFingerprint.set(externalId, {
+        accountId,
+        householdId: account.householdId,
+        externalId,
+        amount: row.amountCents / 100,
+        description,
+        date: new Date(`${row.date}T00:00:00.000Z`),
+        isManual: true,
+      });
+    }
+    if (errors.length) throw new BadRequestException({ message: 'Some selected rows are invalid', errors });
+
+    const { count } = await this.prisma.transaction.createMany({
+      data: [...byFingerprint.values()],
+      skipDuplicates: true,
+    });
+    return { imported: count, skippedDuplicates: rows.length - count, errors: [] };
+  }
+
+  private validateConfirmRow(row: ConfirmCsvRow, rowNumbers: Set<number>): string | null {
+    if (!row || !Number.isInteger(row.rowNumber) || row.rowNumber < 1) return 'Invalid row number';
+    if (rowNumbers.has(row.rowNumber)) return 'Duplicated row number';
+    rowNumbers.add(row.rowNumber);
+    if (typeof row.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.date) || parseStrictDate(row.date, false).error) {
+      return 'Invalid date';
+    }
+    const description = typeof row.description === 'string' ? row.description.replace(/\s+/g, ' ').trim() : '';
+    if (!description) return 'Description is required';
+    if (description.length > MAX_DESCRIPTION_LENGTH) return 'Description is too long';
+    if (!Number.isSafeInteger(row.amountCents)) return 'Invalid amount';
+    if (row.occurrence !== undefined && (!Number.isInteger(row.occurrence) || row.occurrence < 0)) return 'Invalid occurrence';
+    return null;
   }
 
   private async requireCategory(categoryId: string) {

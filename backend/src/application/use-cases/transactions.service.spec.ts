@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { AccessService } from './access.service';
 import { TransactionsService } from './transactions.service';
 import { buildWorld, H } from '../../test-utils/family-fixture';
+import { fingerprintCsvTransaction } from './csv-import.service';
 
 function setup() {
   const world = buildWorld();
@@ -141,3 +142,144 @@ describe('TransactionsService category/tag household validation', () => {
   });
 });
 
+
+describe('TransactionsService CSV import', () => {
+  const CSV = 'Date;Description;Amount\n31/01/2026;Coffee;-4,50\n31/01/2026;Coffee;-4,50\n01/02/2026;Salary;1 500,00\n';
+  const GOOD = [
+    { rowNumber: 2, date: '2026-01-31', description: 'Coffee', amountCents: -450, occurrence: 0 },
+    { rowNumber: 3, date: '2026-01-31', description: 'Coffee', amountCents: -450, occurrence: 1 },
+    { rowNumber: 4, date: '2026-02-01', description: 'Salary', amountCents: 150000, occurrence: 0 },
+  ];
+  const imported = (data: any) => data.transactions.filter((t: any) => t.accountId === 'A' && /^[0-9a-f]{64}$/.test(t.externalId ?? ''));
+
+  describe('confirm', () => {
+    it('creates manual, uncategorised, tagless transactions with a deterministic externalId', async () => {
+      const { service, owner, data } = setup();
+      const result = await service.confirmCsvImport('A', GOOD, owner('alice'));
+
+      expect(result).toEqual({ imported: 3, skippedDuplicates: 0, errors: [] });
+      const rows = imported(data);
+      expect(rows).toHaveLength(3);
+      for (const row of rows) {
+        expect(row).toMatchObject({ householdId: H, isManual: true });
+        expect(row.categoryId).toBeUndefined();
+        expect(row.rawData).toBeUndefined();
+        expect(row.tags ?? []).toEqual([]);
+      }
+      expect(rows.find((r: any) => r.description === 'Salary')).toMatchObject({ amount: 1500, externalId: fingerprintCsvTransaction('A', GOOD[2]) });
+      expect(rows.filter((r: any) => r.description === 'Coffee').map((r: any) => r.externalId).sort())
+        .toEqual([fingerprintCsvTransaction('A', GOOD[0]), fingerprintCsvTransaction('A', GOOD[1], 1)].sort());
+    });
+
+    it('keeps two genuinely identical lines of one file, but a re-import creates nothing', async () => {
+      const { service, owner, data } = setup();
+      await service.confirmCsvImport('A', GOOD, owner('alice'));
+      const second = await service.confirmCsvImport('A', GOOD, owner('alice'));
+
+      expect(second).toEqual({ imported: 0, skippedDuplicates: 3, errors: [] });
+      expect(imported(data)).toHaveLength(3);
+    });
+
+    it('skips an identical fingerprint repeated inside one request', async () => {
+      const { service, owner, data } = setup();
+      const dup = [GOOD[0], { ...GOOD[0], rowNumber: 9 }];
+
+      await expect(service.confirmCsvImport('A', dup, owner('alice'))).resolves.toMatchObject({ imported: 1, skippedDuplicates: 1 });
+      expect(imported(data)).toHaveLength(1);
+    });
+
+    it('two concurrent confirmations create each fingerprint exactly once', async () => {
+      const { service, owner, data } = setup();
+      const results = await Promise.all([
+        service.confirmCsvImport('A', GOOD, owner('alice')),
+        service.confirmCsvImport('A', GOOD, owner('alice')),
+      ]);
+
+      expect(imported(data)).toHaveLength(3);
+      expect(results.reduce((n, r) => n + r.imported, 0)).toBe(3);
+      expect(results.reduce((n, r) => n + r.skippedDuplicates, 0)).toBe(3);
+    });
+
+    it.each([
+      ['impossible calendar date', { date: '2026-02-31' }],
+      ['non-canonical date', { date: '31/01/2026' }],
+      ['blank description', { description: '   ' }],
+      ['over-long description', { description: 'x'.repeat(501) }],
+      ['fractional cents', { amountCents: 1.5 }],
+      ['unsafe cents', { amountCents: Number.MAX_SAFE_INTEGER + 2 }],
+      ['negative occurrence', { occurrence: -1 }],
+      ['duplicated row number', { rowNumber: 2 }],
+    ])('rejects the whole request and writes nothing for %s', async (_n, patch) => {
+      const { service, owner, data } = setup();
+      const before = data.transactions.length;
+      const rows = [GOOD[0], { ...GOOD[2], ...patch }];
+
+      await expect(service.confirmCsvImport('A', rows as any, owner('alice'))).rejects.toBeInstanceOf(BadRequestException);
+      expect(data.transactions).toHaveLength(before);
+    });
+
+    it('rejects an empty selection and an oversized one', async () => {
+      const { service, owner } = setup();
+      await expect(service.confirmCsvImport('A', [], owner('alice'))).rejects.toBeInstanceOf(BadRequestException);
+      const huge = Array.from({ length: 10_001 }, (_, i) => ({ rowNumber: i + 2, date: '2026-01-01', description: `d${i}`, amountCents: 1, occurrence: 0 }));
+      await expect(service.confirmCsvImport('A', huge, owner('alice'))).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it.each([
+      ['owner of the account', 'alice', 'A', true],
+      ['child owner', 'kid', 'K', true],
+      ['guardian of a child owner', 'dad', 'K', true],
+      ['guardian link to an adult', 'dad', 'E', false],
+      ['viewer', 'bob', 'A', false],
+      ['unrelated member', 'carol', 'A', false],
+      ['owner of another account', 'alice', 'K', false],
+    ])('%s -> %s on %s is allowed=%s, otherwise 404 and nothing written', async (_n, user, account, allowed) => {
+      const { service, owner, data } = setup();
+      const before = data.transactions.length;
+      const attempt = service.confirmCsvImport(account, [GOOD[0]], owner(user));
+
+      if (allowed) {
+        await expect(attempt).resolves.toMatchObject({ imported: 1 });
+      } else {
+        await expect(attempt).rejects.toBeInstanceOf(NotFoundException);
+        expect(data.transactions).toHaveLength(before);
+      }
+    });
+  });
+
+  describe('preview', () => {
+    it('returns normalized rows with duplicate flags and per-file occurrence numbers', async () => {
+      const { service, owner } = setup();
+      const preview = await service.previewCsvImport('A', Buffer.from(CSV), undefined, owner('alice'));
+
+      expect(preview.rows.map((r) => [r.status, r.duplicate, r.occurrence])).toEqual([
+        ['valid', false, 0], ['valid', false, 1], ['valid', false, 0],
+      ]);
+    });
+
+    it('flags rows that already exist on the account and writes nothing', async () => {
+      const { service, owner, data } = setup();
+      await service.confirmCsvImport('A', GOOD, owner('alice'));
+      const before = data.transactions.length;
+      const preview = await service.previewCsvImport('A', Buffer.from(CSV), undefined, owner('alice'));
+
+      expect(preview.rows.every((r) => r.duplicate)).toBe(true);
+      expect(data.transactions).toHaveLength(before);
+    });
+
+    it('does not mark duplicates against a different account', async () => {
+      const { service, owner } = setup();
+      await service.confirmCsvImport('A', GOOD, owner('alice'));
+      const preview = await service.previewCsvImport('B', Buffer.from(CSV), undefined, owner('alice'));
+
+      expect(preview.rows.some((r) => r.duplicate)).toBe(false);
+    });
+
+    it.each([
+      ['viewer', 'bob', 'A'], ['unrelated member', 'carol', 'A'], ['guardian link to adult', 'dad', 'E'],
+    ])('%s gets 404 before the file is even parsed', async (_n, user, account) => {
+      const { service, owner } = setup();
+      await expect(service.previewCsvImport(account, Buffer.alloc(0), undefined, owner(user))).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+});

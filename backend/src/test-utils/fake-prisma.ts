@@ -208,6 +208,20 @@ export function createFakePrisma(data: FakeData) {
         data.transactions.push(row);
         return row;
       },
+      createMany: async ({ data: rows, skipDuplicates }: Row) => {
+        let count = 0;
+        for (const d of rows as Row[]) {
+          const clash = d.externalId != null
+            && data.transactions.some((t) => t.accountId === d.accountId && t.externalId === d.externalId);
+          if (clash) {
+            if (skipDuplicates) continue;
+            throw new Error('Unique constraint failed on (accountId, externalId)');
+          }
+          data.transactions.push({ id: id('tx'), ...d });
+          count++;
+        }
+        return { count };
+      },
       update: async ({ where, data: d }: Row) => {
         const row = data.transactions.find((t) => t.id === where.id)!;
         const { tags, ...rest } = d;

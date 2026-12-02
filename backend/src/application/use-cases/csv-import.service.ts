@@ -4,6 +4,7 @@ import { parse } from 'csv-parse/sync';
 
 export const MAX_CSV_BYTES = 5 * 1024 * 1024;
 export const MAX_CSV_ROWS = 10_000;
+export const MAX_DESCRIPTION_LENGTH = 500;
 
 export interface CsvColumnMapping {
   dateColumn: string;
@@ -182,10 +183,14 @@ export function normalizeDescription(value: string): string {
     .trim();
 }
 
-export function fingerprintCsvTransaction(accountId: string, row: CsvNormalizedRow): string {
-  return createHash('sha256')
-    .update(JSON.stringify([accountId, row.date, row.amountCents, normalizeDescription(row.description)]))
-    .digest('hex');
+/**
+ * `occurrence` numbers identical lines inside one file (0 for the first), so two
+ * genuine identical purchases both import while a re-import still matches.
+ */
+export function fingerprintCsvTransaction(accountId: string, row: CsvNormalizedRow, occurrence = 0): string {
+  const parts: Array<string | number> = [accountId, row.date, row.amountCents, normalizeDescription(row.description)];
+  if (occurrence > 0) parts.push(occurrence);
+  return createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 }
 
 function resolveAmount(raw: Record<string, string>, mapping: CsvColumnMapping): { cents?: number; error?: string } {
@@ -248,6 +253,7 @@ export class CsvImportService {
 
       const description = (raw[detectedMapping.descriptionColumn] ?? '').replace(/\s+/g, ' ').trim();
       if (!description) errors.push('Description is required');
+      else if (description.length > MAX_DESCRIPTION_LENGTH) errors.push(`Description is too long (max ${MAX_DESCRIPTION_LENGTH})`);
 
       const amount = resolveAmount(raw, detectedMapping);
       if (amount.error) errors.push(amount.error.startsWith('Amount') ? amount.error : `Amount: ${amount.error.toLowerCase()}`);

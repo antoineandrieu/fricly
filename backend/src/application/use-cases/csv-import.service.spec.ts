@@ -76,6 +76,13 @@ describe('CsvImportService.preview', () => {
       expect(row.errors.join(' ')).toMatch(/amount/i);
     });
 
+    it('rejects a description longer than 500 characters', () => {
+      const row = one('2026-01-31', '-4,50', 'x'.repeat(501));
+      expect(row.status).toBe('error');
+      expect(row.errors.join(' ')).toMatch(/description/i);
+      expect(one('2026-01-31', '-4,50', 'x'.repeat(500)).status).toBe('valid');
+    });
+
     it('rejects an empty description', () => {
       const row = one('2026-01-31', '-4,50', '   ');
       expect(row.status).toBe('error');
@@ -171,6 +178,13 @@ describe('fingerprintCsvTransaction', () => {
   it('does not collide across field boundaries', () => {
     expect(fingerprintCsvTransaction('a', { date: '2026-01-31', description: 'b1', amountCents: 1 }))
       .not.toBe(fingerprintCsvTransaction('a1', { date: '2026-01-31', description: 'b', amountCents: 1 }));
+  });
+
+  it('gives repeated identical lines of one file distinct, stable fingerprints via the occurrence number', () => {
+    const first = fingerprintCsvTransaction('acc-1', row);
+    expect(fingerprintCsvTransaction('acc-1', row, 0)).toBe(first);
+    expect(fingerprintCsvTransaction('acc-1', row, 1)).not.toBe(first);
+    expect(fingerprintCsvTransaction('acc-1', row, 1)).toBe(fingerprintCsvTransaction('acc-1', row, 1));
   });
 
   it('returns a 64-character hex SHA-256', () => {

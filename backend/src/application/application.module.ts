@@ -7,6 +7,7 @@ import { BudgetsService } from './use-cases/budgets.service';
 import { InsightsService } from './use-cases/insights.service';
 import { ConnectionsService } from './use-cases/connections.service';
 import { AccessService } from './use-cases/access.service';
+import { CsvImportService } from './use-cases/csv-import.service';
 
 @Module({
   imports: [DomainModule],
@@ -18,6 +19,7 @@ import { AccessService } from './use-cases/access.service';
     InsightsService,
     ConnectionsService,
     AccessService,
+    CsvImportService,
   ],
   exports: [
     HouseholdsService,
@@ -27,6 +29,7 @@ import { AccessService } from './use-cases/access.service';
     InsightsService,
     ConnectionsService,
     AccessService,
+    CsvImportService,
   ],
 })
 export class ApplicationModule {}
