@@ -51,7 +51,7 @@ export default function TransactionsPage() {
   };
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('fr-FR', {
       style: 'currency',
       currency: 'EUR',
     }).format(amount);
@@ -97,7 +97,7 @@ export default function TransactionsPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-fricly-ink/60" />
           <input
             type="text"
-            placeholder="Search transactions..."
+            placeholder="Rechercher une transaction…"
             className="w-full pl-10 pr-4 py-2 border border-fricly-ink/30 rounded-xl focus:ring-2 focus:ring-fricly-ink focus:border-transparent"
           />
         </div>
@@ -107,7 +107,7 @@ export default function TransactionsPage() {
           onChange={(e) => setFilterCategory(e.target.value)}
           className="px-4 py-2 border border-fricly-ink/30 rounded-xl focus:ring-2 focus:ring-fricly-ink focus:border-transparent"
         >
-          <option value="">All Categories</option>
+          <option value="">Toutes les catégories</option>
           {categories.map((cat) => (
             <option key={cat.id} value={cat.id}>{cat.name}</option>
           ))}
@@ -122,8 +122,8 @@ export default function TransactionsPage() {
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-fricly-ink/70 uppercase">Date</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-fricly-ink/70 uppercase">Description</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-fricly-ink/70 uppercase">Category</th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-fricly-ink/70 uppercase">Amount</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-fricly-ink/70 uppercase">Catégorie</th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-fricly-ink/70 uppercase">Montant</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-fricly-ink/10">
@@ -134,7 +134,7 @@ export default function TransactionsPage() {
                   </td>
                   <td className="px-6 py-4">
                     <div>
-                      <p className="font-medium text-fricly-ink">{tx.merchantName || tx.description || 'Unknown'}</p>
+                      <p className="font-medium text-fricly-ink">{tx.merchantName || tx.description || 'Sans libellé'}</p>
                       {tx.description && tx.description !== tx.merchantName && (
                         <p className="text-sm text-fricly-ink/70">{tx.description}</p>
                       )}
@@ -146,7 +146,7 @@ export default function TransactionsPage() {
                       onChange={(e) => handleCategoryChange(tx.id, e.target.value)}
                       className="text-sm border border-fricly-ink/30 rounded-md px-2 py-1 focus:ring-2 focus:ring-fricly-ink"
                     >
-                      <option value="">Uncategorized</option>
+                      <option value="">Non classée</option>
                       {categories.map((cat) => (
                         <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>
                       ))}
@@ -165,7 +165,7 @@ export default function TransactionsPage() {
 
         {transactions.length === 0 && (
           <div className="p-12 text-center text-fricly-ink/70">
-            No transactions found. Sync your accounts to import transactions.
+            Aucune transaction trouvée. Synchronisez vos comptes pour importer des transactions.
           </div>
         )}
       </div>
@@ -182,14 +182,14 @@ export default function TransactionsPage() {
               disabled={page === 0}
               className="px-4 py-2 text-sm border border-fricly-ink/30 rounded-xl disabled:opacity-50"
             >
-              Previous
+              Précédent
             </button>
             <button
               onClick={() => setPage(p => p + 1)}
               disabled={(page + 1) * 20 >= total}
               className="px-4 py-2 text-sm border border-fricly-ink/30 rounded-xl disabled:opacity-50"
             >
-              Next
+              Suivant
             </button>
           </div>
         </div>
