@@ -19,7 +19,7 @@ Fricly is an open-source, self-hostable, multi-user personal finance tracker. Tr
   - Overspending detection
   - Anomaly detection
   - Health score & alerts
-- **Dashboard**: Net worth, income vs expenses, trends, category breakdown
+- **Dashboard**: Month-by-month overview for the active household: total balance, income and expenses, six-month chart, budgets, recent transactions. French interface, optional clearly-marked demo mode
 
 ---
 
@@ -217,6 +217,20 @@ Behaviour to know:
 - **Privacy:** the file is read to build the preview and then discarded. Fricly stores only the transactions you confirm, never the CSV.
 - Open Banking stays optional and independent from this feature.
 
+## 📊 Dashboard overview
+
+`/dashboard` shows one month at a time for the **active household**, restricted to the accounts the caller can see (same rules as everywhere else).
+
+- **Month picker**: previous/next month, never beyond the current one. Each month calls `GET /insights/dashboard?month=YYYY-MM` with `X-Household-Id`. A malformed month returns 400; a missing or foreign household returns 404.
+- **Data states**: loading, error (with *Réessayer*), empty and unavailable are distinct. `0,00 €` is a real value; *Donnée indisponible* means the data cannot be computed. Nothing is ever shown as a fake zero.
+- **Currency**: amounts use the currency of the visible accounts and are formatted in `fr-FR`. The snapshot has no currency conversion: it uses the first visible account's currency, so a multi-currency household needs a reference currency decision first.
+- **Budgets**: labelled *Dans le budget*, *Proche de la limite* or *Budget dépassé*, never by colour alone.
+- **Demo mode**: *Voir un exemple* swaps in fictional figures (balance 8 420 €, income 4 850 €, expenses 3 275 €) under a persistent banner. It makes no API call, writes nothing and is never mixed with real data. *Quitter la démo* goes back.
+- **Navigation**: top bar on desktop, accessible menu on mobile (closes with Escape), layout checked at 320 px. Family management lives in the household selector.
+- **Language**: the interface is in French (`lang="fr"`). API error messages are not translated.
+
+Known limits: `balance.asOf` is always `null` (no last-sync date shown yet), and the access rules are covered by unit tests but not yet by a PostgreSQL end-to-end test.
+
 ## 📁 Project Structure
 
 ```
@@ -272,7 +286,8 @@ Never commit credentials, place them in `NEXT_PUBLIC_*`, or expose their path to
 | `POST /connections/:id/sync` | Manual, idempotent sync (returns status + counters only) |
 | `GET /budgets` | List budgets |
 | `POST /budgets` | Create budget |
-| `GET /insights/overview` | Dashboard data |
+| `GET /insights/dashboard?month=YYYY-MM` | Month snapshot for the active household (balance, flows, six-month trend, budgets, recent transactions) |
+| `GET /insights/overview` | Legacy overview data |
 | `GET /insights` | Spending insights |
 
 ---
