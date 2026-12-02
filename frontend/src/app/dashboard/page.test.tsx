@@ -60,4 +60,24 @@ describe('DashboardPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mois précédent' }));
     await waitFor(() => expect(api.getDashboard).toHaveBeenLastCalledWith('2026-11'));
   });
+
+  it('shows clearly marked fictional data in demo mode without calling the API', async () => {
+    api.getDashboard.mockResolvedValue(snapshot());
+    render(<DashboardPage />);
+    await screen.findByText('Boulangerie');
+    api.getDashboard.mockClear();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voir un exemple' }));
+
+    expect(screen.getByRole('status', { name: /mode démo/i })).toHaveTextContent('données fictives');
+    expect(screen.getByText(/8[\s\u202f]420,00/)).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Revenus' })).getByText(/4[\s\u202f]850,00/)).toBeInTheDocument();
+    expect(screen.getByText(/485,00.*600,00/)).toBeInTheDocument();
+    expect(screen.queryByText('Boulangerie')).not.toBeInTheDocument();
+    expect(api.getDashboard).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitter la démo' }));
+    expect(await screen.findByText('Boulangerie')).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: /mode démo/i })).not.toBeInTheDocument();
+  });
 });

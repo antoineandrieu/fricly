@@ -5,6 +5,7 @@ import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '@/lib/api';
 import { formatMoney, formatMonth } from '@/lib/format';
+import { buildDemoSnapshot } from '@/lib/demo-dashboard';
 import type { DashboardSnapshot } from '@/types';
 import { DataState, type DataStatus } from '@/components/ui/data-state';
 import { PeriodPicker } from '@/components/ui/period-picker';
@@ -26,8 +27,14 @@ export default function DashboardPage() {
   const [period, setPeriod] = useState(maxPeriod);
   const [data, setData] = useState<DashboardSnapshot | null>(null);
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
+  const [demo, setDemo] = useState(false);
 
   const load = useCallback(async () => {
+    if (demo) {
+      setData(buildDemoSnapshot(period));
+      setStatus('ready');
+      return;
+    }
     setStatus('loading');
     try {
       setData(await api.getDashboard(period));
@@ -35,7 +42,7 @@ export default function DashboardPage() {
     } catch {
       setStatus('error');
     }
-  }, [period]);
+  }, [period, demo]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -54,6 +61,15 @@ export default function DashboardPage() {
         </div>
         <PeriodPicker value={period} max={maxPeriod} onChange={setPeriod} />
       </div>
+
+      {demo ? (
+        <div role="status" aria-label="Mode démo" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-fricly-ink bg-fricly-apricot/40 p-4 text-sm font-semibold">
+          <p>Mode démo : données fictives, rien n’est enregistré.</p>
+          <button type="button" onClick={() => setDemo(false)} className="min-h-11 rounded-full bg-fricly-ink px-4 font-semibold text-fricly-canvas">Quitter la démo</button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setDemo(true)} className="min-h-11 rounded-full border border-fricly-ink/30 px-4 text-sm font-semibold hover:bg-fricly-lilac">Voir un exemple</button>
+      )}
 
       {status === 'error' ? (
         <section className={`${card} bg-white`}><DataState status="error" label="Vue d’ensemble" onRetry={load}>{null}</DataState></section>
