@@ -38,9 +38,13 @@ export function savedAmount(movements: SavingsMovement[]) {
   return Math.round(net * 100) / 100;
 }
 
-function mentionsSavings(tx: SavingsMovementInput) {
+export function mentionsSavingsAccount(tx: Pick<SavingsMovementInput, 'description' | 'merchantName'>) {
   const text = `${tx.description ?? ''} ${tx.merchantName ?? ''}`;
   return SAVINGS_TERMS.some((term) => includesTerm(text, term));
+}
+
+function mentionsSavings(tx: SavingsMovementInput) {
+  return mentionsSavingsAccount(tx);
 }
 
 function sameAmount(credit: number, debit: number) {

@@ -319,6 +319,24 @@ class ApiClient {
     return this.request<void>('/savings', { method: 'DELETE' });
   }
 
+  async getRecurring() {
+    return this.request<{
+      totals: Array<{ currency: string; monthlyTotal: number; annualTotal: number }>;
+      series: Array<{
+        key: string;
+        label: string;
+        cadence: 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+        currency: string;
+        amount: number;
+        monthlyAmount: number;
+        annualAmount: number;
+        lastDate: string;
+        nextDate: string;
+        count: number;
+      }>;
+    }>('/recurring');
+  }
+
   async getPatrimoine() {
     return this.request<{
       accounts: Array<{ id: string; name: string; type: string; balance: number; currency: string }>;
