@@ -75,6 +75,7 @@ model Household {
   childGuardians  ChildGuardian[]
   invites         HouseholdInvite[]
   categoryRules   CategoryRule[]
+  savingsGoal     SavingsGoal?
 }
 
 model HouseholdMember {
@@ -247,6 +248,17 @@ model Transaction {
   @@unique([accountId, externalId])
   @@index([householdId, date])
   @@index([categoryId])
+}
+
+model SavingsGoal {
+  id           String   @id @default(uuid())
+  householdId  String   @unique
+  name         String
+  targetAmount Float
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
 }
 
 model Budget {

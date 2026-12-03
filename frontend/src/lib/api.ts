@@ -303,6 +303,22 @@ class ApiClient {
     });
   }
 
+  async getSavings() {
+    return this.request<{
+      goal: { id: string; name: string; targetAmount: number } | null;
+      saved: number;
+      transfers: Array<{ id: string; date: string; description: string | null; merchantName: string | null; amount: number; direction: 'in' | 'out' }>;
+    }>('/savings');
+  }
+
+  async saveSavingsGoal(data: { name: string; targetAmount: number }) {
+    return this.request<any>('/savings', { method: 'PUT', body: JSON.stringify(data) });
+  }
+
+  async deleteSavingsGoal() {
+    return this.request<void>('/savings', { method: 'DELETE' });
+  }
+
   async deleteBudget(id: string) {
     return this.request<void>(`/budgets/${id}`, {
       method: 'DELETE',

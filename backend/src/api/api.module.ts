@@ -4,6 +4,7 @@ import { HouseholdsController } from './controllers/households.controller';
 import { AccountsController } from './controllers/accounts.controller';
 import { TransactionsController } from './controllers/transactions.controller';
 import { BudgetsController } from './controllers/budgets.controller';
+import { SavingsController } from './controllers/savings.controller';
 import { InsightsController } from './controllers/insights.controller';
 import { ConnectionsController } from './controllers/connections.controller';
 import { InvitesController } from './controllers/invites.controller';
@@ -17,6 +18,7 @@ import { CategoriesController, TagsController } from './controllers/categories.c
     AccountsController,
     TransactionsController,
     BudgetsController,
+    SavingsController,
     InsightsController,
     ConnectionsController,
     CategoriesController,
