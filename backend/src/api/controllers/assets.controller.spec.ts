@@ -22,6 +22,7 @@ describe('AssetsController', () => {
     expect(bob.accounts.map((account: any) => account.id)).toEqual(['A']);
     expect(bob.accountsTotal).toBe(1000);
     expect(bob.total).toBe(1000);
+    expect(bob.history.points.find((point: { phase: string }) => point.phase === 'now').balance).toBe(1000);
 
     const created = await assetsC.create(pea, as('alice'), H);
     const alice = await assetsC.get(as('alice'), H);

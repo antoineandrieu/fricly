@@ -25,6 +25,59 @@ const ACCOUNT_LABELS: Record<string, string> = {
 
 const emptyForm = () => ({ name: '', kind: 'PEA', amount: '', valuedAt: new Date().toISOString().slice(0, 10) });
 
+function monthLabel(month: string) {
+  const [year, index] = month.split('-').map(Number);
+  return new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(year, index - 1, 1)));
+}
+
+function History({ history, formatCurrency }: { history: PatrimoineView['history']; formatCurrency: (amount: number) => string }) {
+  const first = history.points[0];
+  const now = history.points.find((point) => point.phase === 'now');
+  const last = history.points[history.points.length - 1];
+  const past = history.pastChange === 0
+    ? `Aucun changement reconstruit depuis ${monthLabel(first.month)}.`
+    : history.pastChange > 0
+      ? `Depuis ${monthLabel(first.month)}, le patrimoine a augmenté de ${formatCurrency(history.pastChange)}.`
+      : `Depuis ${monthLabel(first.month)}, le patrimoine a baissé de ${formatCurrency(Math.abs(history.pastChange))}.`;
+  const future = history.futureChange === 0
+    ? `Dans six mois, la projection reste à ${formatCurrency(last.balance)}.`
+    : `Dans six mois, la projection est ${formatCurrency(last.balance)}.`;
+
+  return (
+    <section className="rounded-3xl border border-fricly-ink/10 bg-white shadow-sm">
+      <div className="border-b border-fricly-ink/10 px-6 py-4">
+        <h2 className="text-lg font-semibold">Évolution</h2>
+        <p className="mt-1 text-sm text-fricly-ink/70">{past} {future} Sans rendement. Les mois passés partent du solde actuel moins les transactions plus récentes.</p>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[24rem] text-left text-sm">
+          <caption className="sr-only">Patrimoine mois par mois</caption>
+          <thead className="border-b border-fricly-ink/10 text-fricly-ink/70">
+            <tr>
+              <th scope="col" className="px-6 py-3 font-semibold">Mois</th>
+              <th scope="col" className="px-6 py-3 text-right font-semibold">Patrimoine</th>
+            </tr>
+          </thead>
+          <tbody>
+            {history.points.map((point) => (
+              <tr key={`${point.phase}-${point.month}`} className="border-b border-fricly-ink/10 last:border-b-0">
+                <th scope="row" className="px-6 py-3 font-medium capitalize">{monthLabel(point.month)}</th>
+                <td className="px-6 py-3 text-right font-semibold">
+                  {formatCurrency(point.balance)}
+                  {point.phase === 'now' ? ' Aujourd’hui' : ''}
+                  {point.phase === 'future' ? ' Projection' : ''}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {now && <p className="sr-only">Aujourd’hui : {formatCurrency(now.balance)}</p>}
+    </section>
+  );
+}
+
 export default function PatrimoinePage() {
   const [data, setData] = useState<PatrimoineView | null>(null);
   const [loading, setLoading] = useState(true);
@@ -114,6 +167,8 @@ export default function PatrimoinePage() {
           {formatCurrency(data.accountsTotal)} sur les comptes · {formatCurrency(data.assetsTotal)} en biens
         </p>
       </section>
+
+      <History history={data.history} formatCurrency={formatCurrency} />
 
       <section className="rounded-3xl border border-fricly-ink/10 bg-white shadow-sm">
         <h2 className="border-b border-fricly-ink/10 px-6 py-4 text-lg font-semibold">Comptes connectés</h2>

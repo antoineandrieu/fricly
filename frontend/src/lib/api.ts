@@ -411,6 +411,11 @@ class ApiClient {
       accountsTotal: number;
       assetsTotal: number;
       total: number;
+      history: {
+        points: Array<{ month: string; balance: number; phase: 'past' | 'now' | 'future' }>;
+        pastChange: number;
+        futureChange: number;
+      };
     }>('/assets');
   }
 

@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { AssetKind, Prisma } from '@prisma/client';
+import { netWorthPath } from '../../domain/services/net-worth-path';
+import { recurringExpenses, recurringIncomes } from '../../domain/services/recurring-detector';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 
 const KINDS = new Set<string>(Object.values(AssetKind));
@@ -16,23 +18,45 @@ export class AssetsService {
   constructor(private prisma: PrismaService) {}
 
   async get(householdId: string, accountWhere: Prisma.AccountWhereInput) {
-    const [accounts, assets] = await Promise.all([
+    const [accounts, assets, transactions] = await Promise.all([
       this.prisma.account.findMany({
         where: accountWhere,
         select: { id: true, name: true, type: true, balance: true, currency: true },
       }),
       this.prisma.asset.findMany({ where: { householdId } }),
+      this.prisma.transaction.findMany({
+        where: { account: accountWhere },
+        include: { account: { select: { type: true } } },
+      }),
     ]);
     const visibleAccounts = [...accounts].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'fr') || a.id.localeCompare(b.id));
     const manualAssets = [...assets].sort((a, b) => a.name.localeCompare(b.name, 'fr') || a.id.localeCompare(b.id));
     const accountsTotal = money(visibleAccounts.reduce((sum, account) => sum + accountContribution(account), 0));
     const assetsTotal = money(manualAssets.reduce((sum, asset) => sum + assetContribution(asset), 0));
+    const charges = transactions.map((tx) => ({
+      id: tx.id,
+      amount: tx.amount,
+      date: tx.date,
+      currency: tx.currency,
+      description: tx.description,
+      merchantName: tx.merchantName,
+      accountType: tx.account?.type,
+    }));
+    const today = new Date();
+    const capacity = monthlyTotal(recurringIncomes(charges, today)) - monthlyTotal(recurringExpenses(charges, today));
     return {
       accounts: visibleAccounts,
       assets: manualAssets,
       accountsTotal,
       assetsTotal,
       total: money(accountsTotal + assetsTotal),
+      history: netWorthPath(
+        visibleAccounts.map((account) => ({ id: account.id, balance: account.balance, type: account.type })),
+        transactions.map((tx) => ({ accountId: tx.accountId, amount: tx.amount, date: tx.date })),
+        manualAssets.map((asset) => ({ amount: asset.amount, kind: asset.kind, valuedAt: asset.valuedAt })),
+        capacity,
+        today,
+      ),
     };
   }
 
@@ -81,4 +105,8 @@ function assetContribution(asset: { kind: string; amount: number }) {
 
 function money(value: number) {
   return Math.round(value * 100) / 100;
+}
+
+function monthlyTotal(report: { totals: Array<{ monthlyTotal: number }> }) {
+  return report.totals.reduce((sum, item) => sum + Math.round(item.monthlyTotal * 100), 0) / 100;
 }
