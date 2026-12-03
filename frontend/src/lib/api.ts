@@ -333,6 +333,14 @@ class ApiClient {
         lastDate: string;
         nextDate: string;
         count: number;
+        previousAmount: number | null;
+      }>;
+      agenda: Array<{
+        date: string;
+        label: string;
+        amount: number;
+        currency: string;
+        direction: 'in' | 'out';
       }>;
     }>('/recurring');
   }

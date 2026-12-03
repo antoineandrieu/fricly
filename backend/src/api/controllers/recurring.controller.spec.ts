@@ -39,6 +39,9 @@ describe('RecurringController', () => {
     const bob = await recurringC.list(as('bob'), H);
     expect(bob.series.map((item: { label: string }) => item.label)).toEqual(['Netflix']);
     expect(bob.totals).toEqual([{ currency: 'EUR', monthlyTotal: 15.99, annualTotal: 191.88 }]);
+    expect(bob.series[0].previousAmount).toBeNull();
+    expect(bob.agenda.length).toBeGreaterThanOrEqual(11);
+    expect(bob.agenda.every((item: { label: string }) => item.label === 'Netflix')).toBe(true);
 
     const alice = await recurringC.list(as('alice'), H);
     expect(alice.series.map((item: { label: string }) => item.label)).toEqual(['Gym', 'Netflix']);

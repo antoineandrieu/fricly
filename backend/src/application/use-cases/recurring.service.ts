@@ -35,6 +35,14 @@ export class RecurringService {
         lastDate: series.lastDate.toISOString(),
         nextDate: series.nextDate.toISOString(),
         count: series.count,
+        previousAmount: series.previousAmount,
+      })),
+      agenda: report.agenda.map((item) => ({
+        date: item.date.toISOString(),
+        label: item.label,
+        amount: item.amount,
+        currency: item.currency,
+        direction: item.direction,
       })),
     };
   }

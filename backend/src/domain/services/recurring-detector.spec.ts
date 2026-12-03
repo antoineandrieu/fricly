@@ -30,16 +30,22 @@ describe('recurring expenses', () => {
         count: 3,
         lastDate: day('2026-03-15'),
         nextDate: day('2026-04-15'),
+        previousAmount: null,
       }),
     ]);
     expect(report.totals).toEqual([{ currency: 'EUR', monthlyTotal: 15.99, annualTotal: 191.88 }]);
+    expect(report.agenda.map((item) => item.date.toISOString().slice(0, 10))).toEqual([
+      '2026-04-15', '2026-05-15', '2026-06-15', '2026-07-15', '2026-08-15', '2026-09-15',
+      '2026-10-15', '2026-11-15', '2026-12-15', '2027-01-15', '2027-02-15', '2027-03-15',
+    ]);
+    expect(report.agenda[0]).toMatchObject({ label: 'Netflix', amount: -15.99, direction: 'out' });
   });
 
   it('keeps a modest price change and uses the latest amount', () => {
     const charges = monthly('Spotify', -13.99, ['2026-01-04', '2026-02-04', '2026-03-04']);
     charges[2].amount = -15.99;
     const report = recurringExpenses(charges, today);
-    expect(report.series[0]).toMatchObject({ amount: 15.99, annualAmount: 191.88 });
+    expect(report.series[0]).toMatchObject({ amount: 15.99, annualAmount: 191.88, previousAmount: 13.99 });
   });
 
   it('groups a bank label with the merchant name and ignores a same-day duplicate', () => {
@@ -86,6 +92,9 @@ describe('recurring expenses', () => {
       ['Kiosque', 'weekly', 519.48, '2026-03-22'],
       ['Assurance', 'yearly', 120, '2027-03-01'],
     ]);
+    expect(report.agenda.find((item) => item.label === 'Impôts')?.date).toEqual(day('2026-06-01'));
+    expect(report.agenda.filter((item) => item.label === 'Kiosque').length).toBeGreaterThan(50);
+    expect(report.agenda.some((item) => item.label === 'Assurance' && item.date.toISOString().startsWith('2027-03-01'))).toBe(true);
   });
 
   it('does not add euros and dollars together', () => {

@@ -23,11 +23,21 @@ export interface RecurringSeries {
   lastDate: Date;
   nextDate: Date;
   count: number;
+  previousAmount: number | null;
+}
+
+export interface RecurringOccurrence {
+  date: Date;
+  label: string;
+  amount: number;
+  currency: string;
+  direction: 'in' | 'out';
 }
 
 export interface RecurringReport {
   series: RecurringSeries[];
   totals: Array<{ currency: string; monthlyTotal: number; annualTotal: number }>;
+  agenda: RecurringOccurrence[];
 }
 
 const CADENCES: Array<{
@@ -88,6 +98,7 @@ function collectRecurring(transactions: RecurringChargeInput[], today: Date, dir
         monthlyTotal: amounts.monthly / 100,
         annualTotal: amounts.annual / 100,
       })),
+    agenda: agenda(series, today, direction),
   };
 }
 
@@ -115,6 +126,7 @@ function detectSeries(groupKey: string, charges: RecurringChargeInput[], today: 
 
   const amount = fromCents(cents(Math.abs(latest.amount)));
   const amountCents = cents(amount);
+  const priorAmount = fromCents(cents(Math.abs(unique[unique.length - 2].amount)));
   return {
     key,
     label: (latest.merchantName || latest.description || key).trim(),
@@ -126,7 +138,38 @@ function detectSeries(groupKey: string, charges: RecurringChargeInput[], today: 
     lastDate: utcDate(latest.date),
     nextDate: nextDate(latest.date, cadence),
     count: unique.length,
+    previousAmount: priorAmount === amount ? null : priorAmount,
   };
+}
+
+function agenda(series: RecurringSeries[], today: Date, direction: 'in' | 'out'): RecurringOccurrence[] {
+  const start = utcDate(today);
+  const end = addMonthsUtc(start, 12);
+  const found: RecurringOccurrence[] = [];
+  for (const item of series) {
+    let cursor = utcDate(item.nextDate);
+    for (let guard = 0; guard < 60 && +cursor <= +end; guard += 1) {
+      if (+cursor >= +start) {
+        found.push({
+          date: cursor,
+          label: item.label,
+          amount: direction === 'out' ? -item.amount : item.amount,
+          currency: item.currency,
+          direction,
+        });
+      }
+      const next = advance(cursor, item.cadence);
+      if (+next <= +cursor) break;
+      cursor = next;
+    }
+  }
+  return found.sort((a, b) => +a.date - +b.date || a.label.localeCompare(b.label, 'fr'));
+}
+
+function advance(date: Date, cadence: RecurringCadence) {
+  if (cadence === 'weekly') return addDaysUtc(date, 7);
+  const step = CADENCES.find((item) => item.id === cadence);
+  return addMonthsUtc(date, step?.months || 1);
 }
 
 function collapseSameDay(charges: RecurringChargeInput[]) {

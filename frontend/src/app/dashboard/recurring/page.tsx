@@ -7,6 +7,7 @@ import { formatMoney } from '@/lib/format';
 
 type RecurringView = Awaited<ReturnType<typeof api.getRecurring>>;
 type Series = RecurringView['series'][number];
+type Occurrence = RecurringView['agenda'][number];
 
 const CADENCE: Record<Series['cadence'], string> = {
   weekly: 'Chaque semaine',
@@ -65,7 +66,7 @@ export default function RecurringPage() {
         <span className="grid h-12 w-12 place-items-center rounded-2xl bg-fricly-lime"><Repeat className="h-6 w-6" /></span>
         <div>
           <h1 className="text-2xl font-bold text-fricly-ink">Récurrences</h1>
-          <p className="text-fricly-ink/70">Abonnements détectés, coût sur l’année et prochaine échéance</p>
+          <p className="text-fricly-ink/70">Abonnements détectés, hausses de prix et échéances des douze prochains mois.</p>
         </div>
       </div>
 
@@ -84,7 +85,7 @@ export default function RecurringPage() {
       )}
 
       <section className="rounded-3xl border border-fricly-ink/10 bg-white shadow-sm">
-        <h2 className="border-b border-fricly-ink/10 px-6 py-4 text-lg font-semibold">Prochaines échéances</h2>
+        <h2 className="border-b border-fricly-ink/10 px-6 py-4 text-lg font-semibold">Abonnements</h2>
         {data.series.length === 0 ? (
           <p className="px-6 py-8 text-fricly-ink/70">Aucun abonnement détecté. Il en faut au moins trois, au même montant et au même rythme.</p>
         ) : (
@@ -98,6 +99,7 @@ export default function RecurringPage() {
                     <p className="text-sm text-fricly-ink/70">
                       {CADENCE[series.cadence]} · {series.count} prélèvements · {late ? 'Échéance dépassée le' : 'Prochaine échéance le'} {formatDate(series.nextDate)}
                     </p>
+                    {priceChange(series)}
                   </div>
                   <div className="sm:text-right">
                     <p className="font-semibold">{formatMoney(series.amount, series.currency)}</p>
@@ -109,6 +111,57 @@ export default function RecurringPage() {
           </ul>
         )}
       </section>
+
+      <Agenda agenda={data.agenda} />
     </div>
   );
+}
+
+function priceChange(series: Series) {
+  if (series.previousAmount == null || series.previousAmount === series.amount) return null;
+  const risen = series.amount > series.previousAmount;
+  return (
+    <p className="text-sm text-fricly-ink">
+      {risen ? 'Hausse' : 'Baisse'} de {formatMoney(series.previousAmount, series.currency)} à {formatMoney(series.amount, series.currency)}.
+    </p>
+  );
+}
+
+function Agenda({ agenda }: { agenda: Occurrence[] }) {
+  const months = new Map<string, Occurrence[]>();
+  for (const item of agenda) {
+    const key = item.date.slice(0, 7);
+    const bucket = months.get(key) ?? [];
+    bucket.push(item);
+    months.set(key, bucket);
+  }
+
+  return (
+    <section className="rounded-3xl border border-fricly-ink/10 bg-white shadow-sm">
+      <h2 className="border-b border-fricly-ink/10 px-6 py-4 text-lg font-semibold">Calendrier</h2>
+      {agenda.length === 0 ? (
+        <p className="px-6 py-8 text-fricly-ink/70">Aucune échéance sur les douze prochains mois.</p>
+      ) : (
+        <div className="divide-y divide-fricly-ink/10">
+          {[...months.entries()].map(([key, items]) => (
+            <div key={key} className="px-6 py-4">
+              <h3 className="text-sm font-semibold capitalize text-fricly-ink/70">{monthTitle(items[0].date)}</h3>
+              <ul className="mt-2">
+                {items.map((item, index) => (
+                  <li key={`${item.date}-${item.label}-${index}`} className="flex items-baseline justify-between gap-4 py-1 text-sm">
+                    <span>{formatDate(item.date)} · {item.label} · Sortie</span>
+                    <span className="font-semibold">{formatMoney(item.amount, item.currency)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function monthTitle(iso: string) {
+  return new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
 }
