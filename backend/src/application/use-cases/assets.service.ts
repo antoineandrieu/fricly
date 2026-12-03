@@ -25,8 +25,8 @@ export class AssetsService {
     ]);
     const visibleAccounts = [...accounts].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'fr') || a.id.localeCompare(b.id));
     const manualAssets = [...assets].sort((a, b) => a.name.localeCompare(b.name, 'fr') || a.id.localeCompare(b.id));
-    const accountsTotal = money(visibleAccounts.reduce((sum, account) => sum + account.balance, 0));
-    const assetsTotal = money(manualAssets.reduce((sum, asset) => sum + asset.amount, 0));
+    const accountsTotal = money(visibleAccounts.reduce((sum, account) => sum + accountContribution(account), 0));
+    const assetsTotal = money(manualAssets.reduce((sum, asset) => sum + assetContribution(asset), 0));
     return {
       accounts: visibleAccounts,
       assets: manualAssets,
@@ -69,6 +69,14 @@ function parseValuedAt(value: string) {
   const day = value?.slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day ?? '')) throw new BadRequestException('Asset value date is required');
   return new Date(`${day}T12:00:00.000Z`);
+}
+
+function accountContribution(account: { type: string; balance: number }) {
+  return account.type === 'CREDIT' ? -Math.abs(account.balance) : account.balance;
+}
+
+function assetContribution(asset: { kind: string; amount: number }) {
+  return asset.kind === 'CREDIT' ? -Math.abs(asset.amount) : asset.amount;
 }
 
 function money(value: number) {

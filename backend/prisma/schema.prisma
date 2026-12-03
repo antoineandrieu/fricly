@@ -49,6 +49,7 @@ enum AssetKind {
   PEA
   LIFE_INSURANCE
   REAL_ESTATE
+  CREDIT
   OTHER
 }
 

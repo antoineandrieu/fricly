@@ -33,6 +33,25 @@ describe('AssetsController', () => {
     expect(bobAfter.assets.map((asset: any) => asset.id)).toEqual([created.id]);
   });
 
+  it('subtracts a credit account and a manual credit from the total', async () => {
+    const { assetsC, data } = setup();
+    const loan = data.accounts.find((account) => account.id === 'B')!;
+    loan.type = 'CREDIT';
+    loan.balance = 400;
+    loan.name = 'Prêt';
+
+    const before = await assetsC.get(as('alice'), H);
+    expect(before.accountsTotal).toBe(600);
+
+    await assetsC.create({ name: 'Crédit immo', kind: 'CREDIT', amount: 5000, valuedAt: '2026-12-01' }, as('alice'), H);
+    const alice = await assetsC.get(as('alice'), H);
+    const bob = await assetsC.get(as('bob'), H);
+    expect(alice.assetsTotal).toBe(-5000);
+    expect(alice.total).toBe(-4400);
+    expect(bob.accountsTotal).toBe(1000);
+    expect(bob.total).toBe(-4000);
+  });
+
   it('updates and deletes a household asset, and hides the household from outsiders', async () => {
     const { assetsC } = setup();
     await expect(assetsC.get(as('outsider'), H)).rejects.toBeInstanceOf(NotFoundException);

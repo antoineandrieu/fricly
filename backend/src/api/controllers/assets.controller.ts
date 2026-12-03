@@ -11,7 +11,7 @@ export class SaveAssetDto {
   @IsNotEmpty()
   name!: string;
 
-  @IsIn(['PEA', 'LIFE_INSURANCE', 'REAL_ESTATE', 'OTHER'])
+  @IsIn(['PEA', 'LIFE_INSURANCE', 'REAL_ESTATE', 'CREDIT', 'OTHER'])
   kind!: string;
 
   @Type(() => Number)

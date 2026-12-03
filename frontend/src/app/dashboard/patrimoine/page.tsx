@@ -11,6 +11,7 @@ const KINDS = [
   { value: 'PEA', label: 'PEA' },
   { value: 'LIFE_INSURANCE', label: 'Assurance-vie' },
   { value: 'REAL_ESTATE', label: 'Immobilier' },
+  { value: 'CREDIT', label: 'Crédit' },
   { value: 'OTHER', label: 'Autre' },
 ] as const;
 
@@ -48,6 +49,8 @@ export default function PatrimoinePage() {
 
   const formatCurrency = (amount: number) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(amount);
   const kindLabel = (kind: string) => KINDS.find((item) => item.value === kind)?.label ?? kind;
+  const accountValue = (account: PatrimoineView['accounts'][number]) => account.type === 'CREDIT' ? -Math.abs(account.balance) : account.balance;
+  const assetValue = (asset: Asset) => asset.kind === 'CREDIT' ? -Math.abs(asset.amount) : asset.amount;
 
   const edit = (asset: Asset) => {
     setEditingId(asset.id);
@@ -124,7 +127,7 @@ export default function PatrimoinePage() {
                   <p className="font-medium">{account.name}</p>
                   <p className="text-sm text-fricly-ink/70">{ACCOUNT_LABELS[account.type] ?? account.type}</p>
                 </div>
-                <p className="font-semibold">{formatCurrency(account.balance)}</p>
+                <p className="font-semibold">{formatCurrency(accountValue(account))}</p>
               </li>
             ))}
           </ul>
@@ -164,7 +167,7 @@ export default function PatrimoinePage() {
       <section className="rounded-3xl border border-fricly-ink/10 bg-white shadow-sm">
         <h2 className="border-b border-fricly-ink/10 px-6 py-4 text-lg font-semibold">Biens</h2>
         {data.assets.length === 0 ? (
-          <p className="px-6 py-8 text-fricly-ink/70">Aucun bien saisi. Un PEA, une assurance-vie ou un bien immobilier se met à jour ici.</p>
+          <p className="px-6 py-8 text-fricly-ink/70">Aucun bien saisi. Un PEA, une assurance-vie, un bien immobilier ou un crédit se met à jour ici.</p>
         ) : (
           <ul>
             {data.assets.map((asset) => (
@@ -174,7 +177,7 @@ export default function PatrimoinePage() {
                   <p className="text-sm text-fricly-ink/70">{kindLabel(asset.kind)} · valeur au {new Date(asset.valuedAt).toLocaleDateString('fr-FR')}</p>
                 </div>
                 <div className="flex items-center gap-4">
-                  <p className="font-semibold">{formatCurrency(asset.amount)}</p>
+                  <p className="font-semibold">{formatCurrency(assetValue(asset))}</p>
                   <button type="button" onClick={() => edit(asset)} className="text-sm underline">Modifier</button>
                   <button type="button" onClick={() => remove(asset.id)} className="text-sm text-red-700 underline">Supprimer</button>
                 </div>
