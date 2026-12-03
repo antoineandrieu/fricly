@@ -138,6 +138,19 @@ npm install
 npm run dev
 ```
 
+### Desktop (Tauri)
+
+Native window onto a Fricly server that is already running. It does not bundle Postgres or the API.
+
+```bash
+docker compose up --build
+cd desktop
+npm install
+npm run tauri dev
+```
+
+The window opens `http://localhost:3000` when that port answers. **Fricly → Changer de serveur…** stores another address. `npm run tauri build` produces the packaged app under `desktop/src-tauri/target/release/bundle`.
+
 ---
 
 ## 👨‍👩‍👧 Family account sharing
@@ -272,6 +285,7 @@ fricly/
 │   │   ├── lib/               # API client
 │   │   └── types/             # TypeScript types
 │   └── package.json
+├── desktop/                    # Tauri window onto the running Fricly server
 └── README.md
 ```
 
@@ -341,6 +355,7 @@ The seed script creates:
 | Database | PostgreSQL, Prisma ORM |
 | Auth | JWT, bcrypt |
 | Docker | Docker Compose |
+| Desktop | Tauri 2 (native window on the running server) |
 
 ---
 

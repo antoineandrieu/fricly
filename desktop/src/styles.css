@@ -1,0 +1,90 @@
+:root {
+  color: #231b2c;
+  background: #fffefa;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+main {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+}
+
+form {
+  width: min(100%, 28rem);
+  display: grid;
+  gap: 8px;
+}
+
+.mark {
+  width: 48px;
+  height: 48px;
+  margin: 0 0 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #d8f781;
+  color: #231b2c;
+  font-weight: 700;
+  font-size: 24px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.lead {
+  margin: 0 0 12px;
+  max-width: 36ch;
+}
+
+label { font-weight: 600; }
+
+input {
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px 14px;
+  border: 2px solid #231b2c;
+  border-radius: 12px;
+  background: #fffefa;
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  margin-top: 8px;
+  justify-self: start;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #231b2c;
+  color: #fffefa;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled { opacity: 0.55; cursor: progress; }
+
+#server-status {
+  min-height: 1.45em;
+  margin: 4px 0 0;
+}
+
+:focus-visible {
+  outline: 3px solid #231b2c;
+  outline-offset: 3px;
+}

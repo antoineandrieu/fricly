@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fricly</title>
+    <script type="module" src="/src/main.ts" defer></script>
+  </head>
+  <body>
+    <main>
+      <form id="server-form">
+        <p class="mark" aria-hidden="true">F</p>
+        <h1>Ouvrir Fricly</h1>
+        <p class="lead">
+          Cette fenêtre affiche votre Fricly. Elle ne copie pas vos comptes.
+        </p>
+        <label for="server-url">Adresse du serveur</label>
+        <input
+          id="server-url"
+          name="server-url"
+          type="text"
+          inputmode="url"
+          autocomplete="url"
+          spellcheck="false"
+          required
+          value="http://localhost:3000"
+        />
+        <p id="server-status" role="status"></p>
+        <button type="submit" id="open-server">Ouvrir</button>
+      </form>
+    </main>
+  </body>
+</html>

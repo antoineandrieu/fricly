@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Launcher commands for the main window",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "allow-saved-server-url",
+    "allow-check-server",
+    "allow-open-server"
+  ]
+}
