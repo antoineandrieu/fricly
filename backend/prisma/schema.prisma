@@ -45,6 +45,13 @@ enum BudgetPeriod {
   YEARLY
 }
 
+enum AssetKind {
+  PEA
+  LIFE_INSURANCE
+  REAL_ESTATE
+  OTHER
+}
+
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
@@ -76,6 +83,7 @@ model Household {
   invites         HouseholdInvite[]
   categoryRules   CategoryRule[]
   savingsGoal     SavingsGoal?
+  assets          Asset[]
 }
 
 model HouseholdMember {
@@ -259,6 +267,21 @@ model SavingsGoal {
   updatedAt    DateTime @updatedAt
 
   household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+}
+
+model Asset {
+  id          String    @id @default(uuid())
+  householdId String
+  name        String
+  kind        AssetKind
+  amount      Float
+  valuedAt    DateTime
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([householdId])
 }
 
 model Budget {

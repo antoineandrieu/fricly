@@ -1,0 +1,76 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { AssetKind, Prisma } from '@prisma/client';
+import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+
+const KINDS = new Set<string>(Object.values(AssetKind));
+
+export interface AssetInput {
+  name: string;
+  kind: string;
+  amount: number;
+  valuedAt: string;
+}
+
+@Injectable()
+export class AssetsService {
+  constructor(private prisma: PrismaService) {}
+
+  async get(householdId: string, accountWhere: Prisma.AccountWhereInput) {
+    const [accounts, assets] = await Promise.all([
+      this.prisma.account.findMany({
+        where: accountWhere,
+        select: { id: true, name: true, type: true, balance: true, currency: true },
+      }),
+      this.prisma.asset.findMany({ where: { householdId } }),
+    ]);
+    const visibleAccounts = [...accounts].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'fr') || a.id.localeCompare(b.id));
+    const manualAssets = [...assets].sort((a, b) => a.name.localeCompare(b.name, 'fr') || a.id.localeCompare(b.id));
+    const accountsTotal = money(visibleAccounts.reduce((sum, account) => sum + account.balance, 0));
+    const assetsTotal = money(manualAssets.reduce((sum, asset) => sum + asset.amount, 0));
+    return {
+      accounts: visibleAccounts,
+      assets: manualAssets,
+      accountsTotal,
+      assetsTotal,
+      total: money(accountsTotal + assetsTotal),
+    };
+  }
+
+  async create(householdId: string, input: AssetInput) {
+    return this.prisma.asset.create({ data: { householdId, ...this.fields(input) } });
+  }
+
+  async update(id: string, householdId: string, input: AssetInput) {
+    await this.findOwned(id, householdId);
+    return this.prisma.asset.update({ where: { id }, data: this.fields(input) });
+  }
+
+  async remove(id: string, householdId: string) {
+    await this.findOwned(id, householdId);
+    await this.prisma.asset.delete({ where: { id } });
+  }
+
+  private async findOwned(id: string, householdId: string) {
+    const asset = await this.prisma.asset.findFirst({ where: { id, householdId } });
+    if (!asset) throw new NotFoundException('Asset not found');
+    return asset;
+  }
+
+  private fields(input: AssetInput) {
+    const name = input.name?.trim();
+    if (!name) throw new BadRequestException('Asset name is required');
+    if (!KINDS.has(input.kind)) throw new BadRequestException('Asset kind is required');
+    if (!Number.isFinite(input.amount) || input.amount <= 0) throw new BadRequestException('Asset amount is required');
+    return { name, kind: input.kind as AssetKind, amount: input.amount, valuedAt: parseValuedAt(input.valuedAt) };
+  }
+}
+
+function parseValuedAt(value: string) {
+  const day = value?.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day ?? '')) throw new BadRequestException('Asset value date is required');
+  return new Date(`${day}T12:00:00.000Z`);
+}
+
+function money(value: number) {
+  return Math.round(value * 100) / 100;
+}

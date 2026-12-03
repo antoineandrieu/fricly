@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeftRight, LayoutDashboard, LogOut, PieChart, PiggyBank, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, Landmark, LayoutDashboard, LogOut, PieChart, PiggyBank, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { HouseholdSelector } from '@/components/household-selector';
 
 interface NavItem { href: string; label: string; icon: LucideIcon }
@@ -11,6 +11,7 @@ const mainItems: NavItem[] = [
   { href: '/dashboard/transactions', label: 'Transactions', icon: ArrowLeftRight },
   { href: '/dashboard/budgets', label: 'Budgets', icon: PieChart },
   { href: '/dashboard/savings', label: 'Épargne', icon: PiggyBank },
+  { href: '/dashboard/patrimoine', label: 'Patrimoine', icon: Landmark },
   { href: '/dashboard/accounts', label: 'Comptes', icon: Wallet },
 ];
 const householdItems: NavItem[] = [{ href: '/dashboard/family', label: 'Famille', icon: Users }];

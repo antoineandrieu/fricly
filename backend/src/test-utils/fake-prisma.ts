@@ -18,6 +18,7 @@ export interface FakeData {
   categories?: Row[];
   tags?: Row[];
   savingsGoals?: Row[];
+  assets?: Row[];
 }
 
 const OPERATORS = ['equals', 'in', 'notIn', 'lt', 'lte', 'gt', 'gte', 'not'];
@@ -275,6 +276,20 @@ export function createFakePrisma(data: FakeData) {
         const row = { id: id('category'), ...d };
         (data.categories ??= []).push(row);
         return row;
+      },
+    },
+    asset: {
+      findMany: async (args: Row = {}) => (data.assets ??= []).filter((asset) => matches(asset, args.where)),
+      findFirst: async (args: Row = {}) => (data.assets ??= []).find((asset) => matches(asset, args.where)) ?? null,
+      create: async ({ data: d }: Row) => {
+        const row = { id: id('asset'), ...d };
+        (data.assets ??= []).push(row);
+        return row;
+      },
+      update: async ({ where, data: d }: Row) => Object.assign((data.assets ??= []).find((asset) => asset.id === where.id)!, d),
+      delete: async ({ where }: Row) => {
+        const list = data.assets ??= [];
+        return list.splice(list.findIndex((asset) => asset.id === where.id), 1)[0];
       },
     },
     savingsGoal: {

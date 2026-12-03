@@ -319,6 +319,28 @@ class ApiClient {
     return this.request<void>('/savings', { method: 'DELETE' });
   }
 
+  async getPatrimoine() {
+    return this.request<{
+      accounts: Array<{ id: string; name: string; type: string; balance: number; currency: string }>;
+      assets: Array<{ id: string; name: string; kind: string; amount: number; valuedAt: string }>;
+      accountsTotal: number;
+      assetsTotal: number;
+      total: number;
+    }>('/assets');
+  }
+
+  async createAsset(data: { name: string; kind: string; amount: number; valuedAt: string }) {
+    return this.request<any>('/assets', { method: 'POST', body: JSON.stringify(data) });
+  }
+
+  async updateAsset(id: string, data: { name: string; kind: string; amount: number; valuedAt: string }) {
+    return this.request<any>(`/assets/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+  }
+
+  async deleteAsset(id: string) {
+    return this.request<void>(`/assets/${id}`, { method: 'DELETE' });
+  }
+
   async deleteBudget(id: string) {
     return this.request<void>(`/budgets/${id}`, {
       method: 'DELETE',
