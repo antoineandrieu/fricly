@@ -342,6 +342,14 @@ class ApiClient {
         currency: string;
         direction: 'in' | 'out';
       }>;
+      unusual: Array<{
+        id: string;
+        date: string;
+        label: string;
+        amount: number;
+        currency: string;
+        usualAmount: number | null;
+      }>;
     }>('/recurring');
   }
 

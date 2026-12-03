@@ -8,6 +8,7 @@ import { formatMoney } from '@/lib/format';
 type RecurringView = Awaited<ReturnType<typeof api.getRecurring>>;
 type Series = RecurringView['series'][number];
 type Occurrence = RecurringView['agenda'][number];
+type Unusual = RecurringView['unusual'][number];
 
 const CADENCE: Record<Series['cadence'], string> = {
   weekly: 'Chaque semaine',
@@ -66,7 +67,7 @@ export default function RecurringPage() {
         <span className="grid h-12 w-12 place-items-center rounded-2xl bg-fricly-lime"><Repeat className="h-6 w-6" /></span>
         <div>
           <h1 className="text-2xl font-bold text-fricly-ink">Récurrences</h1>
-          <p className="text-fricly-ink/70">Abonnements détectés, hausses de prix et échéances des douze prochains mois.</p>
+          <p className="text-fricly-ink/70">Abonnements, hausses de prix, échéances et prélèvements qui sortent de l’habitude.</p>
         </div>
       </div>
 
@@ -112,6 +113,8 @@ export default function RecurringPage() {
         )}
       </section>
 
+      <UnusualList unusual={data.unusual} />
+
       <Agenda agenda={data.agenda} />
     </div>
   );
@@ -124,6 +127,33 @@ function priceChange(series: Series) {
     <p className="text-sm text-fricly-ink">
       {risen ? 'Hausse' : 'Baisse'} de {formatMoney(series.previousAmount, series.currency)} à {formatMoney(series.amount, series.currency)}.
     </p>
+  );
+}
+
+function UnusualList({ unusual }: { unusual: Unusual[] }) {
+  return (
+    <section className="rounded-3xl border border-fricly-ink/10 bg-white shadow-sm">
+      <h2 className="border-b border-fricly-ink/10 px-6 py-4 text-lg font-semibold">Prélèvements inhabituels</h2>
+      {unusual.length === 0 ? (
+        <p className="px-6 py-8 text-fricly-ink/70">Aucun sur les 45 derniers jours. Hors abonnement, un débit doit atteindre 100 € et le double de la dépense médiane.</p>
+      ) : (
+        <ul>
+          {unusual.map((item) => (
+            <li key={item.id} className="flex flex-col gap-1 border-b border-fricly-ink/10 px-6 py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-medium">{item.label}</p>
+                <p className="text-sm text-fricly-ink/70">
+                  {formatDate(item.date)} · {item.usualAmount == null
+                    ? 'Au-dessus du niveau habituel'
+                    : `Au lieu de ${formatMoney(item.usualAmount, item.currency)}`}
+                </p>
+              </div>
+              <p className="font-semibold">{formatMoney(item.amount, item.currency)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

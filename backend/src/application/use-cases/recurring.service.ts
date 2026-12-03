@@ -44,6 +44,14 @@ export class RecurringService {
         currency: item.currency,
         direction: item.direction,
       })),
+      unusual: report.unusual.map((item) => ({
+        id: item.id,
+        date: item.date.toISOString(),
+        label: item.label,
+        amount: item.amount,
+        currency: item.currency,
+        usualAmount: item.usualAmount,
+      })),
     };
   }
 }

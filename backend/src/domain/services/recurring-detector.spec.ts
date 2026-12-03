@@ -113,12 +113,51 @@ describe('recurring expenses', () => {
     const dates = ['2026-01-28', '2026-02-28', '2026-03-28'];
     const salary = monthly('Salaire', 4200, dates);
     expect(recurringExpenses(salary, day('2026-04-02')).series).toEqual([]);
-    expect(recurringIncomes(salary, day('2026-04-02')).series[0]).toMatchObject({
+    const incomes = recurringIncomes(salary, day('2026-04-02'));
+    expect(incomes.series[0]).toMatchObject({
       label: 'Salaire',
       cadence: 'monthly',
       amount: 4200,
       nextDate: day('2026-04-28'),
     });
+    expect(incomes.unusual).toEqual([]);
+  });
+
+  it('keeps a subscription when the latest charge breaks the price and flags that charge', () => {
+    const charges = monthly('Netflix', -15.99, ['2026-01-15', '2026-02-15', '2026-03-15']);
+    charges.push({ ...charges[0], id: 'spike', amount: -49.99, date: day('2026-03-18') });
+    const report = recurringExpenses(charges, today);
+
+    expect(report.series[0]).toMatchObject({ amount: 15.99, count: 3, previousAmount: null });
+    expect(report.unusual).toEqual([
+      expect.objectContaining({ id: 'spike', label: 'Netflix', amount: -49.99, usualAmount: 15.99 }),
+    ]);
+  });
+
+  it('does not flag a price break older than 45 days', () => {
+    const charges = monthly('Netflix', -15.99, ['2026-01-15', '2026-02-15', '2026-03-15']);
+    charges.push({ ...charges[0], id: 'old', amount: -49.99, date: day('2025-12-15') });
+    expect(recurringExpenses(charges, today).unusual).toEqual([]);
+  });
+
+  it('flags a recent debit that is large against ordinary spending', () => {
+    const ordinary = ['Cafe', 'Boulangerie', 'Pharmacie'].map((name, index) => ({
+      id: name,
+      amount: -20,
+      date: day(`2026-03-0${index + 1}`),
+      currency: 'EUR',
+      merchantName: name,
+      accountType: 'CURRENT',
+    }));
+    const report = recurringExpenses([
+      ...ordinary,
+      { id: 'vetements', amount: -250, date: day('2026-03-10'), currency: 'EUR', merchantName: 'Vêtements', accountType: 'CURRENT' },
+    ], today);
+
+    expect(report.series).toEqual([]);
+    expect(report.unusual).toEqual([
+      expect.objectContaining({ id: 'vetements', amount: -250, usualAmount: null }),
+    ]);
   });
 
   it('includes a credit-card subscription', () => {

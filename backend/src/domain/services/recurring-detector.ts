@@ -34,10 +34,20 @@ export interface RecurringOccurrence {
   direction: 'in' | 'out';
 }
 
+export interface UnusualDebit {
+  id: string;
+  date: Date;
+  label: string;
+  amount: number;
+  currency: string;
+  usualAmount: number | null;
+}
+
 export interface RecurringReport {
   series: RecurringSeries[];
   totals: Array<{ currency: string; monthlyTotal: number; annualTotal: number }>;
   agenda: RecurringOccurrence[];
+  unusual: UnusualDebit[];
 }
 
 const CADENCES: Array<{
@@ -80,6 +90,12 @@ function collectRecurring(transactions: RecurringChargeInput[], today: Date, dir
     .map(([groupKey, charges]) => detectSeries(groupKey, charges, today))
     .filter((item): item is RecurringSeries => item !== null)
     .sort((a, b) => +a.nextDate - +b.nextDate || a.label.localeCompare(b.label, 'fr'));
+  const spikes = direction === 'out'
+    ? [...groups.entries()].flatMap(([groupKey, charges]) => {
+      const spike = spikeCharge(groupKey, charges, today);
+      return spike ? [toUnusual(spike.tx, spike.usual)] : [];
+    })
+    : [];
 
   const totals = new Map<string, { monthly: number; annual: number }>();
   for (const item of series) {
@@ -99,6 +115,7 @@ function collectRecurring(transactions: RecurringChargeInput[], today: Date, dir
         annualTotal: amounts.annual / 100,
       })),
     agenda: agenda(series, today, direction),
+    unusual: direction === 'out' ? unusualDebits(transactions, series, spikes, today) : [],
   };
 }
 
@@ -111,11 +128,9 @@ function isRecurringCandidate(tx: RecurringChargeInput, direction: 'in' | 'out')
 function detectSeries(groupKey: string, charges: RecurringChargeInput[], today: Date): RecurringSeries | null {
   const currency = groupKey.slice(0, groupKey.indexOf('\u0000'));
   const key = groupKey.slice(groupKey.indexOf('\u0000') + 1);
-  const unique = collapseSameDay(charges);
-  if (unique.length < 3) return null;
-  const amounts = unique.map((tx) => Math.abs(tx.amount));
-  const reference = median(amounts);
-  if (amounts.some((amount) => !closeAmount(amount, reference))) return null;
+  const fitted = seriesCharges(charges);
+  if (!fitted) return null;
+  const unique = fitted.kept;
 
   const gaps = unique.slice(1).map((tx, index) => daysBetween(unique[index].date, tx.date));
   const cadence = CADENCES.find((item) => gaps.every((gap) => gap >= item.min && gap <= item.max));
@@ -140,6 +155,83 @@ function detectSeries(groupKey: string, charges: RecurringChargeInput[], today: 
     count: unique.length,
     previousAmount: priorAmount === amount ? null : priorAmount,
   };
+}
+
+function seriesCharges(charges: RecurringChargeInput[]) {
+  const unique = collapseSameDay(charges);
+  if (unique.length < 3) return null;
+  if (amountsClose(unique)) return { kept: unique, dropped: null as RecurringChargeInput | null };
+  if (unique.length < 4) return null;
+  for (let index = unique.length - 1; index >= 0; index -= 1) {
+    const kept = unique.filter((_, item) => item !== index);
+    if (amountsClose(kept)) return { kept, dropped: unique[index] };
+  }
+  return null;
+}
+
+function amountsClose(charges: RecurringChargeInput[]) {
+  const amounts = charges.map((tx) => Math.abs(tx.amount));
+  const reference = median(amounts);
+  return amounts.every((amount) => closeAmount(amount, reference));
+}
+
+function spikeCharge(groupKey: string, charges: RecurringChargeInput[], today: Date) {
+  const series = detectSeries(groupKey, charges, today);
+  const dropped = seriesCharges(charges)?.dropped;
+  if (!series || !dropped || !isRecent(dropped, today)) return null;
+  return { tx: dropped, usual: series.amount };
+}
+
+function unusualDebits(
+  transactions: RecurringChargeInput[],
+  series: RecurringSeries[],
+  spikes: UnusualDebit[],
+  today: Date,
+) {
+  const spikeIds = new Set(spikes.map((item) => item.id));
+  const ordinary = transactions.filter((tx) => (
+    isRecurringCandidate(tx, 'out')
+    && ageDays(tx, today) >= 0
+    && ageDays(tx, today) <= 180
+    && !spikeIds.has(tx.id)
+    && !matchesSeries(tx, series)
+  ));
+  const outliers: UnusualDebit[] = [];
+  if (ordinary.length >= 3) {
+    const threshold = Math.max(10_000, cents(median(ordinary.map((tx) => Math.abs(tx.amount)))) * 2);
+    for (const tx of ordinary) {
+      if (ageDays(tx, today) > 45 || cents(Math.abs(tx.amount)) < threshold) continue;
+      outliers.push(toUnusual(tx, null));
+    }
+  }
+  return [...spikes, ...outliers].sort((a, b) => +b.date - +a.date || a.label.localeCompare(b.label, 'fr'));
+}
+
+function matchesSeries(tx: RecurringChargeInput, series: RecurringSeries[]) {
+  const key = seriesKey(tx);
+  if (!key) return false;
+  const currency = (tx.currency || 'EUR').toUpperCase();
+  return series.some((item) => item.key === key && item.currency === currency && closeAmount(Math.abs(tx.amount), item.amount));
+}
+
+function toUnusual(tx: RecurringChargeInput, usualAmount: number | null): UnusualDebit {
+  return {
+    id: tx.id,
+    date: utcDate(tx.date),
+    label: (tx.merchantName || tx.description || 'Prélèvement').trim(),
+    amount: fromCents(-cents(Math.abs(tx.amount))),
+    currency: (tx.currency || 'EUR').toUpperCase(),
+    usualAmount,
+  };
+}
+
+function isRecent(tx: RecurringChargeInput, today: Date) {
+  const age = ageDays(tx, today);
+  return age >= 0 && age <= 45;
+}
+
+function ageDays(tx: RecurringChargeInput, today: Date) {
+  return daysBetween(tx.date, today);
 }
 
 function agenda(series: RecurringSeries[], today: Date, direction: 'in' | 'out'): RecurringOccurrence[] {
