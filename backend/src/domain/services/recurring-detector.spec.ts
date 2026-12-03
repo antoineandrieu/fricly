@@ -1,4 +1,4 @@
-import { recurringExpenses } from './recurring-detector';
+import { recurringExpenses, recurringIncomes } from './recurring-detector';
 
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
@@ -98,6 +98,18 @@ describe('recurring expenses', () => {
       { currency: 'EUR', monthlyTotal: 15.99, annualTotal: 191.88 },
       { currency: 'USD', monthlyTotal: 9.99, annualTotal: 119.88 },
     ]);
+  });
+
+  it('detects a monthly salary without treating it as an expense', () => {
+    const dates = ['2026-01-28', '2026-02-28', '2026-03-28'];
+    const salary = monthly('Salaire', 4200, dates);
+    expect(recurringExpenses(salary, day('2026-04-02')).series).toEqual([]);
+    expect(recurringIncomes(salary, day('2026-04-02')).series[0]).toMatchObject({
+      label: 'Salaire',
+      cadence: 'monthly',
+      amount: 4200,
+      nextDate: day('2026-04-28'),
+    });
   });
 
   it('includes a credit-card subscription', () => {

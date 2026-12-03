@@ -6,6 +6,7 @@ import { TransactionsController } from './controllers/transactions.controller';
 import { BudgetsController } from './controllers/budgets.controller';
 import { SavingsController } from './controllers/savings.controller';
 import { RecurringController } from './controllers/recurring.controller';
+import { ForecastController } from './controllers/forecast.controller';
 import { AssetsController } from './controllers/assets.controller';
 import { InsightsController } from './controllers/insights.controller';
 import { ConnectionsController } from './controllers/connections.controller';
@@ -22,6 +23,7 @@ import { CategoriesController, TagsController } from './controllers/categories.c
     BudgetsController,
     SavingsController,
     RecurringController,
+    ForecastController,
     AssetsController,
     InsightsController,
     ConnectionsController,

@@ -46,9 +46,17 @@ const CADENCES: Array<{
 const LABEL_NOISE = new Set(['prlv', 'prelevement', 'prelevements', 'sepa', 'cb', 'carte', 'paiement', 'vir', 'virement']);
 
 export function recurringExpenses(transactions: RecurringChargeInput[], today: Date): RecurringReport {
+  return collectRecurring(transactions, today, 'out');
+}
+
+export function recurringIncomes(transactions: RecurringChargeInput[], today: Date): RecurringReport {
+  return collectRecurring(transactions, today, 'in');
+}
+
+function collectRecurring(transactions: RecurringChargeInput[], today: Date, direction: 'in' | 'out'): RecurringReport {
   const groups = new Map<string, RecurringChargeInput[]>();
   for (const tx of transactions) {
-    if (!isRecurringCandidate(tx)) continue;
+    if (!isRecurringCandidate(tx, direction)) continue;
     const key = seriesKey(tx);
     if (!key) continue;
     const currency = (tx.currency || 'EUR').toUpperCase();
@@ -83,8 +91,8 @@ export function recurringExpenses(transactions: RecurringChargeInput[], today: D
   };
 }
 
-function isRecurringCandidate(tx: RecurringChargeInput) {
-  if (!(tx.amount < -0.009)) return false;
+function isRecurringCandidate(tx: RecurringChargeInput, direction: 'in' | 'out') {
+  if (direction === 'out' ? !(tx.amount < -0.009) : !(tx.amount > 0.009)) return false;
   if (tx.accountType === 'SAVINGS' || tx.accountType === 'INVESTMENT') return false;
   return !mentionsSavingsAccount(tx);
 }

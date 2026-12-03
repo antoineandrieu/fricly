@@ -337,6 +337,19 @@ class ApiClient {
     }>('/recurring');
   }
 
+  async getForecast() {
+    return this.request<{
+      forecasts: Array<{
+        currency: string;
+        openingBalance: number;
+        endBalance: number;
+        shortfallDate: string | null;
+        lowestBalance: number;
+        days: Array<{ date: string; balance: number; movements: Array<{ label: string; amount: number }> }>;
+      }>;
+    }>('/forecast');
+  }
+
   async getPatrimoine() {
     return this.request<{
       accounts: Array<{ id: string; name: string; type: string; balance: number; currency: string }>;

@@ -6,6 +6,7 @@ import { TransactionsService } from './use-cases/transactions.service';
 import { BudgetsService } from './use-cases/budgets.service';
 import { SavingsService } from './use-cases/savings.service';
 import { RecurringService } from './use-cases/recurring.service';
+import { ForecastService } from './use-cases/forecast.service';
 import { AssetsService } from './use-cases/assets.service';
 import { InsightsService } from './use-cases/insights.service';
 import { ConnectionsService } from './use-cases/connections.service';
@@ -21,6 +22,7 @@ import { CsvImportService } from './use-cases/csv-import.service';
     BudgetsService,
     SavingsService,
     RecurringService,
+    ForecastService,
     AssetsService,
     InsightsService,
     ConnectionsService,
@@ -34,6 +36,7 @@ import { CsvImportService } from './use-cases/csv-import.service';
     BudgetsService,
     SavingsService,
     RecurringService,
+    ForecastService,
     AssetsService,
     InsightsService,
     ConnectionsService,

@@ -22,6 +22,7 @@ describe('DashboardLayout sidebar', () => {
     expect(within(sidebar).getByRole('link', { name: /Transactions/ })).toHaveAttribute('href', '/dashboard/transactions');
     expect(within(sidebar).getByRole('link', { name: /Budgets/ })).toHaveAttribute('href', '/dashboard/budgets');
     expect(within(sidebar).getByRole('link', { name: /Récurrences/ })).toHaveAttribute('href', '/dashboard/recurring');
+    expect(within(sidebar).getByRole('link', { name: /Prévision/ })).toHaveAttribute('href', '/dashboard/forecast');
     expect(within(sidebar).getByRole('link', { name: /Épargne/ })).toHaveAttribute('href', '/dashboard/savings');
     expect(within(sidebar).getByRole('link', { name: /Patrimoine/ })).toHaveAttribute('href', '/dashboard/patrimoine');
     expect(within(sidebar).getByRole('link', { name: /Comptes/ })).toHaveAttribute('href', '/dashboard/accounts');
