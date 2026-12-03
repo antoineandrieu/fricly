@@ -7,3 +7,7 @@ dist/
 .worktrees/
 .superpowers/
 open-banking-credentials*.json
+enable-banking-credentials*.json
+enable-banking*.key
+enable-banking*.pem
+docker-compose.override.yml

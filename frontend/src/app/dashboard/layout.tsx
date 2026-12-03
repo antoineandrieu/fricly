@@ -15,7 +15,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  useEffect(() => { if (!loading && !user) router.push('/login'); }, [user, loading, router]);
+  useEffect(() => {
+    if (loading || user) return;
+    const next = `${pathname}${window.location.search}`;
+    router.push(`/login?next=${encodeURIComponent(next)}`);
+  }, [user, loading, router, pathname]);
   useEffect(() => {
     const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false); };
     window.addEventListener('keydown', close);

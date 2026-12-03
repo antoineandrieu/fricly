@@ -11,7 +11,7 @@ Fricly is an open-source, self-hostable, multi-user personal finance tracker. Tr
 ## ✨ Features
 
 - **Multi-User Households**: Invite family members with role-based permissions (Admin, Member, Child)
-- **Bank Integration**: Provider-neutral `BankingProvider` contract; mock mode by default, experimental self-hosted open-banking.io adapter (BYOOB)
+- **Bank Integration**: Provider-neutral `BankingProvider` contract; mock mode by default, experimental Enable Banking adapter
 - **Transaction Tracking**: Manual CSV import with preview, or idempotent sync per bank connection
 - **Category & Tags**: Organize spending with categories and custom tags
 - **Budgeting**: Set monthly/weekly/yearly budgets per category
@@ -47,7 +47,7 @@ Fricly is an open-source, self-hostable, multi-user personal finance tracker. Tr
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                   INTEGRATION LAYER                          │
-│  BankingProvider: MockAdapter (default) ←→ OpenBankingIo    │
+│  BankingProvider: MockAdapter (default) ←→ Enable Banking  │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -76,7 +76,7 @@ One command starts everything: Postgres, a one-shot `db-init` service (schema + 
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
-Add `-f docker-compose.override.yml` between the two files to also load your local Open Banking.io credentials. Passing `-f` disables the automatic loading of the override file. Edits to `frontend/src` and `backend/src` reload in a few seconds. Changing `package.json` or the Prisma schema still needs `--build`.
+Add `-f docker-compose.override.yml` between the two files to also load your local Enable Banking credentials. Passing `-f` disables the automatic loading of the override file. Edits to `frontend/src` and `backend/src` reload in a few seconds. Changing `package.json` or the Prisma schema still needs `--build`.
 
 ### 2. Access the App
 
@@ -104,10 +104,13 @@ DATABASE_URL=postgresql://fricly:fricly@postgres:5432/fricly
 JWT_SECRET=your-super-secret-jwt-key
 JWT_EXPIRES_IN=7d
 
-# Experimental self-hosted banking provider (server-only)
+# Experimental Enable Banking provider (server-only)
 BANKING_PROVIDER=mock
-OPEN_BANKING_IO_ENABLED=false
-# OPEN_BANKING_IO_CREDENTIALS_PATH=/run/secrets/open-banking-credentials.json
+ENABLE_BANKING_ENABLED=false
+# ENABLE_BANKING_CREDENTIALS_PATH=/run/secrets/enable-banking-credentials.json
+# ENABLE_BANKING_REDIRECT_URL=http://localhost:3000/dashboard/accounts
+# ENABLE_BANKING_ASPSP_NAME=BoursoBank
+# ENABLE_BANKING_ASPSP_COUNTRY=FR
 
 # Frontend
 NEXT_PUBLIC_API_URL=http://localhost:3001
@@ -223,7 +226,7 @@ Behaviour to know:
 - **Currency:** imported transactions take the currency of the account you import into; the file's own currency symbols are ignored.
 - **Imported transactions** are uncategorised and untagged; categorise them afterwards.
 - **Privacy:** the file is read to build the preview and then discarded. Fricly stores only the transactions you confirm, never the CSV.
-- Open Banking stays optional and independent from this feature.
+- Enable Banking stays optional and independent from this feature.
 
 ## 🏠 Landing and public demo
 
@@ -253,7 +256,7 @@ fricly/
 ├── backend/
 │   ├── src/
 │   │   ├── domain/             # Domain entities & services
-│   │   ├── integration/        # BankingProvider contract, Mock + open-banking.io adapters
+│   │   ├── integration/        # BankingProvider contract, Mock + Enable Banking adapters
 │   │   ├── application/        # Use cases
 │   │   ├── infrastructure/     # Prisma, Auth, Config
 │   │   └── api/               # REST controllers
@@ -274,14 +277,24 @@ fricly/
 
 ---
 
-## 🔌 Experimental BYOOB banking
+## 🔌 Experimental Enable Banking
 
-Fricly defaults to `BANKING_PROVIDER=mock`. The experimental `open-banking-io` option is for a self-hosted deployment only.
+Fricly defaults to `BANKING_PROVIDER=mock`. The experimental `enable-banking` option talks to [Enable Banking](https://enablebanking.com) from the backend only.
 
-1. Export a credentials bundle from open-banking.io and keep it outside Git.
-2. Mount the bundle read-only into the backend container (e.g. a `docker-compose.override.yml` with `volumes: ["./open-banking-credentials.json:/run/secrets/open-banking-credentials.json:ro"]`). `open-banking-credentials*.json` is git-ignored.
-3. Set `BANKING_PROVIDER=open-banking-io`, `OPEN_BANKING_IO_ENABLED=true`, and `OPEN_BANKING_IO_CREDENTIALS_PATH` to the in-container read-only path.
-4. Restart the backend and use the manual sync action from Accounts.
+1. Register an application on Enable Banking and keep the private key outside Git.
+2. Write `enable-banking-credentials.json` (git-ignored):
+
+```json
+{
+  "applicationId": "<application id>",
+  "privateKey": "<PEM private key>"
+}
+```
+
+`privateKeyPath` can point at a PEM file instead of inlining `privateKey`.
+3. Mount that file read-only into the backend container (a `docker-compose.override.yml` with `volumes: ["./enable-banking-credentials.json:/run/secrets/enable-banking-credentials.json:ro"]`).
+4. Set `BANKING_PROVIDER=enable-banking`, `ENABLE_BANKING_ENABLED=true`, and `ENABLE_BANKING_CREDENTIALS_PATH` to the in-container path. Set `ENABLE_BANKING_REDIRECT_URL`, `ENABLE_BANKING_ASPSP_NAME` and `ENABLE_BANKING_ASPSP_COUNTRY` before starting a bank authorization.
+5. Restart the backend. Sync reads the Enable Banking session id stored as `providerConnectionId`, then the booked balance and the last 90 days of booked transactions.
 
 Never commit credentials, place them in `NEXT_PUBLIC_*`, or expose their path to the browser. This integration is experimental and must not be enabled in Fricly Cloud without explicit provider approval.
 

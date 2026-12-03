@@ -1,8 +1,19 @@
-import { Controller, Get, Post, Delete, Param, UseGuards, Request, Headers } from '@nestjs/common';
+import { Body, Controller, Get, Post, Delete, Param, UseGuards, Request, Headers } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { IsString, MinLength } from 'class-validator';
 import { ConnectionsService } from '../../application/use-cases/connections.service';
 import { AccessService } from '../../application/use-cases/access.service';
 import { requireHouseholdHeader, resolveAccountWhere } from './household-scope';
+
+class BankCallbackDto {
+  @IsString()
+  @MinLength(1)
+  code!: string;
+
+  @IsString()
+  @MinLength(1)
+  state!: string;
+}
 
 @Controller('connections')
 @UseGuards(AuthGuard('jwt'))
@@ -14,6 +25,20 @@ export class ConnectionsController {
 
   private where(req: any, householdId: string | undefined) {
     return resolveAccountWhere(this.accessService, req.user.userId, householdId);
+  }
+
+  @Post()
+  async start(@Request() req: any, @Headers('x-household-id') householdId: string | undefined) {
+    const id = requireHouseholdHeader(householdId);
+    await this.accessService.requireHouseholdMember(req.user.userId, id);
+    return this.connectionsService.start(req.user.userId, id);
+  }
+
+  @Post('callback')
+  async callback(@Body() body: BankCallbackDto, @Request() req: any, @Headers('x-household-id') householdId: string | undefined) {
+    const id = requireHouseholdHeader(householdId);
+    await this.accessService.requireHouseholdMember(req.user.userId, id);
+    return this.connectionsService.complete(req.user.userId, id, body.code, body.state);
   }
 
   @Get()

@@ -29,7 +29,7 @@ const features = [
     icon: Landmark,
     chip: 'bg-fricly-apricot',
     title: 'Vos banques, à votre façon',
-    text: 'Importez un CSV en quelques secondes, ou branchez votre propre accès Open Banking, derrière une couche indépendante du fournisseur.',
+    text: 'Importez un CSV en quelques secondes, ou branchez Enable Banking, derrière une couche indépendante du fournisseur.',
   },
   {
     icon: Server,

@@ -4,7 +4,8 @@ describe('ConnectionsService.sync', () => {
   it('upserts provider data and only marks the connection synced after success', async () => {
     const connection = {
       id: 'connection-1', householdId: 'household-1', provider: 'mock',
-      providerConnectionId: 'mock-household-1', status: 'active', accounts: [],
+      providerConnectionId: 'mock-household-1', status: 'active',
+      accounts: [{ id: 'account-1', externalId: 'account-external-1' }],
     };
     const prisma: any = {
       bankConnection: {
@@ -23,7 +24,8 @@ describe('ConnectionsService.sync', () => {
     const service = new ConnectionsService(prisma, provider, { requireConnectionSyncAccess: jest.fn() } as any);
 
     await expect(service.sync('connection-1', 'household-1', 'connecting-user')).resolves.toMatchObject({
-      accountsCreated: 1,
+      accountsCreated: 0,
+      accountsUpdated: 1,
       transactionsCreated: 1,
     });
     expect(provider.sync).toHaveBeenCalledWith({
@@ -55,8 +57,8 @@ describe('ConnectionsService.sync', () => {
     };
     const service: any = new ConnectionsService(prisma, provider, { requireConnectionSyncAccess: jest.fn() } as any);
 
-    await service.sync('connection-1', 'household-1', 'connecting-user');
-    await service.sync('connection-1', 'household-1', 'connecting-user');
+    await service.applySync(connection, 'connecting-user', 'import');
+    await service.applySync(connection, 'connecting-user', 'import');
 
     expect(prisma.account.upsert).toHaveBeenNthCalledWith(1, expect.objectContaining({
       create: expect.objectContaining({
@@ -71,7 +73,8 @@ describe('ConnectionsService.sync', () => {
   it('only writes columns that exist in the Prisma schema', async () => {
     const connection = {
       id: 'connection-1', householdId: 'household-1', provider: 'mock',
-      providerConnectionId: 'mock-household-1', status: 'active', accounts: [],
+      providerConnectionId: 'mock-household-1', status: 'active',
+      accounts: [{ id: 'account-1', externalId: 'a1' }],
     };
     const prisma: any = {
       bankConnection: { findFirst: jest.fn().mockResolvedValue(connection), update: jest.fn() },
@@ -94,5 +97,177 @@ describe('ConnectionsService.sync', () => {
     const txCall = prisma.transaction.upsert.mock.calls[0][0];
     expect(txCall.create).not.toHaveProperty('accountExternalId');
     expect(txCall.update).not.toHaveProperty('accountExternalId');
+  });
+
+  it('refreshes the linked account and ignores any other account in the bank session', async () => {
+    const connection = {
+      id: 'connection-1', householdId: 'household-1', provider: 'enable-banking',
+      providerConnectionId: 'session-1', status: 'active',
+      accounts: [{ id: 'account-1', externalId: 'current', iban: 'FR7601' }],
+    };
+    const prisma: any = {
+      bankConnection: { findFirst: jest.fn().mockResolvedValue(connection), update: jest.fn() },
+      account: { upsert: jest.fn().mockResolvedValue({ id: 'account-1' }) },
+      transaction: { upsert: jest.fn() },
+    };
+    const provider: any = {
+      sync: jest.fn().mockResolvedValue({
+        accounts: [
+          { externalId: 'current', iban: 'FR7601', name: 'Courant', currency: 'EUR', type: 'CURRENT', balance: 10 },
+          { externalId: 'savings', iban: 'FR7602', name: 'Livret', currency: 'EUR', type: 'SAVINGS', balance: 20 },
+        ],
+        transactions: [],
+      }),
+    };
+    const service = new ConnectionsService(prisma, provider, { requireConnectionSyncAccess: jest.fn() } as any);
+
+    await expect(service.sync('connection-1', 'household-1', 'user-1')).resolves.toMatchObject({
+      accountsCreated: 0, accountsUpdated: 1, accountsSkipped: 0,
+    });
+    expect(prisma.account.upsert).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ConnectionsService connection start', () => {
+  it('returns the bank URL and keeps the remote id off the response', async () => {
+    const prisma: any = {
+      bankConnection: { create: jest.fn().mockImplementation(async ({ data }: any) => data) },
+    };
+    const provider: any = {
+      beginConnection: jest.fn().mockResolvedValue({
+        provider: 'enable-banking', providerConnectionId: 'auth-1', status: 'pending',
+        authorizationUrl: 'https://bank.example/start', consentExpiresAt: new Date('2026-06-01'),
+      }),
+    };
+    const service = new ConnectionsService(prisma, provider, { requireHouseholdWriter: jest.fn() } as any);
+
+    const result = await service.start('user-1', 'household-1');
+
+    expect(result).toEqual({ id: expect.any(String), status: 'pending', authorizationUrl: 'https://bank.example/start' });
+    expect(result).not.toHaveProperty('providerConnectionId');
+    expect(provider.beginConnection).toHaveBeenCalledWith({ householdId: 'household-1', state: result.id });
+  });
+
+  it('imports accounts immediately when the provider does not redirect', async () => {
+    const prisma: any = {
+      bankConnection: {
+        create: jest.fn().mockImplementation(async ({ data }: any) => ({ ...data, consentExpiresAt: null })),
+        update: jest.fn(),
+      },
+      account: { upsert: jest.fn().mockResolvedValue({ id: 'account-1' }) },
+      transaction: { upsert: jest.fn().mockResolvedValue({ id: 'transaction-1' }) },
+    };
+    const provider: any = {
+      beginConnection: jest.fn().mockResolvedValue({
+        provider: 'mock', providerConnectionId: 'mock-1', status: 'active',
+      }),
+      sync: jest.fn().mockResolvedValue({ accounts: [], transactions: [] }),
+    };
+    const service = new ConnectionsService(prisma, provider, { requireHouseholdWriter: jest.fn() } as any);
+
+    await expect(service.start('user-1', 'household-1')).resolves.toMatchObject({ status: 'active', authorizationUrl: null });
+    expect(provider.sync).toHaveBeenCalled();
+  });
+
+  it('exchanges the callback once, then treats a repeat as already done', async () => {
+    const pending = {
+      id: 'connection-1', householdId: 'household-1', provider: 'enable-banking',
+      providerConnectionId: 'auth-1', status: 'failed',
+    };
+    const prisma: any = {
+      bankConnection: {
+        updateMany: jest.fn().mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 }),
+        findFirst: jest.fn().mockResolvedValueOnce(pending).mockResolvedValueOnce({ ...pending, status: 'active', lastSyncAt: new Date('2026-06-01') }),
+        update: jest.fn().mockResolvedValue({ ...pending, providerConnectionId: 'session-1', status: 'active' }),
+      },
+      account: { upsert: jest.fn().mockResolvedValue({ id: 'account-1' }) },
+      transaction: { upsert: jest.fn() },
+    };
+    const provider: any = {
+      completeConnection: jest.fn().mockResolvedValue({ provider: 'enable-banking', providerConnectionId: 'session-1', status: 'active' }),
+      sync: jest.fn().mockResolvedValue({
+        accounts: [{ externalId: 'acc-1', name: 'Courant', currency: 'EUR', type: 'CURRENT', balance: 10 }],
+        transactions: [],
+      }),
+    };
+    const service = new ConnectionsService(prisma, provider, { requireHouseholdWriter: jest.fn() } as any);
+
+    await expect(service.complete('user-1', 'household-1', 'code-1', 'connection-1')).resolves.toMatchObject({
+      connectionId: 'connection-1', status: 'synced', accountsCreated: 1,
+    });
+    await expect(service.complete('user-1', 'household-1', 'code-1', 'connection-1')).resolves.toMatchObject({
+      connectionId: 'connection-1', accountsCreated: 0,
+    });
+    expect(provider.completeConnection).toHaveBeenCalledTimes(1);
+    expect(provider.sync).toHaveBeenCalledWith(expect.objectContaining({ providerConnectionId: 'session-1' }));
+  });
+
+  it('imports the new account and skips the one the household already has', async () => {
+    const prisma: any = {
+      bankConnection: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirst: jest.fn().mockResolvedValue({ id: 'connection-2', householdId: 'household-1', status: 'failed' }),
+        update: jest.fn().mockImplementation(async () => ({
+          id: 'connection-2', householdId: 'household-1', provider: 'enable-banking', providerConnectionId: 'session-2', status: 'active',
+        })),
+      },
+      account: {
+        findFirst: jest.fn().mockImplementation(async ({ where }: any) => (
+          where.iban === 'FR7601' ? { id: 'account-1', bankConnectionId: 'connection-1' } : null
+        )),
+        upsert: jest.fn().mockResolvedValue({ id: 'account-2' }),
+      },
+      transaction: { upsert: jest.fn() },
+    };
+    const provider: any = {
+      completeConnection: jest.fn().mockResolvedValue({ provider: 'enable-banking', providerConnectionId: 'session-2', status: 'active' }),
+      sync: jest.fn().mockResolvedValue({
+        accounts: [
+          { externalId: 'current', iban: 'FR76 01', name: 'Courant', currency: 'EUR', type: 'CURRENT', balance: 10 },
+          { externalId: 'savings', iban: 'FR7602', name: 'Livret', currency: 'EUR', type: 'SAVINGS', balance: 20 },
+        ],
+        transactions: [],
+      }),
+    };
+    const service = new ConnectionsService(prisma, provider, { requireHouseholdWriter: jest.fn() } as any);
+
+    await expect(service.complete('user-1', 'household-1', 'code', 'connection-2')).resolves.toMatchObject({
+      accountsCreated: 1, accountsSkipped: 1,
+    });
+    expect(prisma.account.upsert).toHaveBeenCalledTimes(1);
+    expect(prisma.account.upsert.mock.calls[0][0].create.iban).toBe('FR7602');
+  });
+
+  it('removes the new connection when every returned account is already connected', async () => {
+    const prisma: any = {
+      bankConnection: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirst: jest.fn().mockResolvedValue({ id: 'connection-2', householdId: 'household-1', status: 'failed' }),
+        update: jest.fn().mockImplementation(async () => ({
+          id: 'connection-2', householdId: 'household-1', provider: 'enable-banking', providerConnectionId: 'session-2', status: 'active',
+        })),
+        delete: jest.fn(),
+      },
+      account: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'account-1', bankConnectionId: 'connection-1' }),
+        upsert: jest.fn(),
+      },
+      transaction: { upsert: jest.fn() },
+    };
+    const provider: any = {
+      completeConnection: jest.fn().mockResolvedValue({ provider: 'enable-banking', providerConnectionId: 'session-2', status: 'active' }),
+      sync: jest.fn().mockResolvedValue({
+        accounts: [{ externalId: 'current', iban: 'FR7601', name: 'Courant', currency: 'EUR', type: 'CURRENT', balance: 10 }],
+        transactions: [],
+      }),
+    };
+    const service = new ConnectionsService(prisma, provider, { requireHouseholdWriter: jest.fn() } as any);
+
+    await expect(service.complete('user-1', 'household-1', 'code', 'connection-2')).resolves.toMatchObject({
+      accountsCreated: 0, accountsSkipped: 1,
+    });
+    expect(prisma.account.upsert).not.toHaveBeenCalled();
+    expect(prisma.bankConnection.delete).toHaveBeenCalledWith({ where: { id: 'connection-2' } });
+    expect(prisma.bankConnection.update).toHaveBeenCalledTimes(1);
   });
 });

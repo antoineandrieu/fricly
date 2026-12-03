@@ -3,7 +3,7 @@ import { MockAdapter } from './adapters/mock.adapter';
 import { ConfigModule } from '../infrastructure/config/config.module';
 import { ConfigService } from '../infrastructure/config/config.service';
 import { BANKING_PROVIDER } from './interfaces/banking-provider.interface';
-import { OpenBankingIoProvider } from './adapters/open-banking-io.provider';
+import { EnableBankingProvider } from './adapters/enable-banking.provider';
 
 @Global()
 @Module({
@@ -13,13 +13,16 @@ import { OpenBankingIoProvider } from './adapters/open-banking-io.provider';
       provide: BANKING_PROVIDER,
       useFactory: (configService: ConfigService) => {
         if (configService.bankingProvider === 'mock') return new MockAdapter();
-        if (configService.bankingProvider === 'open-banking-io') {
-          return new OpenBankingIoProvider({
-            enabled: configService.openBankingIoEnabled,
-            credentialsPath: configService.openBankingIoCredentialsPath,
+        if (configService.bankingProvider === 'enable-banking') {
+          return new EnableBankingProvider({
+            enabled: configService.enableBankingEnabled,
+            credentialsPath: configService.enableBankingCredentialsPath,
+            redirectUrl: configService.enableBankingRedirectUrl,
+            aspspName: configService.enableBankingAspspName,
+            aspspCountry: configService.enableBankingAspspCountry,
           });
         }
-        throw new Error(`Unsupported BANKING_PROVIDER: ${configService.bankingProvider}`);
+        throw new Error(`Unsupported BANKING_PROVIDER: ${configService.bankingProvider}. Expected mock or enable-banking.`);
       },
       inject: [ConfigService],
     },

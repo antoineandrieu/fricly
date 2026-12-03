@@ -17,4 +17,17 @@ describe('ConnectionsController.sync', () => {
     });
     expect(connectionsService.sync).toHaveBeenCalledWith('connection-1', 'household-1', 'user-1');
   });
+
+  it('starts a connection without returning the remote id', async () => {
+    const connectionsService: any = {
+      start: jest.fn().mockResolvedValue({ id: 'connection-1', status: 'pending', authorizationUrl: 'https://bank.example/start' }),
+    };
+    const accessService: any = { requireHouseholdMember: jest.fn() };
+    const controller = new ConnectionsController(connectionsService, accessService);
+
+    await expect(controller.start({ user: { userId: 'user-1' } }, 'household-1')).resolves.toEqual({
+      id: 'connection-1', status: 'pending', authorizationUrl: 'https://bank.example/start',
+    });
+    expect(connectionsService.start).toHaveBeenCalledWith('user-1', 'household-1');
+  });
 });

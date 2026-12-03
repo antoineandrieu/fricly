@@ -327,6 +327,17 @@ class ApiClient {
     return this.request<any[]>('/connections');
   }
 
+  async startConnection() {
+    return this.request<{ id: string; status: string; authorizationUrl: string | null }>('/connections', { method: 'POST' });
+  }
+
+  async completeConnection(code: string, state: string) {
+    return this.request<{ connectionId: string; status: string; accountsCreated?: number; accountsSkipped?: number }>('/connections/callback', {
+      method: 'POST',
+      body: JSON.stringify({ code, state }),
+    });
+  }
+
   async disconnectConnection(id: string) {
     return this.request<any>(`/connections/${id}`, {
       method: 'DELETE',

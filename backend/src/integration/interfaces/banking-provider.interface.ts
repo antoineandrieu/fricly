@@ -7,6 +7,8 @@ export type ProviderConnectionStatus =
 
 export interface ProviderContext {
   householdId: string;
+  /** Round-trips through the bank and comes back as the callback state. */
+  state?: string;
 }
 
 export interface ProviderCallback {
@@ -19,6 +21,7 @@ export interface ProviderConnection {
   providerConnectionId: string;
   status: ProviderConnectionStatus;
   consentExpiresAt?: Date;
+  authorizationUrl?: string;
 }
 
 export interface NormalizedAccount {

@@ -21,12 +21,24 @@ export class ConfigService {
     return this.configService.get<string>('BANKING_PROVIDER') || 'mock';
   }
 
-  get openBankingIoEnabled(): boolean {
-    return this.configService.get<string>('OPEN_BANKING_IO_ENABLED') === 'true';
+  get enableBankingEnabled(): boolean {
+    return this.configService.get<string>('ENABLE_BANKING_ENABLED') === 'true';
   }
 
-  get openBankingIoCredentialsPath(): string {
-    return this.configService.get<string>('OPEN_BANKING_IO_CREDENTIALS_PATH') || '';
+  get enableBankingCredentialsPath(): string {
+    return this.configService.get<string>('ENABLE_BANKING_CREDENTIALS_PATH') || '';
+  }
+
+  get enableBankingRedirectUrl(): string {
+    return this.configService.get<string>('ENABLE_BANKING_REDIRECT_URL') || '';
+  }
+
+  get enableBankingAspspName(): string {
+    return this.configService.get<string>('ENABLE_BANKING_ASPSP_NAME') || '';
+  }
+
+  get enableBankingAspspCountry(): string {
+    return this.configService.get<string>('ENABLE_BANKING_ASPSP_COUNTRY') || '';
   }
 
 }
