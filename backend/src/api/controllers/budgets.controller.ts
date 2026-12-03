@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Param, Body, UseGuards, Request, Headers } from '@nestjs/common';
+import { Controller, Get, Post, Param, Body, Query, UseGuards, Request, Headers } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsDateString, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
 import { AuthGuard } from '@nestjs/passport';
@@ -78,6 +78,25 @@ export class BudgetsController {
   @Get('active')
   async getActive(@Request() req: any, @Headers('x-household-id') header?: string) {
     return this.budgetsService.getActive(await this.reader(req, header));
+  }
+
+  @Get('suggestion')
+  async suggestion(
+    @Request() req: any,
+    @Headers('x-household-id') header: string | undefined,
+    @Query('categoryId') categoryId?: string,
+    @Query('period') period?: string,
+    @Query('startDate') startDate?: string,
+  ) {
+    const householdId = await this.reader(req, header);
+    const userId = req.user.userId;
+    return this.budgetsService.suggest(
+      householdId,
+      this.accessService.accessibleAccountWhere(userId, householdId),
+      categoryId ?? '',
+      period || 'MONTHLY',
+      startDate,
+    );
   }
 
   @Get(':id')

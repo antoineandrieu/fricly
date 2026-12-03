@@ -17,10 +17,31 @@ export default function BudgetsPage() {
     period: 'MONTHLY',
     startDate: format(startOfMonth(new Date()), 'yyyy-MM-dd'),
   });
+  const [suggestion, setSuggestion] = useState<{ amount: number; label: string } | null>(null);
 
   useEffect(() => {
     loadData();
   }, []);
+
+  useEffect(() => {
+    if (!showForm || !formData.categoryId) {
+      setSuggestion(null);
+      return;
+    }
+    let cancelled = false;
+    api.getBudgetSuggestion({
+      categoryId: formData.categoryId,
+      period: formData.period,
+      startDate: formData.startDate,
+    }).then((result) => {
+      if (!cancelled) setSuggestion(result.amount > 0 ? result : null);
+    }).catch(() => {
+      if (!cancelled) setSuggestion(null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showForm, formData.categoryId, formData.period, formData.startDate]);
 
   const loadData = async () => {
     try {
@@ -131,6 +152,15 @@ export default function BudgetsPage() {
                   placeholder="500,00"
                   required
                 />
+                {suggestion && (
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, amount: suggestion.amount.toFixed(2) })}
+                    className="mt-2 text-left text-xs text-fricly-ink/70 underline"
+                  >
+                    Suggestion : {formatCurrency(suggestion.amount)} · {suggestion.label.replace(/^Dépensé /, 'dépensé ')}
+                  </button>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-fricly-ink mb-2">Période</label>

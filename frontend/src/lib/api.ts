@@ -274,6 +274,11 @@ class ApiClient {
     return this.request<any[]>('/budgets');
   }
 
+  async getBudgetSuggestion(params: { categoryId: string; period: string; startDate: string }) {
+    const query = new URLSearchParams(params);
+    return this.request<{ amount: number; from: string; to: string; label: string }>(`/budgets/suggestion?${query}`);
+  }
+
   async getBudget(id: string) {
     return this.request<any>(`/budgets/${id}`);
   }

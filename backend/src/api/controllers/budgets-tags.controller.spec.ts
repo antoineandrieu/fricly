@@ -62,7 +62,9 @@ describe('budgets/categories/tags honour X-Household-Id', () => {
     for (const h of [undefined, '  ', 'nope', H2]) {
       const u = as('bob'); // bob is only in H
       const calls = [
-        budgetsC.list(u, h), budgetsC.getActive(u, h), budgetsC.get('b1', u, h), budgetsC.create(dto, u, h),
+        budgetsC.list(u, h), budgetsC.getActive(u, h), budgetsC.get('b1', u, h),
+        budgetsC.suggestion(u, h, 'cat', 'MONTHLY', '2026-12-01'),
+        budgetsC.create(dto, u, h),
         budgetsC.update('b1', {}, u, h), budgetsC.delete('b1', u, h),
         catC.list(u, h), catC.create({ name: 'n' }, u, h), tagsC.list(u, h), tagsC.create({ name: 'n' }, u, h),
       ];
@@ -78,6 +80,23 @@ describe('budgets/categories/tags honour X-Household-Id', () => {
     await expect(tagsC.create({ name: 'n' }, u, H)).resolves.toMatchObject({ householdId: H });
     await expect(catC.create({ name: 'n' }, u, H)).resolves.toMatchObject({ name: 'n' });
     await expect(budgetsC.delete('b1', u, H)).resolves.toBeDefined();
+  });
+
+  it('suggests the previous month of visible spending and hides another account', async () => {
+    const { budgetsC, data } = setup();
+    data.transactions.push(
+      { id: 'nov-a', accountId: 'A', householdId: H, categoryId: 'cat', amount: -42.5, date: new Date(2026, 10, 15) },
+      { id: 'nov-b', accountId: 'B', householdId: H, categoryId: 'cat', amount: -100, date: new Date(2026, 10, 16) },
+      { id: 'income', accountId: 'A', householdId: H, categoryId: 'cat', amount: 20, date: new Date(2026, 10, 17) },
+      { id: 'dec', accountId: 'A', householdId: H, categoryId: 'cat', amount: -9, date: new Date(2026, 11, 2) },
+    );
+
+    await expect(budgetsC.suggestion(as('bob'), H, 'cat', 'MONTHLY', '2026-12-01')).resolves.toMatchObject({
+      amount: 42.5, from: '2026-11-01', to: '2026-11-30', label: 'Dépensé en novembre 2026',
+    });
+    await expect(budgetsC.suggestion(as('alice'), H, 'cat', 'MONTHLY', '2026-12-01')).resolves.toMatchObject({
+      amount: 142.5,
+    });
   });
 
   it.each(['kid', 'viewer'])('%s may read but every mutation is 404 and changes nothing', async (who) => {
