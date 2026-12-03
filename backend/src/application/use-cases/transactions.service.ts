@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
-import { CategorizerService } from '../../domain/services/categorizer.service';
+import { CategorizerService, merchantKey, suggestCategory } from '../../domain/services/categorizer.service';
 import {
   CsvColumnMapping,
   CsvImportService,
@@ -69,7 +69,7 @@ export class TransactionsService {
       if (filters?.endDate) where.date.lte = new Date(filters.endDate);
     }
 
-    const [transactions, total] = await Promise.all([
+    const [transactions, total, categories] = await Promise.all([
       this.prisma.transaction.findMany({
         where,
         include: { category: true, tags: true, account: true },
@@ -78,9 +78,16 @@ export class TransactionsService {
         skip: filters?.offset || 0,
       }),
       this.prisma.transaction.count({ where }),
+      this.prisma.category.findMany({ select: { id: true, name: true, icon: true } }),
     ]);
 
-    return { transactions, total };
+    return {
+      transactions: transactions.map((tx) => ({
+        ...tx,
+        suggestedCategory: tx.categoryId ? null : suggestCategory(tx.description, tx.merchantName, categories),
+      })),
+      total,
+    };
   }
 
   async getById(id: string, accountWhere: Prisma.AccountWhereInput) {
@@ -136,11 +143,35 @@ export class TransactionsService {
     }
     if (categoryId) await this.requireCategory(categoryId);
 
-    return this.prisma.transaction.update({
+    const updated = await this.prisma.transaction.update({
       where: { id: transactionId },
-      data: { categoryId },
+      data: { categoryId, categorySource: 'manual' },
       include: { category: true },
     });
+    const key = merchantKey(tx.merchantName);
+    const rules = (this.prisma as any).categoryRule;
+    if (categoryId && key && rules) {
+      await rules.upsert({
+        where: { householdId_merchantKey: { householdId: tx.householdId, merchantKey: key } },
+        create: { householdId: tx.householdId, merchantKey: key, categoryId },
+        update: { categoryId },
+      });
+      const peers = await this.prisma.transaction.findMany({
+        where: {
+          householdId: tx.householdId,
+          id: { not: tx.id },
+          OR: [{ categorySource: null }, { categorySource: { in: ['rule', 'bank'] } }],
+        },
+      });
+      for (const peer of peers) {
+        if (merchantKey(peer.merchantName) !== key) continue;
+        await this.prisma.transaction.update({
+          where: { id: peer.id },
+          data: { categoryId, categorySource: 'rule' },
+        });
+      }
+    }
+    return updated;
   }
 
   async addTag(transactionId: string, tagId: string, accountWhere: Prisma.AccountWhereInput) {

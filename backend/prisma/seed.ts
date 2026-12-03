@@ -72,6 +72,8 @@ async function main() {
     { name: 'Shopping', icon: '🛍️', color: '#ec4899', type: 'DEBIT' },
     { name: 'Health', icon: '🏥', color: '#ef4444', type: 'DEBIT' },
     { name: 'Income', icon: '💰', color: '#10b981', type: 'CREDIT' },
+    { name: 'Logement', icon: '🏠', color: '#0ea5e9', type: 'DEBIT' },
+    { name: 'Impôts', icon: '🏛️', color: '#64748b', type: 'DEBIT' },
   ];
 
   const createdCategories = [];

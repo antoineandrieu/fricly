@@ -77,7 +77,7 @@ describe('EnableBankingProvider', () => {
           { externalId: 'acc-2', name: 'Livret', type: 'SAVINGS', balance: 100 },
         ],
         transactions: [
-          { accountExternalId: 'acc-1', externalId: 'tx-1', amount: -4, description: 'Lunch', merchantName: 'Cafe' },
+          { accountExternalId: 'acc-1', externalId: 'tx-1', amount: -4, description: 'Lunch', merchantName: 'Cafe', merchantCategoryCode: '5812', bankTransactionCode: 'SALA' },
         ],
       });
     expect(client.getTransactions).toHaveBeenCalledWith('acc-1', { dateFrom: '2025-12-01', dateTo: '2026-03-01' });
@@ -125,6 +125,8 @@ function fakeClient(): EnableBankingClient {
           status: 'BOOK',
           booking_date: '2026-01-02',
           remittance_information: ['Lunch'],
+          merchant_category_code: '5812',
+          bank_transaction_code: { code: 'SALA' },
           creditor: { name: 'Cafe' },
         },
         {

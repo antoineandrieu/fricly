@@ -188,6 +188,8 @@ function normalizeTransaction(
     currency: transaction.transaction_amount?.currency || account.currency,
     description: remittance || counterparty || 'Bank transaction',
     merchantName: counterparty,
+    merchantCategoryCode: transaction.merchant_category_code || undefined,
+    bankTransactionCode: transaction.bank_transaction_code?.code || undefined,
     date: new Date(dateValue),
   }];
 }

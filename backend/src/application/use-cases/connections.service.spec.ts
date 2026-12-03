@@ -126,6 +126,44 @@ describe('ConnectionsService.sync', () => {
     });
     expect(prisma.account.upsert).toHaveBeenCalledTimes(1);
   });
+
+  it('writes a category only from a saved merchant rule or a bank code, and keeps a manual choice', async () => {
+    const connection = {
+      id: 'connection-1', householdId: 'household-1', provider: 'enable-banking',
+      providerConnectionId: 'session-1', status: 'active',
+      accounts: [{ id: 'account-1', externalId: 'current' }],
+    };
+    const prisma: any = {
+      bankConnection: { findFirst: jest.fn().mockResolvedValue(connection), update: jest.fn() },
+      category: { findMany: jest.fn().mockResolvedValue([{ id: 'food', name: 'Food & Drink' }, { id: 'groceries', name: 'Groceries' }]) },
+      categoryRule: { findMany: jest.fn().mockResolvedValue([{ merchantKey: 'carrefour', categoryId: 'groceries' }]) },
+      account: { upsert: jest.fn().mockResolvedValue({ id: 'account-1' }) },
+      transaction: {
+        findUnique: jest.fn()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({ id: 'rent', categorySource: 'manual', categoryId: 'custom' }),
+        upsert: jest.fn().mockResolvedValue({}),
+      },
+    };
+    const provider: any = {
+      sync: jest.fn().mockResolvedValue({
+        accounts: [{ externalId: 'current', name: 'Courant', currency: 'EUR', type: 'CURRENT', balance: 10 }],
+        transactions: [
+          { accountExternalId: 'current', externalId: 'shop', amount: -10, currency: 'EUR', description: 'Courses', merchantName: 'Carrefour', date: new Date('2026-12-01') },
+          { accountExternalId: 'current', externalId: 'lunch', amount: -12, currency: 'EUR', description: 'Dejeuner', merchantName: 'Cafe', merchantCategoryCode: '5812', date: new Date('2026-12-02') },
+          { accountExternalId: 'current', externalId: 'rent', amount: -900, currency: 'EUR', description: 'Loyer', merchantName: 'SCI', date: new Date('2026-12-03') },
+        ],
+      }),
+    };
+    const service = new ConnectionsService(prisma, provider, { requireConnectionSyncAccess: jest.fn() } as any);
+
+    await service.sync('connection-1', 'household-1', 'user-1');
+
+    expect(prisma.transaction.upsert.mock.calls[0][0].create).toMatchObject({ categoryId: 'groceries', categorySource: 'rule' });
+    expect(prisma.transaction.upsert.mock.calls[1][0].create).toMatchObject({ categoryId: 'food', categorySource: 'bank', merchantCategoryCode: '5812' });
+    expect(prisma.transaction.upsert.mock.calls[2][0].update).not.toHaveProperty('categoryId');
+  });
 });
 
 describe('ConnectionsService connection start', () => {

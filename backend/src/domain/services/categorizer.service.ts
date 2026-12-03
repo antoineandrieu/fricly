@@ -1,94 +1,141 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 
-interface CategoryRule {
-  keywords: string[];
+export interface CategoryRef {
+  id: string;
+  name: string;
+  icon?: string;
+}
+
+export interface StoredMerchantRule {
+  merchantKey: string;
   categoryId: string;
 }
 
+interface KeywordRule {
+  category: string;
+  keywords: string[];
+}
+
+const KEYWORD_RULES: KeywordRule[] = [
+  { category: 'Groceries', keywords: ['carrefour', 'biocoop', 'courses', 'grocery', 'groceries', 'supermarket', 'whole foods', 'trader joe', 'aldi', 'lidl'] },
+  { category: 'Transport', keywords: ['essence', 'totalenergies', 'sncf', 'train', 'uber', 'lyft', 'taxi', 'shell', 'fuel', 'parking'] },
+  { category: 'Food & Drink', keywords: ['restaurant', 'café', 'cafe', 'coffee', 'starbucks', 'mcdonalds', 'burger', 'pizza'] },
+  { category: 'Utilities', keywords: ['électricité', 'electricite', 'edf', 'téléphone', 'telephone', 'free', 'internet', 'utility', 'electric'] },
+  { category: 'Health', keywords: ['mutuelle', 'alan', 'pharmacie', 'pharmacy', 'gym', 'fitness', 'doctor', 'medical'] },
+  { category: 'Entertainment', keywords: ['netflix', 'spotify', 'cinema', 'disney', 'hulu'] },
+  { category: 'Shopping', keywords: ['amazon', 'ebay', 'walmart', 'target'] },
+  { category: 'Income', keywords: ['salaire', 'salary', 'payroll', 'freelance'] },
+  { category: 'Logement', keywords: ['loyer'] },
+];
+
+const MCC_CATEGORIES: Record<string, string> = {
+  '5411': 'Groceries',
+  '5422': 'Groceries',
+  '5441': 'Groceries',
+  '5451': 'Groceries',
+  '5499': 'Groceries',
+  '5812': 'Food & Drink',
+  '5814': 'Food & Drink',
+  '4111': 'Transport',
+  '4112': 'Transport',
+  '4121': 'Transport',
+  '4131': 'Transport',
+  '4789': 'Transport',
+  '5541': 'Transport',
+  '5542': 'Transport',
+  '4900': 'Utilities',
+  '4814': 'Utilities',
+  '5912': 'Health',
+  '8011': 'Health',
+  '8021': 'Health',
+  '8062': 'Health',
+  '4899': 'Entertainment',
+  '7832': 'Entertainment',
+  '7922': 'Entertainment',
+  '5311': 'Shopping',
+  '5399': 'Shopping',
+  '5691': 'Shopping',
+  '5732': 'Shopping',
+};
+
+const PURPOSE_CATEGORIES: Record<string, string> = {
+  SALA: 'Income',
+  RENT: 'Logement',
+  TAXS: 'Impôts',
+};
+
 @Injectable()
 export class CategorizerService {
-  private rules: CategoryRule[] = [
-    { keywords: ['grocery', 'supermarket', 'whole foods', 'trader joe', 'aldi', 'lidl'], categoryId: '' },
-    { keywords: ['uber', 'lyft', 'taxi', 'gas', 'shell', 'bp', 'fuel', 'parking'], categoryId: '' },
-    { keywords: ['netflix', 'spotify', 'hulu', 'disney', 'hbo', 'prime video', 'movie', 'cinema'], categoryId: '' },
-    { keywords: ['restaurant', 'cafe', 'coffee', 'starbucks', 'mcdonalds', 'burger', 'pizza'], categoryId: '' },
-    { keywords: ['electric', 'water', 'gas bill', 'internet', 'phone', 'utility'], categoryId: '' },
-    { keywords: ['salary', 'payroll', 'income', 'freelance', 'payment'], categoryId: '' },
-    { keywords: ['amazon', 'ebay', 'target', 'walmart', 'shop', 'store'], categoryId: '' },
-    { keywords: ['gym', 'fitness', 'health', 'pharmacy', 'doctor', 'medical'], categoryId: '' },
-    { keywords: ['insurance', 'car insurance', 'life insurance'], categoryId: '' },
-  ];
-
   constructor(private prisma: PrismaService) {}
 
-  async initializeRules() {
-    const categories = await this.prisma.category.findMany();
-    const categoryMap = new Map(categories.map(c => [c.name.toLowerCase(), c.id]));
-    
-    this.rules = this.rules.map(rule => ({
-      ...rule,
-      categoryId: categoryMap.get(rule.keywords[0]) || '',
-    }));
-  }
-
-  async categorize(description: string, merchantName?: string): Promise<string | null> {
-    const searchText = `${description} ${merchantName || ''}`.toLowerCase();
-
-    for (const rule of this.rules) {
-      for (const keyword of rule.keywords) {
-        if (searchText.includes(keyword)) {
-          if (rule.categoryId) {
-            return rule.categoryId;
-          }
-          const category = await this.prisma.category.findFirst({
-            where: { name: { contains: keyword, mode: 'insensitive' } },
-          });
-          return category?.id || null;
-        }
-      }
-    }
-
-    return null;
+  async categorize(description?: string | null, merchantName?: string | null, categories?: CategoryRef[]): Promise<string | null> {
+    const suggestion = suggestCategory(description, merchantName, categories ?? await this.loadCategories());
+    return suggestion?.id ?? null;
   }
 
   async categorizeBatch(transactions: { id: string; description: string; merchantName?: string }[]): Promise<void> {
-    await this.initializeRules();
-
+    const categories = await this.loadCategories();
     for (const tx of transactions) {
-      const categoryId = await this.categorize(tx.description, tx.merchantName);
-      if (categoryId) {
-        await this.prisma.transaction.update({
-          where: { id: tx.id },
-          data: { categoryId },
-        });
-      }
+      const categoryId = await this.categorize(tx.description, tx.merchantName, categories);
+      if (!categoryId) continue;
+      const current = await this.prisma.transaction.findUnique({ where: { id: tx.id } });
+      if (current?.categorySource === 'manual' || current?.categorySource === 'rule' || current?.categorySource === 'bank') continue;
+      await this.prisma.transaction.update({ where: { id: tx.id }, data: { categoryId } });
     }
   }
 
   async suggestCategory(description: string, merchantName?: string): Promise<{ categoryId: string; confidence: number }[]> {
-    const searchText = `${description} ${merchantName || ''}`.toLowerCase();
-    const suggestions: { categoryId: string; confidence: number }[] = [];
-
-    const categories = await this.prisma.category.findMany();
-    const categoryMap = new Map(categories.map(c => [c.id, c.name.toLowerCase()]));
-
-    for (const [catId, catName] of categoryMap) {
-      let matches = 0;
-      const words = catName.split(' ');
-      for (const word of words) {
-        if (searchText.includes(word)) {
-          matches++;
-        }
-      }
-      if (matches > 0) {
-        suggestions.push({
-          categoryId: catId,
-          confidence: matches / words.length,
-        });
-      }
-    }
-
-    return suggestions.sort((a, b) => b.confidence - a.confidence).slice(0, 3);
+    const categoryId = await this.categorize(description, merchantName);
+    return categoryId ? [{ categoryId, confidence: 1 }] : [];
   }
+
+  private loadCategories() {
+    return this.prisma.category.findMany({ select: { id: true, name: true, icon: true } });
+  }
+}
+
+export function merchantKey(name?: string | null): string | null {
+  const compact = name
+    ?.normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .toLowerCase();
+  return compact || null;
+}
+
+export function suggestCategory(description?: string | null, merchantName?: string | null, categories: CategoryRef[] = []): CategoryRef | null {
+  const rule = KEYWORD_RULES.find((item) => item.keywords.some((keyword) => includesTerm(`${description ?? ''} ${merchantName ?? ''}`, keyword)));
+  if (!rule) return null;
+  return categories.find((category) => category.name.toLowerCase() === rule.category.toLowerCase()) ?? null;
+}
+
+export function sureCategory(input: {
+  merchantName?: string | null;
+  merchantCategoryCode?: string | null;
+  bankTransactionCode?: string | null;
+  rules: StoredMerchantRule[];
+  categories: CategoryRef[];
+}): { categoryId: string; source: 'rule' | 'bank' } | null {
+  const key = merchantKey(input.merchantName);
+  const rule = key ? input.rules.find((item) => item.merchantKey === key) : undefined;
+  if (rule) return { categoryId: rule.categoryId, source: 'rule' };
+
+  const categoryName = categoryNameFromBank(input.merchantCategoryCode, input.bankTransactionCode);
+  if (!categoryName) return null;
+  const category = input.categories.find((item) => item.name.toLowerCase() === categoryName.toLowerCase());
+  return category ? { categoryId: category.id, source: 'bank' } : null;
+}
+
+export function includesTerm(text: string, term: string) {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`, 'iu').test(text);
+}
+
+function categoryNameFromBank(merchantCategoryCode?: string | null, bankTransactionCode?: string | null) {
+  const purpose = bankTransactionCode?.trim().toUpperCase();
+  if (purpose && PURPOSE_CATEGORIES[purpose]) return PURPOSE_CATEGORIES[purpose];
+  const mcc = merchantCategoryCode?.trim();
+  return mcc ? MCC_CATEGORIES[mcc] ?? null : null;
 }

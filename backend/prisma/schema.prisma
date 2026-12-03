@@ -74,6 +74,7 @@ model Household {
   budgets         Budget[]
   childGuardians  ChildGuardian[]
   invites         HouseholdInvite[]
+  categoryRules   CategoryRule[]
 }
 
 model HouseholdMember {
@@ -190,6 +191,7 @@ model Category {
 
   transactions Transaction[]
   budgets      Budget[]
+  rules        CategoryRule[]
 }
 
 model Tag {
@@ -204,6 +206,20 @@ model Tag {
   @@unique([name, householdId])
 }
 
+model CategoryRule {
+  id          String   @id @default(uuid())
+  householdId String
+  merchantKey String
+  categoryId  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  category  Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([householdId, merchantKey])
+}
+
 model Transaction {
   id           String   @id @default(uuid())
   accountId    String
@@ -212,9 +228,12 @@ model Transaction {
   amount       Float
   currency     String   @default("EUR")
   description  String?
-  merchantName String?
-  categoryId   String?
-  date         DateTime
+  merchantName         String?
+  merchantCategoryCode String?
+  bankTransactionCode  String?
+  categoryId           String?
+  categorySource       String?
+  date                 DateTime
   isManual     Boolean  @default(false)
   rawData      Json?
   createdAt    DateTime @default(now())

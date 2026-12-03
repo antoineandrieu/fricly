@@ -34,6 +34,8 @@ export interface EnableBankingTransaction {
   value_date?: string;
   transaction_date?: string;
   remittance_information?: string[];
+  merchant_category_code?: string;
+  bank_transaction_code?: { code?: string; sub_code?: string; description?: string };
   creditor?: { name?: string };
   debtor?: { name?: string };
 }

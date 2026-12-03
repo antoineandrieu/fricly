@@ -90,6 +90,7 @@ export interface Transaction {
   date: string;
   isManual: boolean;
   category?: Category;
+  suggestedCategory?: Pick<Category, 'id' | 'name' | 'icon'> | null;
   tags: Tag[];
   account?: Account;
 }

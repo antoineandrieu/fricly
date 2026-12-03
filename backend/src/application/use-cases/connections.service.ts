@@ -4,6 +4,7 @@ import { AccountAccessRole, Prisma } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { AccessService } from './access.service';
 import { BANKING_PROVIDER, BankingProvider } from '../../integration/interfaces/banking-provider.interface';
+import { sureCategory } from '../../domain/services/categorizer.service';
 
 /** Explicit projection: never return connectionData or providerConnectionId. */
 export const SAFE_CONNECTION_FIELDS = {
@@ -144,6 +145,11 @@ export class ConnectionsService {
       consentExpiresAt: connection.consentExpiresAt ?? undefined,
     });
     const linkedAccounts = connection.accounts ?? [];
+    const categories = await (this.prisma.category as any)?.findMany?.({ select: { id: true, name: true, icon: true } }) ?? [];
+    const rules = await (this.prisma as any).categoryRule?.findMany?.({
+      where: { householdId: connection.householdId },
+      select: { merchantKey: true, categoryId: true },
+    }) ?? [];
     let accountsCreated = 0;
     let accountsUpdated = 0;
     let accountsSkipped = 0;
@@ -204,15 +210,28 @@ export class ConnectionsService {
           currency: transaction.currency,
           description: transaction.description,
           merchantName: transaction.merchantName,
+          merchantCategoryCode: transaction.merchantCategoryCode ?? null,
+          bankTransactionCode: transaction.bankTransactionCode ?? null,
           date: transaction.date,
         };
         const transactionExisting = await (this.prisma.transaction as any).findUnique?.({
           where: { accountId_externalId: { accountId: stored.id, externalId: transaction.externalId } },
         });
+        const keptByHand = transactionExisting?.categorySource === 'manual';
+        const decision = keptByHand ? null : sureCategory({
+          merchantName: transaction.merchantName,
+          merchantCategoryCode: transaction.merchantCategoryCode,
+          bankTransactionCode: transaction.bankTransactionCode,
+          rules,
+          categories,
+        });
+        const categorized = keptByHand
+          ? transactionData
+          : { ...transactionData, categoryId: decision?.categoryId ?? null, categorySource: decision?.source ?? null };
         await (this.prisma.transaction as any).upsert({
           where: { accountId_externalId: { accountId: stored.id, externalId: transaction.externalId } },
-          create: { ...transactionData, accountId: stored.id, householdId: connection.householdId },
-          update: { ...transactionData },
+          create: { ...categorized, accountId: stored.id, householdId: connection.householdId },
+          update: categorized,
         });
         if (transactionExisting) transactionsUpdated++;
         else transactionsCreated++;

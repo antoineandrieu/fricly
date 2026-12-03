@@ -43,6 +43,8 @@ export interface NormalizedTransaction {
   currency: string;
   description: string;
   merchantName?: string;
+  merchantCategoryCode?: string;
+  bankTransactionCode?: string;
   date: Date;
 }
 

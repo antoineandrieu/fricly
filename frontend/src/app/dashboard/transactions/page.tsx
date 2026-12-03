@@ -151,6 +151,15 @@ export default function TransactionsPage() {
                         <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>
                       ))}
                     </select>
+                    {!tx.categoryId && tx.suggestedCategory && (
+                      <button
+                        type="button"
+                        onClick={() => handleCategoryChange(tx.id, tx.suggestedCategory!.id)}
+                        className="mt-1 block text-left text-xs text-fricly-ink/70 underline"
+                      >
+                        Suggestion : {tx.suggestedCategory.icon} {tx.suggestedCategory.name}
+                      </button>
+                    )}
                   </td>
                   <td className={`px-6 py-4 text-right font-medium ${
                     tx.amount >= 0 ? 'text-green-600' : 'text-fricly-ink'
