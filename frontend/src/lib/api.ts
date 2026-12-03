@@ -357,6 +357,32 @@ class ApiClient {
     }>('/forecast');
   }
 
+  async getScenarioSuggestions() {
+    return this.request<{
+      suggestions: Array<{
+        currency: string;
+        monthlyIncome: number | null;
+        monthlyExpenses: number | null;
+        currentSavings: number;
+      }>;
+    }>('/scenarios');
+  }
+
+  async previewScenario(input: {
+    monthlyIncome: number;
+    monthlyExpenses: number;
+    currentSavings: number;
+    projectCost: number;
+  }) {
+    return this.request<{
+      monthlyCapacity: number;
+      months: Array<{ month: number; without: number; with: number }>;
+      withoutEnd: number;
+      withEnd: number;
+      shortfallMonth: number | null;
+    }>('/scenarios/preview', { method: 'POST', body: JSON.stringify(input) });
+  }
+
   async getPatrimoine() {
     return this.request<{
       accounts: Array<{ id: string; name: string; type: string; balance: number; currency: string }>;

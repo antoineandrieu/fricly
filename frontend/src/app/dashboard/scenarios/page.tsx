@@ -1,0 +1,228 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { GitCompare, Loader2 } from 'lucide-react';
+import { api } from '@/lib/api';
+import { formatMoney } from '@/lib/format';
+
+type Suggestions = Awaited<ReturnType<typeof api.getScenarioSuggestions>>;
+type Suggestion = Suggestions['suggestions'][number];
+type Projection = Awaited<ReturnType<typeof api.previewScenario>>;
+
+const inputClass = 'w-full rounded-xl border border-fricly-ink/30 px-4 py-2 focus:ring-2 focus:ring-fricly-ink';
+
+function amountToField(value: number | null) {
+  if (value === null) return '';
+  return (Math.round(value * 100) / 100).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+}
+
+function parseAmount(raw: string) {
+  const trimmed = raw.trim().replace(/\s/g, '').replace(',', '.');
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  if (!Number.isFinite(value) || value > 1_000_000_000) return null;
+  return value;
+}
+
+function monthLabel(offset: number) {
+  if (offset === 0) return "Aujourd'hui";
+  const now = new Date();
+  return new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1)));
+}
+
+export default function ScenarioPage() {
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [currency, setCurrency] = useState('EUR');
+  const [income, setIncome] = useState('');
+  const [expenses, setExpenses] = useState('');
+  const [savings, setSavings] = useState('');
+  const [project, setProject] = useState('0');
+  const [projection, setProjection] = useState<Projection | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    api.getScenarioSuggestions()
+      .then((data) => {
+        setSuggestions(data.suggestions);
+        const first = data.suggestions.find((item) => item.currency === 'EUR') ?? data.suggestions[0];
+        if (first) {
+          setCurrency(first.currency);
+          setIncome(amountToField(first.monthlyIncome));
+          setExpenses(amountToField(first.monthlyExpenses));
+          setSavings(amountToField(first.currentSavings));
+        }
+      })
+      .catch((err) => {
+        console.error(err);
+        setError('Impossible de charger le scénario.');
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    const input = {
+      monthlyIncome: parseAmount(income),
+      monthlyExpenses: parseAmount(expenses),
+      currentSavings: parseAmount(savings),
+      projectCost: parseAmount(project),
+    };
+    if (Object.values(input).some((value) => value === null)) {
+      setProjection(null);
+      return;
+    }
+    let cancelled = false;
+    api.previewScenario({
+      monthlyIncome: input.monthlyIncome as number,
+      monthlyExpenses: input.monthlyExpenses as number,
+      currentSavings: input.currentSavings as number,
+      projectCost: input.projectCost as number,
+    })
+      .then((result) => {
+        if (!cancelled) {
+          setProjection(result);
+          setError('');
+        }
+      })
+      .catch((err) => {
+        console.error(err);
+        if (!cancelled) {
+          setProjection(null);
+          setError('Impossible de calculer le scénario.');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [income, expenses, savings, project]);
+
+  function selectCurrency(next: string) {
+    setCurrency(next);
+    const suggestion = suggestions.find((item) => item.currency === next);
+    if (!suggestion) return;
+    setIncome(amountToField(suggestion.monthlyIncome));
+    setExpenses(amountToField(suggestion.monthlyExpenses));
+    setSavings(amountToField(suggestion.currentSavings));
+    setProject('0');
+  }
+
+  if (loading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-fricly-ink" />
+      </div>
+    );
+  }
+
+  const ready = projection !== null;
+  const incomplete = !ready && !error;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-3">
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-fricly-lilac"><GitCompare className="h-6 w-6" /></span>
+        <div>
+          <h1 className="text-2xl font-bold text-fricly-ink">Scénario</h1>
+          <p className="text-fricly-ink/70">Compare les 12 prochains mois sans projet et avec un projet payé aujourd’hui. Rien n’est enregistré. Hors rendement et inflation.</p>
+        </div>
+      </div>
+
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+
+      <form className="grid gap-4 rounded-3xl border border-fricly-ink/10 bg-white p-6 shadow-sm md:grid-cols-2" onSubmit={(event) => event.preventDefault()}>
+        {suggestions.length > 1 && (
+          <label className="block text-sm font-semibold text-fricly-ink md:col-span-2">
+            Devise
+            <select value={currency} onChange={(event) => selectCurrency(event.target.value)} className={`${inputClass} mt-1`}>
+              {suggestions.map((item) => <option key={item.currency} value={item.currency}>{item.currency}</option>)}
+            </select>
+          </label>
+        )}
+        <AmountField id="scenario-income" label="Revenus mensuels" value={income} onChange={setIncome} placeholder="Non détecté" />
+        <AmountField id="scenario-expenses" label="Dépenses mensuelles" value={expenses} onChange={setExpenses} placeholder="Non détecté" />
+        <AmountField id="scenario-savings" label="Épargne actuelle" value={savings} onChange={setSavings} placeholder="0" />
+        <AmountField id="scenario-project" label="Coût du projet" value={project} onChange={setProject} placeholder="0" />
+        <p className="text-sm text-fricly-ink/70 md:col-span-2">Les montants proposés viennent des récurrences et des comptes courants et livrets. Les placements ne sont pas comptés.</p>
+      </form>
+
+      {incomplete && (
+        <p className="text-sm text-fricly-ink/70">Indique les revenus, les dépenses, l’épargne et le coût du projet pour voir les deux trajectoires.</p>
+      )}
+
+      {projection && <ProjectionResult projection={projection} currency={currency} />}
+    </div>
+  );
+}
+
+function AmountField({ id, label, value, onChange, placeholder }: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <label htmlFor={id} className="block text-sm font-semibold text-fricly-ink">
+      {label}
+      <input
+        id={id}
+        inputMode="decimal"
+        value={value}
+        placeholder={placeholder}
+        onChange={(event) => onChange(event.target.value)}
+        className={`${inputClass} mt-1`}
+      />
+    </label>
+  );
+}
+
+function ProjectionResult({ projection, currency }: { projection: Projection; currency: string }) {
+  const shortfall = projection.shortfallMonth;
+  return (
+    <section className="space-y-4">
+      <div className={`rounded-3xl border border-fricly-ink/10 bg-white p-6 shadow-sm ${shortfall !== null ? 'border-l-4 border-l-fricly-apricot' : ''}`}>
+        <h2 className="text-sm font-semibold text-fricly-ink/70">Trajectoires {currency}</h2>
+        <p className="mt-2 text-lg font-semibold text-fricly-ink">
+          {projection.monthlyCapacity < 0
+            ? `Les dépenses dépassent les revenus de ${formatMoney(Math.abs(projection.monthlyCapacity), currency)} par mois.`
+            : `Capacité d’épargne : ${formatMoney(projection.monthlyCapacity, currency)} par mois.`}
+        </p>
+        <p className="mt-2 text-sm text-fricly-ink/70">
+          Dans 12 mois : {formatMoney(projection.withoutEnd, currency)} sans projet, {formatMoney(projection.withEnd, currency)} avec le projet.
+          {' '}
+          {shortfall === null
+            ? 'Le projet ne passe pas sous zéro sur ces 12 mois.'
+            : shortfall === 0
+              ? 'Le projet passe sous zéro dès aujourd’hui.'
+              : `Le projet passe sous zéro en ${monthLabel(shortfall)}.`}
+        </p>
+      </div>
+
+      <div className="overflow-x-auto rounded-3xl border border-fricly-ink/10 bg-white shadow-sm">
+        <table className="w-full min-w-[36rem] text-left text-sm">
+          <caption className="sr-only">Épargne mois par mois, sans projet et avec projet, {currency}</caption>
+          <thead className="border-b border-fricly-ink/10 text-fricly-ink/70">
+            <tr>
+              <th scope="col" className="px-6 py-3 font-semibold">Mois</th>
+              <th scope="col" className="px-6 py-3 text-right font-semibold">Sans projet</th>
+              <th scope="col" className="px-6 py-3 text-right font-semibold">Avec projet</th>
+            </tr>
+          </thead>
+          <tbody>
+            {projection.months.map((month) => (
+              <tr key={month.month} className="border-b border-fricly-ink/10 last:border-b-0">
+                <th scope="row" className="px-6 py-3 font-medium">{monthLabel(month.month)}</th>
+                <td className="px-6 py-3 text-right">{formatMoney(month.without, currency)}</td>
+                <td className="px-6 py-3 text-right font-semibold">
+                  {formatMoney(month.with, currency)}
+                  {month.with < 0 ? ' Sous zéro' : ''}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
