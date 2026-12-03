@@ -17,14 +17,22 @@ export interface LifeProjection {
   withoutEnd: number;
   withEnd: number;
   shortfallMonth: number | null;
+  independence: {
+    target: number | null;
+    withoutMonths: number | null;
+    withMonths: number | null;
+  };
 }
 
 const HORIZON = 12;
 
 export function lifeProjection(input: LifeProjectionInput): LifeProjection {
   const capacity = cents(input.monthlyIncome) - cents(input.monthlyExpenses);
-  let without = cents(input.currentSavings);
-  let withProject = without - cents(input.projectCost);
+  const savings = cents(input.currentSavings);
+  const expenses = cents(input.monthlyExpenses);
+  let without = savings;
+  let withProject = savings - cents(input.projectCost);
+  const target = expenses === 0 ? null : expenses * 300;
   let shortfallMonth: number | null = null;
   const months: LifeProjectionMonth[] = [];
 
@@ -43,7 +51,18 @@ export function lifeProjection(input: LifeProjectionInput): LifeProjection {
     withoutEnd: fromCents(without),
     withEnd: fromCents(withProject),
     shortfallMonth,
+    independence: {
+      target: target === null ? null : fromCents(target),
+      withoutMonths: target === null ? null : monthsToTarget(savings, capacity, target),
+      withMonths: target === null ? null : monthsToTarget(savings - cents(input.projectCost), capacity, target),
+    },
   };
+}
+
+function monthsToTarget(start: number, capacity: number, target: number) {
+  if (start >= target) return 0;
+  if (capacity <= 0) return null;
+  return Math.ceil((target - start) / capacity);
 }
 
 function cents(amount: number) {

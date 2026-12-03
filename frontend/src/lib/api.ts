@@ -380,6 +380,11 @@ class ApiClient {
       withoutEnd: number;
       withEnd: number;
       shortfallMonth: number | null;
+      independence: {
+        target: number | null;
+        withoutMonths: number | null;
+        withMonths: number | null;
+      };
     }>('/scenarios/preview', { method: 'POST', body: JSON.stringify(input) });
   }
 

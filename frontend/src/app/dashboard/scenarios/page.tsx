@@ -177,6 +177,36 @@ function AmountField({ id, label, value, onChange, placeholder }: {
   );
 }
 
+function IndependenceCard({ projection, currency }: { projection: Projection; currency: string }) {
+  const plan = projection.independence;
+  return (
+    <article className="rounded-3xl border border-fricly-ink/10 bg-white p-6 shadow-sm">
+      <h2 className="text-sm font-semibold text-fricly-ink/70">Indépendance {currency}</h2>
+      {plan.target === null ? (
+        <p className="mt-2 text-lg font-semibold text-fricly-ink">Sans dépenses mensuelles, l’indépendance ne se calcule pas.</p>
+      ) : (
+        <>
+          <p className="mt-2 text-lg font-semibold text-fricly-ink">Cible {formatMoney(plan.target, currency)}, soit 25 fois les dépenses annuelles, sans rendement.</p>
+          <p className="mt-2 text-sm text-fricly-ink/70">Sans projet : {independencePhrase(plan.withoutMonths)} Avec le projet : {independencePhrase(plan.withMonths)}</p>
+        </>
+      )}
+    </article>
+  );
+}
+
+function independencePhrase(months: number | null) {
+  if (months === null) return 'inaccessible avec cette capacité d’épargne.';
+  if (months === 0) return 'déjà atteinte.';
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  const span = years === 0
+    ? (rest === 1 ? '1 mois' : `${rest} mois`)
+    : rest === 0
+      ? (years === 1 ? '1 an' : `${years} ans`)
+      : `${years === 1 ? '1 an' : `${years} ans`} et ${rest === 1 ? '1 mois' : `${rest} mois`}`;
+  return `dans ${span}, en ${monthLabel(months)}.`;
+}
+
 function ProjectionResult({ projection, currency }: { projection: Projection; currency: string }) {
   const shortfall = projection.shortfallMonth;
   return (
@@ -198,6 +228,8 @@ function ProjectionResult({ projection, currency }: { projection: Projection; cu
               : `Le projet passe sous zéro en ${monthLabel(shortfall)}.`}
         </p>
       </div>
+
+      <IndependenceCard projection={projection} currency={currency} />
 
       <div className="overflow-x-auto rounded-3xl border border-fricly-ink/10 bg-white shadow-sm">
         <table className="w-full min-w-[36rem] text-left text-sm">

@@ -16,6 +16,7 @@ describe('life projection', () => {
     expect(projection.withoutEnd).toBe(17000);
     expect(projection.withEnd).toBe(9000);
     expect(projection.shortfallMonth).toBe(0);
+    expect(projection.independence).toEqual({ target: 600000, withoutMonths: 595, withMonths: 603 });
   });
 
   it('names the later month where spending more than income crosses zero', () => {
@@ -30,6 +31,7 @@ describe('life projection', () => {
     expect(projection.months[2]).toEqual({ month: 2, without: 0, with: 0 });
     expect(projection.shortfallMonth).toBe(3);
     expect(projection.withEnd).toBe(-5000);
+    expect(projection.independence).toEqual({ target: 450000, withoutMonths: null, withMonths: null });
   });
 
   it('keeps a zero capacity and a zero balance as real zeroes', () => {
@@ -44,6 +46,7 @@ describe('life projection', () => {
     expect(projection.withoutEnd).toBe(0);
     expect(projection.withEnd).toBe(0);
     expect(projection.shortfallMonth).toBeNull();
+    expect(projection.independence).toEqual({ target: 99999, withoutMonths: null, withMonths: null });
   });
 
   it('adds monthly cents without drift', () => {
@@ -55,5 +58,24 @@ describe('life projection', () => {
     });
 
     expect(projection.withoutEnd).toBe(3999.96);
+    expect(projection.independence.target).toBeNull();
+  });
+
+  it('counts independence as already reached, or one month later when a partial month remains', () => {
+    const reached = lifeProjection({
+      monthlyIncome: 0,
+      monthlyExpenses: 100,
+      currentSavings: 30000,
+      projectCost: 0,
+    });
+    expect(reached.independence).toEqual({ target: 30000, withoutMonths: 0, withMonths: 0 });
+
+    const partial = lifeProjection({
+      monthlyIncome: 250,
+      monthlyExpenses: 100,
+      currentSavings: 29900,
+      projectCost: 0,
+    });
+    expect(partial.independence.withoutMonths).toBe(1);
   });
 });

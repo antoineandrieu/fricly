@@ -76,6 +76,7 @@ describe('ScenarioController', () => {
     expect(preview.monthlyCapacity).toBe(1000);
     expect(preview.withEnd).toBe(9000);
     expect(preview.shortfallMonth).toBe(0);
+    expect(preview.independence).toEqual({ target: 600000, withoutMonths: 595, withMonths: 603 });
     expect(world.data.transactions).toHaveLength(before);
   });
 
