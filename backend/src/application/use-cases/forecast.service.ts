@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { cashForecast, ForecastSeries } from '../../domain/services/cash-forecast';
+import { moneyMargins } from '../../domain/services/money-margin';
 import { recurringExpenses, recurringIncomes, RecurringSeries } from '../../domain/services/recurring-detector';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 
@@ -25,16 +26,24 @@ export class ForecastService {
       merchantName: tx.merchantName,
       accountType: tx.account?.type,
     }));
+    const expenses = recurringExpenses(charges, today);
     const series = [
-      ...recurringExpenses(charges, today).series.map((item) => toSeries(item, 'out')),
+      ...expenses.series.map((item) => toSeries(item, 'out')),
       ...recurringIncomes(charges, today).series.map((item) => toSeries(item, 'in')),
     ];
+    const accountViews = accounts.map((account) => ({
+      balance: account.balance,
+      currency: account.currency,
+      type: account.type,
+    }));
+    const forecasts = cashForecast(accountViews, series, today);
     return {
-      forecasts: cashForecast(accounts.map((account) => ({
-        balance: account.balance,
-        currency: account.currency,
-        type: account.type,
-      })), series, today),
+      forecasts,
+      margins: moneyMargins(
+        accountViews,
+        expenses.totals.map((item) => ({ currency: item.currency, monthlyAmount: item.monthlyTotal })),
+        forecasts,
+      ),
     };
   }
 }

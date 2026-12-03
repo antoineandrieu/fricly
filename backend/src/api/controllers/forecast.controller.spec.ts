@@ -57,6 +57,16 @@ describe('ForecastController', () => {
     expect(alice.forecasts[0].openingBalance).toBe(5010);
     expect(alice.forecasts[0].shortfallDate).toBeNull();
     expect(alice.forecasts[0].endBalance).toBeGreaterThan(0);
+
+    expect(bob.margins[0]).toMatchObject({
+      currency: 'EUR',
+      safeToSpend: bob.forecasts[0].lowestBalance,
+      liquidBalance: 10,
+    });
+    expect(bob.margins[0].safeToSpend).toBeLessThan(0);
+    expect(bob.margins[0].runwayMonths).toBe(0.6);
+    expect(alice.margins[0].liquidBalance).toBe(5010);
+    expect(alice.margins[0].safeToSpend).toBeGreaterThan(0);
   });
 
   it('rejects someone outside the household', async () => {

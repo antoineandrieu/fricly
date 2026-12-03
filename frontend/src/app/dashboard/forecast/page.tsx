@@ -7,6 +7,7 @@ import { formatMoney } from '@/lib/format';
 
 type ForecastView = Awaited<ReturnType<typeof api.getForecast>>;
 type Forecast = ForecastView['forecasts'][number];
+type Margin = ForecastView['margins'][number];
 
 function formatDate(iso: string) {
   return new Intl.DateTimeFormat('fr-FR', {
@@ -15,6 +16,11 @@ function formatDate(iso: string) {
     year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(`${iso}T00:00:00.000Z`));
+}
+
+function formatMonths(months: number) {
+  const label = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(months);
+  return `${label} mois`;
 }
 
 export default function ForecastPage() {
@@ -50,17 +56,55 @@ export default function ForecastPage() {
         <span className="grid h-12 w-12 place-items-center rounded-2xl bg-fricly-apricot"><CalendarDays className="h-6 w-6" /></span>
         <div>
           <h1 className="text-2xl font-bold text-fricly-ink">Prévision</h1>
-          <p className="text-fricly-ink/70">Solde des comptes courants jusqu’à la fin du mois, d’après les récurrences connues. Les livrets ne sont pas comptés.</p>
+          <p className="text-fricly-ink/70">Le disponible vient des comptes courants jusqu’à la fin du mois. L’autonomie ajoute les livrets et ignore les revenus.</p>
         </div>
       </div>
 
-      {data.forecasts.length === 0 ? (
+      {data.margins.length === 0 && data.forecasts.length === 0 ? (
         <p className="rounded-3xl border border-fricly-ink/10 bg-white px-6 py-8 text-fricly-ink/70">Aucun compte courant visible. Le découvert ne peut pas être calculé.</p>
       ) : (
-        data.forecasts.map((forecast) => <ForecastCard key={forecast.currency} forecast={forecast} />)
+        data.margins.map((margin) => (
+          <section key={margin.currency} className="space-y-4">
+            <MarginCards margin={margin} />
+            {data.forecasts
+              .filter((forecast) => forecast.currency === margin.currency)
+              .map((forecast) => <ForecastCard key={forecast.currency} forecast={forecast} />)}
+          </section>
+        ))
       )}
     </div>
   );
+}
+
+function MarginCards({ margin }: { margin: Margin }) {
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <article className="rounded-3xl border border-fricly-ink/10 bg-white p-6 shadow-sm">
+        <h2 className="text-sm font-semibold text-fricly-ink/70">Disponible {margin.currency}</h2>
+        <p className="mt-2 text-lg font-semibold text-fricly-ink">{safeToSpendText(margin)}</p>
+      </article>
+      <article className="rounded-3xl border border-fricly-ink/10 bg-white p-6 shadow-sm">
+        <h2 className="text-sm font-semibold text-fricly-ink/70">Autonomie {margin.currency}</h2>
+        <p className="mt-2 text-lg font-semibold text-fricly-ink">{runwayText(margin)}</p>
+        {margin.runwayMonths !== null && (
+          <p className="mt-2 text-sm text-fricly-ink/70">
+            {formatMoney(margin.liquidBalance, margin.currency)} sur les comptes courants et les livrets, pour {formatMoney(margin.monthlyCommitments, margin.currency)} de dépenses récurrentes par mois. Les placements ne sont pas comptés.
+          </p>
+        )}
+      </article>
+    </div>
+  );
+}
+
+function safeToSpendText(margin: Margin) {
+  if (margin.safeToSpend === null) return 'Aucun compte courant. Le disponible ne se calcule pas.';
+  if (margin.safeToSpend < 0) return `Les engagements dépassent le solde de ${formatMoney(Math.abs(margin.safeToSpend), margin.currency)}.`;
+  return `${formatMoney(margin.safeToSpend, margin.currency)} à dépenser sans découvert d’ici la fin du mois.`;
+}
+
+function runwayText(margin: Margin) {
+  if (margin.runwayMonths === null) return 'Aucune dépense récurrente. L’autonomie ne se calcule pas.';
+  return `${formatMonths(margin.runwayMonths)} sans revenu.`;
 }
 
 function ForecastCard({ forecast }: { forecast: Forecast }) {

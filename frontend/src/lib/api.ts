@@ -347,6 +347,13 @@ class ApiClient {
         lowestBalance: number;
         days: Array<{ date: string; balance: number; movements: Array<{ label: string; amount: number }> }>;
       }>;
+      margins: Array<{
+        currency: string;
+        safeToSpend: number | null;
+        liquidBalance: number;
+        monthlyCommitments: number;
+        runwayMonths: number | null;
+      }>;
     }>('/forecast');
   }
 
