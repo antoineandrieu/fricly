@@ -252,7 +252,7 @@ Behaviour to know:
 `/dashboard` shows one month at a time for the **active household**, restricted to the accounts the caller can see (same rules as everywhere else).
 
 - **Month picker**: previous/next month, never beyond the current one. Each month calls `GET /insights/dashboard?month=YYYY-MM` with `X-Household-Id`. A malformed month returns 400; a missing or foreign household returns 404.
-- **Data states**: loading, error (with *Réessayer*), empty and unavailable are distinct. `0,00 €` is a real value; *Donnée indisponible* means the data cannot be computed. Nothing is ever shown as a fake zero.
+- **Data states**: loading, error (with *Réessayer*), empty and unavailable are distinct. `0,00 €` is a real value; *Pas disponible pour le moment.* means the data cannot be computed. Nothing is ever shown as a fake zero. The month opens with one sentence: what is left after expenses, or by how much expenses exceed income.
 - **Currency**: amounts use the currency of the visible accounts and are formatted in `fr-FR`. The snapshot has no currency conversion: it uses the first visible account's currency, so a multi-currency household needs a reference currency decision first.
 - **Budgets**: labelled *Dans le budget*, *Proche de la limite* or *Budget dépassé*, never by colour alone.
 - **Demo mode**: *Voir un exemple* swaps in fictional figures (balance 8 420 €, income 4 850 €, expenses 3 275 €) under a persistent banner. It makes no API call, writes nothing and is never mixed with real data. *Quitter la démo* goes back.

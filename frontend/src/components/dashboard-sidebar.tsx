@@ -6,18 +6,36 @@ import { HouseholdSelector } from '@/components/household-selector';
 
 interface NavItem { href: string; label: string; icon: LucideIcon }
 
-const mainItems: NavItem[] = [
-  { href: '/dashboard', label: 'Vue d’ensemble', icon: LayoutDashboard },
-  { href: '/dashboard/transactions', label: 'Transactions', icon: ArrowLeftRight },
-  { href: '/dashboard/budgets', label: 'Budgets', icon: PieChart },
-  { href: '/dashboard/recurring', label: 'Récurrences', icon: Repeat },
-  { href: '/dashboard/forecast', label: 'Prévision', icon: CalendarDays },
-  { href: '/dashboard/scenarios', label: 'Scénario', icon: GitCompare },
-  { href: '/dashboard/savings', label: 'Épargne', icon: PiggyBank },
-  { href: '/dashboard/patrimoine', label: 'Patrimoine', icon: Landmark },
-  { href: '/dashboard/accounts', label: 'Comptes', icon: Wallet },
+const groups: { label: string; items: NavItem[] }[] = [
+  {
+    label: 'Quotidien',
+    items: [
+      { href: '/dashboard', label: 'Vue d’ensemble', icon: LayoutDashboard },
+      { href: '/dashboard/transactions', label: 'Opérations', icon: ArrowLeftRight },
+    ],
+  },
+  {
+    label: 'Le mois',
+    items: [
+      { href: '/dashboard/budgets', label: 'Budgets', icon: PieChart },
+      { href: '/dashboard/recurring', label: 'Dépenses régulières', icon: Repeat },
+      { href: '/dashboard/forecast', label: 'Prévision', icon: CalendarDays },
+      { href: '/dashboard/scenarios', label: 'Scénario', icon: GitCompare },
+    ],
+  },
+  {
+    label: 'Avoirs',
+    items: [
+      { href: '/dashboard/savings', label: 'Épargne', icon: PiggyBank },
+      { href: '/dashboard/patrimoine', label: 'Patrimoine', icon: Landmark },
+      { href: '/dashboard/accounts', label: 'Comptes', icon: Wallet },
+    ],
+  },
+  {
+    label: 'Foyer',
+    items: [{ href: '/dashboard/family', label: 'Famille', icon: Users }],
+  },
 ];
-const householdItems: NavItem[] = [{ href: '/dashboard/family', label: 'Famille', icon: Users }];
 
 interface Props {
   pathname: string;
@@ -60,12 +78,13 @@ export function SidebarContent({ pathname, userName, onNavigate, onLogout }: Pro
 
       <div className="rounded-2xl bg-fricly-lilac p-3"><HouseholdSelector /></div>
 
-      <nav aria-label="Navigation principale" className="flex-1 space-y-6 overflow-y-auto">
-        <NavLinks items={mainItems} pathname={pathname} onNavigate={onNavigate} />
-        <div>
-          <p className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-fricly-ink/70">Foyer</p>
-          <NavLinks items={householdItems} pathname={pathname} onNavigate={onNavigate} />
-        </div>
+      <nav aria-label="Navigation principale" className="flex-1 space-y-4 overflow-y-auto">
+        {groups.map((group) => (
+          <div key={group.label}>
+            <p className="mb-1 px-3 text-xs font-bold uppercase tracking-wider text-fricly-ink/70">{group.label}</p>
+            <NavLinks items={group.items} pathname={pathname} onNavigate={onNavigate} />
+          </div>
+        ))}
       </nav>
 
       <div className="flex items-center gap-3 rounded-2xl border border-fricly-ink/10 p-3">

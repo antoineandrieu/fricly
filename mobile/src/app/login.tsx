@@ -32,7 +32,7 @@ export default function LoginScreen() {
         <Text style={styles.backText}>Retour</Text>
       </Pressable>
       <Text style={styles.title}>Connexion</Text>
-      <Text style={styles.lead}>Le même compte que le site. L’API doit être joignable depuis le téléphone.</Text>
+      <Text style={styles.lead}>Le même e-mail et le même mot de passe que sur le site.</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Text style={styles.label}>E-mail</Text>
       <TextInput
@@ -70,8 +70,8 @@ const styles = StyleSheet.create({
   lead: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: colors.muted },
   label: { fontFamily: fonts.semibold, color: colors.ink },
   input: { minHeight: 48, borderWidth: 1, borderColor: 'rgba(35,27,44,0.3)', borderRadius: 14, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 16, color: colors.ink, backgroundColor: colors.white },
-  error: { fontFamily: fonts.semibold, color: '#8C2F2F', backgroundColor: '#FDECEC', borderRadius: 12, padding: 12 },
-  primary: { minHeight: 52, borderRadius: 999, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { fontFamily: fonts.bold, fontSize: 16, color: colors.canvas },
+  error: { fontFamily: fonts.semibold, color: colors.ink, backgroundColor: colors.apricot, borderRadius: 12, padding: 12 },
+  primary: { minHeight: 52, borderRadius: 999, backgroundColor: colors.lime, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  primaryText: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   link: { fontFamily: fonts.semibold, color: colors.ink, textDecorationLine: 'underline', minHeight: 44 },
 });

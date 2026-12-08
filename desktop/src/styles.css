@@ -53,6 +53,12 @@ h1 {
 
 label { font-weight: 600; }
 
+.hint {
+  margin: 0;
+  font-size: 14px;
+  max-width: 42ch;
+}
+
 input {
   width: 100%;
   margin-top: 4px;
@@ -67,11 +73,12 @@ input {
 button {
   margin-top: 8px;
   justify-self: start;
+  min-height: 44px;
   padding: 12px 18px;
-  border: 0;
+  border: 2px solid #231b2c;
   border-radius: 999px;
-  background: #231b2c;
-  color: #fffefa;
+  background: #d8f781;
+  color: #231b2c;
   font: inherit;
   font-weight: 600;
   cursor: pointer;

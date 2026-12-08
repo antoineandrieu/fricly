@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { DashboardView } from '@/components/dashboard-view';
@@ -33,7 +33,7 @@ export default function OverviewScreen() {
       if (!active) {
         const households = await getHouseholds();
         if (households.length === 0) {
-          setError('Aucun foyer sur ce compte.');
+          setError('Ce compte n’a pas encore de maison. Créez-la sur le site, puis revenez ici.');
           setSnapshot(null);
           return;
         }
@@ -63,9 +63,16 @@ export default function OverviewScreen() {
       <Pressable accessibilityRole="button" onPress={signOut} style={styles.back}>
         <Text style={styles.backText}>Se déconnecter</Text>
       </Pressable>
-      <Text style={styles.kicker}>{householdName || 'Foyer'}</Text>
-      {loading && !snapshot ? <ActivityIndicator color={colors.ink} /> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Text style={styles.kicker}>{householdName || 'Maison'}</Text>
+      {loading && !snapshot ? <Text style={styles.loading}>Chargement : vue d’ensemble</Text> : null}
+      {error ? (
+        <>
+          <Text style={styles.error}>{error}</Text>
+          <Pressable accessibilityRole="button" onPress={() => void load(period)} style={styles.retry}>
+            <Text style={styles.retryText}>Réessayer</Text>
+          </Pressable>
+        </>
+      ) : null}
       {snapshot ? (
         <DashboardView
           snapshot={snapshot}
@@ -82,5 +89,8 @@ const styles = StyleSheet.create({
   back: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginTop: 8 },
   backText: { fontFamily: fonts.semibold, color: colors.ink },
   kicker: { fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase', letterSpacing: 1 },
-  error: { fontFamily: fonts.semibold, color: '#8C2F2F', backgroundColor: '#FDECEC', borderRadius: 12, padding: 12 },
+  loading: { fontFamily: fonts.regular, color: colors.muted },
+  error: { fontFamily: fonts.semibold, color: colors.ink, backgroundColor: colors.apricot, borderRadius: 12, padding: 12 },
+  retry: { minHeight: 44, borderRadius: 999, backgroundColor: colors.lime, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  retryText: { fontFamily: fonts.bold, color: colors.ink },
 });

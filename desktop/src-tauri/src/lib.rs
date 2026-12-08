@@ -6,7 +6,7 @@ use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 use tauri::{AppHandle, Manager, Url};
 
 const UNREACHABLE: &str =
-    "Fricly ne répond pas à cette adresse. Lancez le serveur (docker compose up), puis réessayez.";
+    "Fricly ne répond pas à cette adresse. Vérifiez-la, ou demandez à la personne qui a installé Fricly.";
 
 fn parse_fricly_url(input: &str) -> Result<Url, String> {
     let trimmed = input.trim();
@@ -78,7 +78,7 @@ fn launcher_url(choose: bool) -> Url {
 }
 
 fn install_menu(app: &tauri::App) -> tauri::Result<()> {
-    let show_launcher = MenuItemBuilder::with_id("show-launcher", "Changer de serveur…")
+    let show_launcher = MenuItemBuilder::with_id("show-launcher", "Changer d'adresse…")
         .accelerator("CmdOrCtrl+Shift+L")
         .build(app)?;
     let menu = MenuBuilder::new(app)

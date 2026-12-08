@@ -12,9 +12,9 @@ describe('DataState', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Solde');
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
     rerender(<DataState status="unavailable" label="Solde">x</DataState>);
-    expect(screen.getByText('Donnée indisponible')).toBeInTheDocument();
+    expect(screen.getByText('Pas disponible pour le moment.')).toBeInTheDocument();
     rerender(<DataState status="empty" label="Solde">x</DataState>);
-    expect(screen.getByText('Rien à afficher pour le moment')).toBeInTheDocument();
+    expect(screen.getByText('Rien pour le moment.')).toBeInTheDocument();
     rerender(<DataState status="ready" label="Solde"><span>0,00 €</span></DataState>);
     expect(screen.getByText('0,00 €')).toBeInTheDocument();
   });

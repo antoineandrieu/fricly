@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Repeat, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
+import { alertClass, PageHeader, PageLoading } from '@/components/ui/chrome';
 
 type RecurringView = Awaited<ReturnType<typeof api.getRecurring>>;
 type Series = RecurringView['series'][number];
@@ -44,39 +44,27 @@ export default function RecurringPage() {
       .then(setData)
       .catch((err) => {
         console.error(err);
-        setError('Impossible de charger les récurrences.');
+        setError('Impossible de charger les dépenses régulières.');
       })
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-fricly-ink" />
-      </div>
-    );
-  }
+  if (loading) return <PageLoading label="Dépenses régulières" />;
 
   if (!data) {
-    return <p role="alert" className="text-sm text-red-700">{error || 'Impossible de charger les récurrences.'}</p>;
+    return <p role="alert" className={alertClass}>{error || 'Impossible de charger les dépenses régulières.'}</p>;
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-fricly-lime"><Repeat className="h-6 w-6" /></span>
-        <div>
-          <h1 className="text-2xl font-bold text-fricly-ink">Récurrences</h1>
-          <p className="text-fricly-ink/70">Abonnements, hausses de prix, échéances et prélèvements qui sortent de l’habitude.</p>
-        </div>
-      </div>
+      <PageHeader title="Dépenses régulières" description="Abonnements, loyers et prélèvements qui reviennent, et ce qui sort de l’habitude." />
 
       {data.totals.length > 0 && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {data.totals.map((total) => (
             <section key={total.currency} className="rounded-3xl border border-fricly-ink/10 bg-white p-6 shadow-sm">
               <h2 className="text-sm font-semibold text-fricly-ink/70">Engagement {total.currency}</h2>
-              <p className="mt-2 text-3xl font-bold text-fricly-ink">{formatMoney(total.monthlyTotal, total.currency)}</p>
+              <p className="mt-2 text-4xl font-black tabular-nums tracking-tight">{formatMoney(total.monthlyTotal, total.currency)}</p>
               <p className="text-sm text-fricly-ink/70">par mois</p>
               <p className="mt-4 text-lg font-semibold">{formatMoney(total.annualTotal, total.currency)}</p>
               <p className="text-sm text-fricly-ink/70">sur un an</p>
@@ -103,7 +91,7 @@ export default function RecurringPage() {
                     {priceChange(series)}
                   </div>
                   <div className="sm:text-right">
-                    <p className="font-semibold">{formatMoney(series.amount, series.currency)}</p>
+                    <p className="font-semibold tabular-nums">{formatMoney(series.amount, series.currency)}</p>
                     <p className="text-sm text-fricly-ink/70">{formatMoney(series.annualAmount, series.currency)} sur un an</p>
                   </div>
                 </li>
@@ -148,7 +136,7 @@ function UnusualList({ unusual }: { unusual: Unusual[] }) {
                     : `Au lieu de ${formatMoney(item.usualAmount, item.currency)}`}
                 </p>
               </div>
-              <p className="font-semibold">{formatMoney(item.amount, item.currency)}</p>
+              <p className="font-semibold tabular-nums">{formatMoney(item.amount, item.currency)}</p>
             </li>
           ))}
         </ul>
@@ -158,12 +146,10 @@ function UnusualList({ unusual }: { unusual: Unusual[] }) {
 }
 
 function Agenda({ agenda }: { agenda: Occurrence[] }) {
-  const months = new Map<string, Occurrence[]>();
+  const months: Record<string, Occurrence[]> = {};
   for (const item of agenda) {
     const key = item.date.slice(0, 7);
-    const bucket = months.get(key) ?? [];
-    bucket.push(item);
-    months.set(key, bucket);
+    (months[key] ??= []).push(item);
   }
 
   return (
@@ -173,14 +159,14 @@ function Agenda({ agenda }: { agenda: Occurrence[] }) {
         <p className="px-6 py-8 text-fricly-ink/70">Aucune échéance sur les douze prochains mois.</p>
       ) : (
         <div className="divide-y divide-fricly-ink/10">
-          {[...months.entries()].map(([key, items]) => (
+          {Object.entries(months).map(([key, items]) => (
             <div key={key} className="px-6 py-4">
               <h3 className="text-sm font-semibold capitalize text-fricly-ink/70">{monthTitle(items[0].date)}</h3>
               <ul className="mt-2">
                 {items.map((item, index) => (
                   <li key={`${item.date}-${item.label}-${index}`} className="flex items-baseline justify-between gap-4 py-1 text-sm">
                     <span>{formatDate(item.date)} · {item.label} · Sortie</span>
-                    <span className="font-semibold">{formatMoney(item.amount, item.currency)}</span>
+                    <span className="font-semibold tabular-nums">{formatMoney(item.amount, item.currency)}</span>
                   </li>
                 ))}
               </ul>

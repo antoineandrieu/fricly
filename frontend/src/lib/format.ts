@@ -9,6 +9,18 @@ export function formatMoney(amount: number, currency: string): string {
   }).format(amount);
 }
 
+/** One sentence for the only question that matters: is there money left this month? */
+export function monthVerdict(income: number, expenses: number, currency: string): string {
+  const leftCents = Math.round(income * 100) - Math.round(expenses * 100);
+  if (leftCents > 0) {
+    return `Ce mois-ci, il reste ${formatMoney(leftCents / 100, currency)} après les dépenses.`;
+  }
+  if (leftCents < 0) {
+    return `Ce mois-ci, les dépenses dépassent les revenus de ${formatMoney(Math.abs(leftCents) / 100, currency)}.`;
+  }
+  return 'Ce mois-ci, les revenus couvrent exactement les dépenses.';
+}
+
 export function formatMonth(period: string): string {
   const [year, month] = period.split('-').map(Number);
   return new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' })

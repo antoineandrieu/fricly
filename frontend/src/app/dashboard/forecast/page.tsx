@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CalendarDays, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
+import { alertClass, PageHeader, PageLoading } from '@/components/ui/chrome';
 
 type ForecastView = Awaited<ReturnType<typeof api.getForecast>>;
 type Forecast = ForecastView['forecasts'][number];
@@ -38,30 +38,18 @@ export default function ForecastPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-fricly-ink" />
-      </div>
-    );
-  }
+  if (loading) return <PageLoading label="Prévision" />;
 
   if (!data) {
-    return <p role="alert" className="text-sm text-red-700">{error || 'Impossible de charger la prévision.'}</p>;
+    return <p role="alert" className={alertClass}>{error || 'Impossible de charger la prévision.'}</p>;
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-fricly-apricot"><CalendarDays className="h-6 w-6" /></span>
-        <div>
-          <h1 className="text-2xl font-bold text-fricly-ink">Prévision</h1>
-          <p className="text-fricly-ink/70">Le disponible vient des comptes courants jusqu’à la fin du mois. L’autonomie ajoute les livrets et ignore les revenus.</p>
-        </div>
-      </div>
+      <PageHeader title="Prévision" description="Ce qu’il reste sur les comptes courants jusqu’à la fin du mois. Les livrets servent à estimer combien de temps vous tenez, sans compter les revenus à venir." />
 
       {data.margins.length === 0 && data.forecasts.length === 0 ? (
-        <p className="rounded-3xl border border-fricly-ink/10 bg-white px-6 py-8 text-fricly-ink/70">Aucun compte courant visible. Le découvert ne peut pas être calculé.</p>
+        <p className="rounded-3xl border border-fricly-ink/10 bg-white px-6 py-8 text-fricly-ink/70">Ajoutez un compte courant pour voir s’il reste assez jusqu’à la fin du mois.</p>
       ) : (
         data.margins.map((margin) => (
           <section key={margin.currency} className="space-y-4">
@@ -77,38 +65,61 @@ export default function ForecastPage() {
 }
 
 function MarginCards({ margin }: { margin: Margin }) {
+  const spend = margin.safeToSpend;
+  const runway = margin.runwayMonths;
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <article className="rounded-3xl border border-fricly-ink/10 bg-white p-6 shadow-sm">
-        <h2 className="text-sm font-semibold text-fricly-ink/70">Disponible {margin.currency}</h2>
-        <p className="mt-2 text-lg font-semibold text-fricly-ink">{safeToSpendText(margin)}</p>
+      <article className={`rounded-3xl border border-fricly-ink/10 bg-white p-6 shadow-sm ${spend !== null && spend < 0 ? 'border-l-4 border-l-fricly-apricot' : ''}`}>
+        <h2 className="text-sm font-semibold">Disponible {margin.currency}</h2>
+        {spend === null ? (
+          <p className="mt-2 text-lg font-semibold">Aucun compte courant. Le disponible ne se calcule pas.</p>
+        ) : (
+          <>
+            <p className="mt-2 text-4xl font-black tabular-nums tracking-tight">{formatMoney(spend, margin.currency)}</p>
+            <p className="mt-2 text-sm text-fricly-ink/70">{spend < 0 ? 'Les engagements dépassent le solde.' : 'À dépenser sans découvert d’ici la fin du mois.'}</p>
+          </>
+        )}
       </article>
-      <article className="rounded-3xl border border-fricly-ink/10 bg-white p-6 shadow-sm">
-        <h2 className="text-sm font-semibold text-fricly-ink/70">Autonomie {margin.currency}</h2>
-        <p className="mt-2 text-lg font-semibold text-fricly-ink">{runwayText(margin)}</p>
-        {margin.runwayMonths !== null && (
-          <p className="mt-2 text-sm text-fricly-ink/70">
-            {formatMoney(margin.liquidBalance, margin.currency)} sur les comptes courants et les livrets, pour {formatMoney(margin.monthlyCommitments, margin.currency)} de dépenses récurrentes par mois. Les placements ne sont pas comptés.
-          </p>
+      <article className="rounded-3xl bg-fricly-lilac p-6 shadow-sm">
+        <h2 className="text-sm font-semibold">Autonomie {margin.currency}</h2>
+        {runway === null ? (
+          <p className="mt-2 text-lg font-semibold">Aucune dépense récurrente. L’autonomie ne se calcule pas.</p>
+        ) : (
+          <>
+            <p className="mt-2 text-4xl font-black tabular-nums tracking-tight">{formatMonths(runway)}</p>
+            <p className="mt-2 text-sm">Sans revenu. {formatMoney(margin.liquidBalance, margin.currency)} sur les comptes courants et les livrets, pour {formatMoney(margin.monthlyCommitments, margin.currency)} de dépenses récurrentes par mois. Les placements ne sont pas comptés.</p>
+          </>
         )}
       </article>
     </div>
   );
 }
 
-function safeToSpendText(margin: Margin) {
-  if (margin.safeToSpend === null) return 'Aucun compte courant. Le disponible ne se calcule pas.';
-  if (margin.safeToSpend < 0) return `Les engagements dépassent le solde de ${formatMoney(Math.abs(margin.safeToSpend), margin.currency)}.`;
-  return `${formatMoney(margin.safeToSpend, margin.currency)} à dépenser sans découvert d’ici la fin du mois.`;
-}
+type ForecastDay = Forecast['days'][number];
 
-function runwayText(margin: Margin) {
-  if (margin.runwayMonths === null) return 'Aucune dépense récurrente. L’autonomie ne se calcule pas.';
-  return `${formatMonths(margin.runwayMonths)} sans revenu.`;
+function forecastRows(days: ForecastDay[]) {
+  const rows: Array<{ kind: 'day'; day: ForecastDay } | { kind: 'quiet'; from: string; to: string; count: number; balance: number }> = [];
+  let quiet: ForecastDay[] = [];
+  const flush = () => {
+    if (quiet.length === 0) return;
+    if (quiet.length === 1) rows.push({ kind: 'day', day: quiet[0] });
+    else rows.push({ kind: 'quiet', from: quiet[0].date, to: quiet[quiet.length - 1].date, count: quiet.length, balance: quiet[quiet.length - 1].balance });
+    quiet = [];
+  };
+  days.forEach((day, index) => {
+    const edge = index === 0 || index === days.length - 1;
+    if (edge || day.movements.length > 0 || day.balance < 0) {
+      flush();
+      rows.push({ kind: 'day', day });
+    } else quiet.push(day);
+  });
+  flush();
+  return rows;
 }
 
 function ForecastCard({ forecast }: { forecast: Forecast }) {
   const lastDay = forecast.days[forecast.days.length - 1]?.date;
+  const rows = forecastRows(forecast.days);
   return (
     <section className="space-y-4">
       <div className={`rounded-3xl border border-fricly-ink/10 bg-white p-6 shadow-sm ${forecast.shortfallDate ? 'border-l-4 border-l-fricly-apricot' : ''}`}>
@@ -135,17 +146,23 @@ function ForecastCard({ forecast }: { forecast: Forecast }) {
             </tr>
           </thead>
           <tbody>
-            {forecast.days.map((day) => (
-              <tr key={day.date} className="border-b border-fricly-ink/10 last:border-b-0">
-                <th scope="row" className="px-6 py-3 font-medium">{formatDate(day.date)}</th>
+            {rows.map((row) => row.kind === 'quiet' ? (
+              <tr key={`${row.from}-${row.to}`} className="border-b border-fricly-ink/10 bg-fricly-canvas last:border-b-0">
+                <th scope="row" className="px-6 py-3 font-medium">{row.count} jours sans mouvement</th>
+                <td className="px-6 py-3 text-fricly-ink/70">Du {formatDate(row.from)} au {formatDate(row.to)}</td>
+                <td className="px-6 py-3 text-right font-semibold tabular-nums">{formatMoney(row.balance, forecast.currency)} inchangé</td>
+              </tr>
+            ) : (
+              <tr key={row.day.date} className={`border-b border-fricly-ink/10 last:border-b-0 ${row.day.balance < 0 ? 'bg-fricly-apricot/40' : ''}`}>
+                <th scope="row" className="px-6 py-3 font-medium">{formatDate(row.day.date)}</th>
                 <td className="px-6 py-3 text-fricly-ink/70">
-                  {day.movements.length === 0
+                  {row.day.movements.length === 0
                     ? 'Aucun'
-                    : day.movements.map((movement) => `${movement.label} ${formatMoney(movement.amount, forecast.currency)}`).join(', ')}
+                    : row.day.movements.map((movement) => `${movement.label} ${formatMoney(movement.amount, forecast.currency)}`).join(', ')}
                 </td>
-                <td className="px-6 py-3 text-right font-semibold">
-                  {formatMoney(day.balance, forecast.currency)}
-                  {day.balance < 0 ? ' Découvert' : ''}
+                <td className="px-6 py-3 text-right font-semibold tabular-nums">
+                  {formatMoney(row.day.balance, forecast.currency)}
+                  {row.day.balance < 0 ? ' Découvert' : ''}
                 </td>
               </tr>
             ))}

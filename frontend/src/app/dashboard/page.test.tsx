@@ -36,6 +36,7 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Courses')).toBeInTheDocument();
     expect(screen.getByText('Dans le budget')).toBeInTheDocument();
     expect(screen.getByText('Boulangerie')).toBeInTheDocument();
+    expect(screen.getByText(/les dépenses dépassent les revenus/i)).toBeInTheDocument();
     expect(screen.getByText(/-4,50/)).toBeInTheDocument();
     expect(api.getDashboard).toHaveBeenCalledWith('2026-12');
   });
@@ -43,7 +44,8 @@ describe('DashboardPage', () => {
   it('marks unavailable flows instead of showing zero', async () => {
     api.getDashboard.mockResolvedValue(snapshot({ flows: { income: 0, expenses: 0, currency: 'EUR', unavailable: true }, availability: { balance: 'available', flows: 'unavailable', budgets: 'available' } }));
     render(<DashboardPage />);
-    await waitFor(() => expect(screen.getAllByText('Donnée indisponible').length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText('Pas disponible pour le moment.').length).toBeGreaterThan(0));
+    expect(screen.queryByText(/ce mois-ci/i)).not.toBeInTheDocument();
   });
 
   it('shows an error with retry', async () => {

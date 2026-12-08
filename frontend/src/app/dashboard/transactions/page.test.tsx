@@ -51,14 +51,14 @@ describe('TransactionsPage CSV import', () => {
   it('hides the import button when no account is writable', async () => {
     mockData([account('a1', 'Compte de Bob', 'VIEWER')]);
     render(<TransactionsPage />);
-    await screen.findByText(/total transactions/i);
+    await screen.findByRole('heading', { name: 'Opérations' });
     expect(screen.queryByRole('button', { name: /importer un csv/i })).not.toBeInTheDocument();
   });
 
   it('hides the import button when there is no account at all', async () => {
     mockData([]);
     render(<TransactionsPage />);
-    await screen.findByText(/total transactions/i);
+    await screen.findByRole('heading', { name: 'Opérations' });
     expect(screen.queryByRole('button', { name: /importer un csv/i })).not.toBeInTheDocument();
   });
 
@@ -88,7 +88,7 @@ describe('TransactionsPage CSV import', () => {
     ]);
     await waitFor(() => expect(api.getTransactions).toHaveBeenCalledTimes(2));
     expect((await screen.findAllByText('Coffee', { selector: 'p' })).length).toBeGreaterThan(0);
-    expect(screen.getByText('2 total transactions')).toBeInTheDocument();
+    expect(screen.getByText('2 opérations')).toBeInTheDocument();
   });
 
   it('keeps a denied import visible and does not reload the list', async () => {

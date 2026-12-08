@@ -43,7 +43,7 @@ describe('AccountsPage family sharing', () => {
     ]);
   });
 
-  const card = (name: string) => screen.getByText(name).closest('[data-testid="account-card"]') as HTMLElement;
+  const card = (name: string) => screen.getByRole('heading', { name }).closest('[data-testid="account-card"]') as HTMLElement;
 
   it('renders Privé, Partagé, Joint and Compte enfant badges', async () => {
     renderPage();
@@ -81,7 +81,7 @@ describe('AccountsPage family sharing', () => {
     api.grantAccountAccess.mockResolvedValue({});
     api.revokeAccountAccess.mockResolvedValue({});
     renderPage();
-    await screen.findByText('Courant');
+    await screen.findByRole('heading', { name: 'Courant' });
     fireEvent.click(within(card('Courant')).getByRole('button', { name: /partager/i }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByLabelText('Toute la famille'));

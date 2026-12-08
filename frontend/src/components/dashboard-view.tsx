@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '@/lib/api';
-import { formatMoney, formatMonth } from '@/lib/format';
+import { formatMoney, formatMonth, monthVerdict } from '@/lib/format';
 import { buildDemoSnapshot } from '@/lib/demo-dashboard';
 import type { DashboardSnapshot } from '@/types';
 import { DataState, type DataStatus } from '@/components/ui/data-state';
@@ -21,6 +21,25 @@ function currentPeriod(): string {
 
 const card = 'rounded-3xl border border-fricly-ink/10 p-5 sm:p-6';
 const money = 'tabular-nums font-black tracking-tight';
+
+function shortMonth(period: string) {
+  const [year, month] = period.split('-').map(Number);
+  return new Intl.DateTimeFormat('fr-FR', { month: 'short', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(year, month - 1, 1)))
+    .replace('.', '');
+}
+
+function TrendTip({ active, payload }: { active?: boolean; payload?: Array<{ payload: { month: string; income: number; expenses: number; currency: string } }> }) {
+  const row = payload?.[0]?.payload;
+  if (!active || !row) return null;
+  return (
+    <div className="rounded-2xl border border-fricly-ink/10 bg-white px-3 py-2 text-sm text-fricly-ink">
+      <p className="font-semibold capitalize">{formatMonth(row.month)}</p>
+      <p>Revenus {formatMoney(row.income, row.currency)}</p>
+      <p>Dépenses {formatMoney(row.expenses, row.currency)}</p>
+    </div>
+  );
+}
 
 export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
   const maxPeriod = currentPeriod();
@@ -59,6 +78,9 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
         <div>
           <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Vue d’ensemble</h1>
           <p className="mt-1 text-sm capitalize text-fricly-ink/70">{formatMonth(period)}</p>
+          {status === 'ready' && data && data.availability.flows === 'available' && (
+            <p className="mt-2 max-w-xl text-lg font-semibold">{monthVerdict(data.flows.income, data.flows.expenses, data.flows.currency)}</p>
+          )}
         </div>
         <PeriodPicker value={period} max={maxPeriod} onChange={setPeriod} />
       </div>
@@ -91,16 +113,20 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
           <section aria-labelledby="trend-title" className={`${card} bg-white`}>
             <h2 id="trend-title" className="text-lg font-bold">Revenus et dépenses</h2>
             <p className="text-sm text-fricly-ink/70">Six derniers mois</p>
-            <DataState status={flowsStatus === 'unavailable' ? 'unavailable' : status === 'ready' && data!.trends.length === 0 ? 'empty' : flowsStatus} label="Graphique" onRetry={load}>
+            <DataState status={flowsStatus === 'unavailable' ? 'unavailable' : status === 'ready' && data!.trends.length === 0 ? 'empty' : flowsStatus} label="Graphique" emptyText="Pas encore assez d’opérations pour comparer les mois." onRetry={load}>
               {data && (
                 <>
+                  <ul className="mt-3 flex flex-wrap gap-4 text-sm font-semibold">
+                    <li className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm border border-fricly-ink bg-fricly-lime" aria-hidden="true" />Revenus</li>
+                    <li className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm border border-fricly-ink bg-fricly-apricot" aria-hidden="true" />Dépenses</li>
+                  </ul>
                   <div className="mt-4 h-64" aria-hidden="true">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={data.trends}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#231B2C22" vertical={false} />
-                        <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="#231B2C" />
+                        <XAxis dataKey="month" tickFormatter={shortMonth} tick={{ fontSize: 12 }} stroke="#231B2C" />
                         <YAxis tick={{ fontSize: 12 }} stroke="#231B2C" width={48} />
-                        <Tooltip />
+                        <Tooltip content={<TrendTip />} />
                         <Bar dataKey="income" name="Revenus" fill="#D8F781" stroke="#231B2C" radius={[6, 6, 0, 0]} />
                         <Bar dataKey="expenses" name="Dépenses" fill="#F7B58F" stroke="#231B2C" radius={[6, 6, 0, 0]} />
                       </BarChart>
@@ -132,7 +158,7 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
           <section aria-labelledby="budgets-title" className={`${card} bg-fricly-lilac`}>
             <h2 id="budgets-title" className="text-lg font-bold">Budgets</h2>
             <div className="mt-3">
-              <DataState status={budgetsStatus} label="Budgets" onRetry={load}>
+              <DataState status={budgetsStatus} label="Budgets" emptyText="Pas encore de budget. Ouvrez Budgets pour en poser un." onRetry={load}>
                 <ul className="space-y-4">
                   {data?.budgets.map((budget) => (
                     <li key={budget.id}>
@@ -147,9 +173,9 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
           </section>
 
           <section aria-labelledby="recent-title" className={`${card} bg-white`}>
-            <h2 id="recent-title" className="text-lg font-bold">Transactions récentes</h2>
+            <h2 id="recent-title" className="text-lg font-bold">Dernières opérations</h2>
             <div className="mt-3">
-              <DataState status={recentStatus} label="Transactions" onRetry={load}>
+              <DataState status={recentStatus} label="Opérations" emptyText="Aucune opération ce mois-ci." onRetry={load}>
                 <ul className="divide-y divide-fricly-ink/10">
                   {data?.recentTransactions.map((transaction) => (
                     <li key={transaction.id} className="flex items-center justify-between gap-3 py-3">

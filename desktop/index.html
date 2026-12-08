@@ -13,9 +13,9 @@
         <p class="mark" aria-hidden="true">F</p>
         <h1>Ouvrir Fricly</h1>
         <p class="lead">
-          Cette fenêtre affiche votre Fricly. Elle ne copie pas vos comptes.
+          Collez l’adresse du site Fricly de votre maison. Cette fenêtre l’affiche, elle ne copie pas vos comptes.
         </p>
-        <label for="server-url">Adresse du serveur</label>
+        <label for="server-url">Adresse de votre Fricly</label>
         <input
           id="server-url"
           name="server-url"
@@ -24,8 +24,10 @@
           autocomplete="url"
           spellcheck="false"
           required
+          placeholder="https://fricly.exemple.fr"
           value="http://localhost:3000"
         />
+        <p class="hint">Elle commence par http:// ou https://. Sur cet ordinateur, c’est souvent http://localhost:3000.</p>
         <p id="server-status" role="status"></p>
         <button type="submit" id="open-server">Ouvrir</button>
       </form>

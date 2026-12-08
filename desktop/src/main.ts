@@ -8,9 +8,12 @@ const status = document.querySelector<HTMLElement>("#server-status");
 const button = document.querySelector<HTMLButtonElement>("#open-server");
 
 function messageFrom(error: unknown): string {
-  if (typeof error === "string" && error.trim()) return error;
-  if (error instanceof Error && error.message.trim()) return error.message;
-  return "Impossible d'ouvrir Fricly.";
+  const raw = typeof error === "string" ? error : error instanceof Error ? error.message : "";
+  const trimmed = raw.trim();
+  if (!trimmed || /invoke|undefined|TypeError|NetworkError/i.test(trimmed)) {
+    return "Impossible d'ouvrir Fricly. Vérifiez l'adresse, ou rouvrez l'application.";
+  }
+  return trimmed;
 }
 
 function setStatus(message: string) {

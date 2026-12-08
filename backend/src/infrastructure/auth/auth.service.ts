@@ -12,7 +12,7 @@ export class AuthService {
   async register(email: string, password: string, name: string) {
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
-      throw new ConflictException('Email already registered');
+      throw new ConflictException('Un compte existe déjà avec cet e-mail.');
     }
 
     const passwordHash = this.simpleHash(password);
@@ -27,12 +27,12 @@ export class AuthService {
   async login(email: string, password: string) {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException('E-mail ou mot de passe incorrect.');
     }
 
     const hash = this.simpleHash(password);
     if (hash !== user.passwordHash) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException('E-mail ou mot de passe incorrect.');
     }
 
     const token = this.generateToken(user.id, user.email);

@@ -4,7 +4,7 @@ import { Landmark, PieChart, Server, Users } from 'lucide-react';
 import { AuthRedirect } from '@/components/auth-redirect';
 import { WalletMascot } from '@/components/ui/wallet-mascot';
 import { loginHref } from '@/lib/auth-entry';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, monthVerdict } from '@/lib/format';
 
 export const metadata: Metadata = {
   title: 'Fricly — Les finances de la famille, sans prise de tête',
@@ -16,12 +16,12 @@ const features = [
   {
     icon: Users,
     chip: 'bg-fricly-lilac',
-    title: 'Un foyer, plusieurs regards',
+    title: 'Toute la maison, chacun son accès',
     text: 'Partagez des comptes avec votre famille. Chacun a un rôle : propriétaire, lecture seule, ou compte d’enfant suivi par un tuteur.',
   },
   {
     icon: PieChart,
-    chip: 'bg-fricly-lime',
+    chip: 'bg-fricly-lilac',
     title: 'Budgets lisibles',
     text: 'Un budget par catégorie, un état écrit en toutes lettres : dans le budget, proche de la limite, dépassé.',
   },
@@ -29,7 +29,7 @@ const features = [
     icon: Landmark,
     chip: 'bg-fricly-apricot',
     title: 'Vos banques, à votre façon',
-    text: 'Importez un CSV en quelques secondes, ou branchez Enable Banking, derrière une couche indépendante du fournisseur.',
+    text: 'Importez le relevé de votre banque, ou branchez-la directement. Rien ne part chez un fournisseur que vous n’avez pas choisi.',
   },
   {
     icon: Server,
@@ -42,10 +42,10 @@ const features = [
 const steps = [
   {
     title: 'Rassemblez vos comptes',
-    text: 'Un fichier CSV, ou votre propre accès bancaire. Rien n’est envoyé à un fournisseur que vous n’avez pas choisi.',
+    text: 'Le relevé de votre banque, ou votre accès bancaire. Rien n’est envoyé à un fournisseur que vous n’avez pas choisi.',
   },
   {
-    title: 'Ouvrez le foyer',
+    title: 'Invitez la maison',
     text: 'Invitez les personnes concernées et donnez à chacune le droit qui lui correspond.',
   },
   {
@@ -106,6 +106,7 @@ export default function Home() {
               </div>
               <p className="mt-1 text-3xl font-black tabular-nums tracking-tight sm:text-4xl">{formatMoney(8420, 'EUR')}</p>
               <p className="mt-1 text-sm">Décembre 2026</p>
+              <p className="mt-2 text-sm font-semibold">{monthVerdict(4850, 3275, 'EUR')}</p>
             </div>
             <div className="mt-3 grid min-w-0 grid-cols-2 gap-3">
               <div className="min-w-0 rounded-2xl border border-fricly-ink/10 p-3 sm:p-4">
@@ -146,7 +147,7 @@ export default function Home() {
 
         <section id="fonctionnalites" aria-labelledby="features-title" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6 sm:py-20">
           <h2 id="features-title" className="text-balance text-2xl font-black tracking-tight sm:text-3xl">Ce que Fricly fait déjà</h2>
-          <p className="mt-3 max-w-2xl text-fricly-ink/80">Le suivi du mois, le partage du foyer, et l’import de vos opérations. Rien de plus, rien de caché.</p>
+          <p className="mt-3 max-w-2xl text-fricly-ink/80">Le suivi du mois, le partage en famille, et l’import de vos opérations. Rien de plus, rien de caché.</p>
           <ul className="mt-8 grid gap-4 sm:grid-cols-2">
             {features.map(({ icon: Icon, chip, title, text }) => (
               <li key={title} className="rounded-3xl border border-fricly-ink/10 bg-white p-6">
@@ -166,7 +167,7 @@ export default function Home() {
             <ol className="mt-8 grid gap-4 md:grid-cols-3">
               {steps.map((step, index) => (
                 <li key={step.title} className="rounded-3xl border border-fricly-ink/10 bg-white p-6">
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-fricly-lime text-sm font-black shadow-[inset_0_0_0_1.5px_#231B2C]">{index + 1}</span>
+                  <span className="grid h-11 w-11 place-items-center rounded-full bg-fricly-ink text-sm font-black text-fricly-canvas">{index + 1}</span>
                   <h3 className="mt-4 text-lg font-bold">{step.title}</h3>
                   <p className="mt-1 leading-relaxed text-fricly-ink/80">{step.text}</p>
                 </li>
@@ -191,10 +192,7 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-4 pb-6 pt-12 sm:px-6 sm:pt-16">
           <div className="flex flex-col gap-12 lg:flex-row lg:items-start lg:justify-between">
             <div className="max-w-md">
-              <div className="flex items-center gap-4">
-                <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-2xl bg-fricly-lime text-2xl font-black text-fricly-ink shadow-[inset_0_0_0_1.5px_#231B2C]">F</span>
-                <WalletMascot className="h-16 w-20" />
-              </div>
+              <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-2xl bg-fricly-lime text-2xl font-black text-fricly-ink shadow-[inset_0_0_0_1.5px_#231B2C]">F</span>
               <p className="mt-6 text-3xl font-black leading-tight tracking-tight sm:text-4xl">Les finances de la famille, sans prise de tête.</p>
               <p className="mt-3 text-fricly-canvas/75">Open source et auto-hébergé. Vos comptes restent chez vous.</p>
             </div>

@@ -19,9 +19,9 @@ describe('DashboardLayout sidebar', () => {
     const sidebar = screen.getByRole('navigation', { name: 'Navigation principale' });
 
     expect(within(sidebar).getByRole('link', { name: /Vue d’ensemble/ })).toHaveAttribute('href', '/dashboard');
-    expect(within(sidebar).getByRole('link', { name: /Transactions/ })).toHaveAttribute('href', '/dashboard/transactions');
+    expect(within(sidebar).getByRole('link', { name: /Opérations/ })).toHaveAttribute('href', '/dashboard/transactions');
     expect(within(sidebar).getByRole('link', { name: /Budgets/ })).toHaveAttribute('href', '/dashboard/budgets');
-    expect(within(sidebar).getByRole('link', { name: /Récurrences/ })).toHaveAttribute('href', '/dashboard/recurring');
+    expect(within(sidebar).getByRole('link', { name: /Dépenses régulières/ })).toHaveAttribute('href', '/dashboard/recurring');
     expect(within(sidebar).getByRole('link', { name: /Prévision/ })).toHaveAttribute('href', '/dashboard/forecast');
     expect(within(sidebar).getByRole('link', { name: /Scénario/ })).toHaveAttribute('href', '/dashboard/scenarios');
     expect(within(sidebar).getByRole('link', { name: /Épargne/ })).toHaveAttribute('href', '/dashboard/savings');
@@ -29,7 +29,7 @@ describe('DashboardLayout sidebar', () => {
     expect(within(sidebar).getByRole('link', { name: /Comptes/ })).toHaveAttribute('href', '/dashboard/accounts');
     expect(within(sidebar).getByRole('link', { name: /Famille/ })).toHaveAttribute('href', '/dashboard/family');
     expect(within(sidebar).getByRole('link', { name: /Budgets/ })).toHaveAttribute('aria-current', 'page');
-    expect(within(sidebar).getByRole('link', { name: /Transactions/ })).not.toHaveAttribute('aria-current');
+    expect(within(sidebar).getByRole('link', { name: /Opérations/ })).not.toHaveAttribute('aria-current');
   });
 
   it('shows the signed-in user and logs out from the sidebar', () => {

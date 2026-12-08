@@ -6,6 +6,15 @@ import { useHousehold } from '@/contexts/household-context';
 import { Account, HouseholdMember } from '@/types';
 import { Wallet, RefreshCw, Plus, Loader2, Building2, Share2 } from 'lucide-react';
 import { ShareDialog } from './share-dialog';
+import { alertClass, PageHeader, PageLoading, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
+
+const ACCOUNT_LABELS: Record<Account['type'], string> = {
+  CURRENT: 'Courant',
+  SAVINGS: 'Épargne',
+  CREDIT: 'Crédit',
+  INVESTMENT: 'Investissement',
+  OTHER: 'Autre',
+};
 
 type Visibility = 'Privé' | 'Partagé' | 'Joint' | 'Compte enfant';
 
@@ -29,6 +38,7 @@ export default function AccountsPage() {
   const [connectNotice, setConnectNotice] = useState('');
   const [members, setMembers] = useState<HouseholdMember[]>([]);
   const [sharingId, setSharingId] = useState<string | null>(null);
+  const [accountsError, setAccountsError] = useState('');
   const sharing = accounts.find((account) => account.id === sharingId) ?? null;
   const { activeHouseholdId } = useHousehold();
   const activeRef = useRef(activeHouseholdId);
@@ -47,8 +57,9 @@ export default function AccountsPage() {
       setAccounts(accountData);
       setConnections(connectionData);
       setMembers(memberData);
-    } catch (err) {
-      console.error(err);
+      setAccountsError('');
+    } catch {
+      setAccountsError('Impossible de charger les comptes.');
     } finally {
       if (activeRef.current === householdId) setLoading(false);
     }
@@ -126,41 +137,35 @@ export default function AccountsPage() {
     }).format(amount);
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-fricly-ink" />
-      </div>
-    );
-  }
+  if (loading) return <PageLoading label="Comptes" />;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-fricly-ink">Comptes</h1>
-          <p className="text-fricly-ink/70">Vos comptes bancaires connectés</p>
-        </div>
-        <button
-          type="button"
-          onClick={handleConnect}
-          disabled={connecting}
-          className="flex items-center gap-2 px-4 py-2 bg-fricly-ink text-white rounded-xl hover:bg-fricly-ink/90 transition-colors disabled:opacity-50"
-        >
-          {connecting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-          Ajouter un compte
-        </button>
-      </div>
-      {connectError && <p role="alert" className="text-sm text-red-700">{connectError}</p>}
+      <PageHeader
+        title="Comptes"
+        description="Les comptes bancaires de la maison"
+        action={(
+          <button type="button" onClick={handleConnect} disabled={connecting} className={primaryButtonClass}>
+            {connecting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+            Ajouter un compte
+          </button>
+        )}
+      />
+      {connectError && <p role="alert" className={alertClass}>{connectError}</p>}
       {connectNotice && <p role="status" className="text-sm text-fricly-ink/70">{connectNotice}</p>}
 
-      {accounts.length === 0 ? (
+      {accountsError && accounts.length === 0 ? (
+        <div role="alert" className={alertClass}>
+          <p>{accountsError}</p>
+          <button type="button" onClick={() => void loadAccounts()} className={`${secondaryButtonClass} mt-3`}>Réessayer</button>
+        </div>
+      ) : accounts.length === 0 ? (
         <div className="bg-white p-12 rounded-3xl border border-dashed border-fricly-ink/30 text-center">
           <Building2 className="w-12 h-12 text-fricly-ink/60 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-fricly-ink mb-2">Aucun compte pour le moment</h3>
-          <p className="text-fricly-ink/70 mb-4">Connectez un compte bancaire pour suivre vos finances</p>
-          <button type="button" onClick={handleConnect} disabled={connecting} className="px-4 py-2 bg-fricly-ink text-white rounded-xl hover:bg-fricly-ink/90 disabled:opacity-50">
-            Connecter une banque
+          <p className="text-fricly-ink/70 mb-4">Ajoutez un compte pour voir où part l’argent de la maison.</p>
+          <button type="button" onClick={handleConnect} disabled={connecting} className={primaryButtonClass}>
+            Ajouter un compte
           </button>
         </div>
       ) : (
@@ -173,13 +178,13 @@ export default function AccountsPage() {
                 </div>
                 <div className="flex-1">
                   <h3 className="font-semibold text-fricly-ink">{account.name}</h3>
-                  <p className="text-sm text-fricly-ink/70">{account.displayName || account.type}</p>
+                  <p className="text-sm text-fricly-ink/70">{account.displayName || ACCOUNT_LABELS[account.type]}</p>
                 </div>
                 <span className="rounded-full bg-fricly-lilac px-2 py-0.5 text-xs font-medium text-fricly-ink">{visibilityOf(account, members)}</span>
               </div>
 
               <div className="mb-4">
-                <p className="text-3xl font-bold text-fricly-ink">
+                <p className="text-3xl font-black tabular-nums tracking-tight">
                   {formatCurrency(account.balance, account.currency)}
                 </p>
                 {account.iban && (
@@ -190,7 +195,7 @@ export default function AccountsPage() {
               <button
                 onClick={() => handleSync(account.id)}
                 disabled={syncing === account.id}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2 text-fricly-ink/80 hover:bg-fricly-lilac rounded-xl transition-colors disabled:opacity-50"
+                className={`${secondaryButtonClass} w-full`}
               >
                 <RefreshCw className={`w-4 h-4 ${syncing === account.id ? 'animate-spin' : ''}`} />
                 {syncing === account.id ? 'Synchronisation…' : 'Synchroniser'}
@@ -198,7 +203,7 @@ export default function AccountsPage() {
               {account.myRole === 'OWNER' && (
                 <button
                   onClick={() => setSharingId(account.id)}
-                  className="mt-2 w-full flex items-center justify-center gap-2 px-4 py-2 text-fricly-ink hover:bg-fricly-lilac rounded-xl transition-colors"
+                  className={`${secondaryButtonClass} mt-2 w-full`}
                 >
                   <Share2 className="w-4 h-4" />
                   Partager

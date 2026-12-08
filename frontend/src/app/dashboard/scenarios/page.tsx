@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { GitCompare, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
+import { alertClass, fieldClass, PageHeader, PageLoading } from '@/components/ui/chrome';
 
 type Suggestions = Awaited<ReturnType<typeof api.getScenarioSuggestions>>;
 type Suggestion = Suggestions['suggestions'][number];
 type Projection = Awaited<ReturnType<typeof api.previewScenario>>;
 
-const inputClass = 'w-full rounded-xl border border-fricly-ink/30 px-4 py-2 focus:ring-2 focus:ring-fricly-ink';
+const inputClass = fieldClass;
 
 function amountToField(value: number | null) {
   if (value === null) return '';
@@ -107,28 +107,16 @@ export default function ScenarioPage() {
     setProject('0');
   }
 
-  if (loading) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-fricly-ink" />
-      </div>
-    );
-  }
+  if (loading) return <PageLoading label="Scénario" />;
 
   const ready = projection !== null;
   const incomplete = !ready && !error;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-fricly-lilac"><GitCompare className="h-6 w-6" /></span>
-        <div>
-          <h1 className="text-2xl font-bold text-fricly-ink">Scénario</h1>
-          <p className="text-fricly-ink/70">Compare les 12 prochains mois sans projet et avec un projet payé aujourd’hui. Rien n’est enregistré. Hors rendement et inflation.</p>
-        </div>
-      </div>
+      <PageHeader title="Scénario" description="Comparez les 12 prochains mois, avec ou sans une grosse dépense aujourd’hui. Rien n’est enregistré." />
 
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className={alertClass}>{error}</p>}
 
       <form className="grid gap-4 rounded-3xl border border-fricly-ink/10 bg-white p-6 shadow-sm md:grid-cols-2" onSubmit={(event) => event.preventDefault()}>
         {suggestions.length > 1 && (
@@ -186,8 +174,8 @@ function IndependenceCard({ projection, currency }: { projection: Projection; cu
         <p className="mt-2 text-lg font-semibold text-fricly-ink">Sans dépenses mensuelles, l’indépendance ne se calcule pas.</p>
       ) : (
         <>
-          <p className="mt-2 text-lg font-semibold text-fricly-ink">Cible {formatMoney(plan.target, currency)}, soit 25 fois les dépenses annuelles, sans rendement.</p>
-          <p className="mt-2 text-sm text-fricly-ink/70">Sans projet : {independencePhrase(plan.withoutMonths)} Avec le projet : {independencePhrase(plan.withMonths)}</p>
+          <p className="mt-2 text-3xl font-black tabular-nums tracking-tight">{formatMoney(plan.target, currency)}</p>
+          <p className="mt-2 text-sm text-fricly-ink/70">Cible : 25 fois les dépenses annuelles, sans rendement. Sans projet : {independencePhrase(plan.withoutMonths)} Avec le projet : {independencePhrase(plan.withMonths)}</p>
         </>
       )}
     </article>
@@ -213,14 +201,24 @@ function ProjectionResult({ projection, currency }: { projection: Projection; cu
     <section className="space-y-4">
       <div className={`rounded-3xl border border-fricly-ink/10 bg-white p-6 shadow-sm ${shortfall !== null ? 'border-l-4 border-l-fricly-apricot' : ''}`}>
         <h2 className="text-sm font-semibold text-fricly-ink/70">Trajectoires {currency}</h2>
-        <p className="mt-2 text-lg font-semibold text-fricly-ink">
+        <p className="mt-2 text-sm text-fricly-ink/70">
           {projection.monthlyCapacity < 0
             ? `Les dépenses dépassent les revenus de ${formatMoney(Math.abs(projection.monthlyCapacity), currency)} par mois.`
             : `Capacité d’épargne : ${formatMoney(projection.monthlyCapacity, currency)} par mois.`}
         </p>
-        <p className="mt-2 text-sm text-fricly-ink/70">
-          Dans 12 mois : {formatMoney(projection.withoutEnd, currency)} sans projet, {formatMoney(projection.withEnd, currency)} avec le projet.
-          {' '}
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl bg-fricly-canvas p-4">
+            <p className="text-sm font-semibold">Sans projet</p>
+            <p className="mt-1 text-2xl font-black tabular-nums tracking-tight">{formatMoney(projection.withoutEnd, currency)}</p>
+            <p className="text-xs text-fricly-ink/70">Dans 12 mois</p>
+          </div>
+          <div className="rounded-2xl bg-fricly-lilac p-4">
+            <p className="text-sm font-semibold">Avec le projet</p>
+            <p className="mt-1 text-2xl font-black tabular-nums tracking-tight">{formatMoney(projection.withEnd, currency)}</p>
+            <p className="text-xs text-fricly-ink/70">Dans 12 mois · Projection</p>
+          </div>
+        </div>
+        <p className="mt-3 text-sm text-fricly-ink/70">
           {shortfall === null
             ? 'Le projet ne passe pas sous zéro sur ces 12 mois.'
             : shortfall === 0
@@ -243,7 +241,7 @@ function ProjectionResult({ projection, currency }: { projection: Projection; cu
           </thead>
           <tbody>
             {projection.months.map((month) => (
-              <tr key={month.month} className="border-b border-fricly-ink/10 last:border-b-0">
+              <tr key={month.month} className={`border-b border-fricly-ink/10 last:border-b-0 ${month.with < 0 ? 'bg-fricly-apricot/40' : ''}`}>
                 <th scope="row" className="px-6 py-3 font-medium">{monthLabel(month.month)}</th>
                 <td className="px-6 py-3 text-right">{formatMoney(month.without, currency)}</td>
                 <td className="px-6 py-3 text-right font-semibold">

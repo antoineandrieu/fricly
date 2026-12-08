@@ -68,7 +68,7 @@ describe('AccountsPage', () => {
 
     render(<AccountsPage />);
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Ce compte est déjà connecté.');
+    expect(await screen.findByText('Ce compte est déjà connecté.')).toBeInTheDocument();
     window.history.pushState({}, '', '/');
   });
 });

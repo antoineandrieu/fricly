@@ -48,7 +48,7 @@ async function request<T>(path: string, options: RequestInit = {}, householdId?:
   try {
     response = await fetch(`${API_URL}${path}`, { ...options, headers });
   } catch {
-    throw new ApiError('Impossible de joindre l’API.', 0);
+    throw new ApiError('Fricly ne répond pas. Réessayez dans un moment.', 0);
   }
 
   if (!response.ok) {
