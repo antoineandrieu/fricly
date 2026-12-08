@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMoney, formatMonth, monthVerdict } from './format';
+import { balanceFreshnessLabel, formatMoney, formatMonth, monthVerdict } from './format';
 
 describe('financial formatters', () => {
   it('formats positive, negative and zero values in French with their actual currency', () => {
@@ -10,6 +10,14 @@ describe('financial formatters', () => {
 
   it('formats an ISO period in French', () => {
     expect(formatMonth('2026-12')).toMatch(/décembre 2026/i);
+  });
+
+  it('keeps an old sync date visible and names a missing one', () => {
+    const asOf = new Date(2026, 10, 1, 12).toISOString();
+    expect(balanceFreshnessLabel(asOf, true)).toBe('Synchronisation ancienne, mise à jour le 01/11/2026.');
+    expect(balanceFreshnessLabel(asOf, false)).toBe('Mis à jour le 01/11/2026.');
+    expect(balanceFreshnessLabel(null, true)).toBe('Pas encore synchronisé.');
+    expect(balanceFreshnessLabel(null, false)).toBeNull();
   });
 
   it('answers whether the month is ahead, behind or even', () => {

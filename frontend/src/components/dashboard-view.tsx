@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '@/lib/api';
-import { formatMoney, formatMonth, monthVerdict } from '@/lib/format';
+import { balanceFreshnessLabel, formatMoney, formatMonth, monthVerdict } from '@/lib/format';
 import { buildDemoSnapshot } from '@/lib/demo-dashboard';
 import type { DashboardSnapshot } from '@/types';
 import { DataState, type DataStatus } from '@/components/ui/data-state';
@@ -104,7 +104,9 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
             <div className="mt-3 min-[360px]:pr-24 sm:pr-40">
               <DataState status={balanceStatus} label="Solde" onRetry={load}>
                 {data?.balance && <p className={`${money} text-3xl min-[400px]:text-4xl sm:text-6xl`}>{formatMoney(data.balance.amount, data.balance.currency)}</p>}
-                {data?.balance?.asOf && <p className="mt-1 text-sm">Mis à jour le {new Date(data.balance.asOf).toLocaleDateString('fr-FR')}</p>}
+                {data?.balance && balanceFreshnessLabel(data.balance.asOf, Boolean(data.balance.stale)) && (
+                  <p className="mt-1 text-sm">{balanceFreshnessLabel(data.balance.asOf, Boolean(data.balance.stale))}</p>
+                )}
               </DataState>
             </div>
             <WalletMascot className="pointer-events-none absolute bottom-3 right-3 hidden h-24 w-28 min-[360px]:block sm:h-32 sm:w-36" />

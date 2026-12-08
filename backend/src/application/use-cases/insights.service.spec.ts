@@ -76,12 +76,36 @@ describe('InsightsService account scoping', () => {
     const snapshot = await service.getDashboard(where('bob'), new Date('2026-02-01T00:00:00Z'));
 
     expect(snapshot.period).toBe('2026-02');
-    expect(snapshot.balance).toMatchObject({ amount: 1000, currency: 'USD' });
+    expect(snapshot.balance).toMatchObject({ amount: 1000, currency: 'USD', asOf: null, stale: true });
     expect(snapshot.flows).toMatchObject({ income: 25, expenses: 5, currency: 'USD', unavailable: false });
     expect(snapshot.trends).toHaveLength(6);
     expect(snapshot.trends.at(-1)).toMatchObject({ month: '2026-02', income: 25, expenses: 5, currency: 'USD' });
     expect(snapshot.recentTransactions.map((transaction) => transaction.id)).toEqual(['feb-expense', 'feb-income', 'january']);
     expect(snapshot.availability).toMatchObject({ balance: 'available', flows: 'available' });
+  });
+
+  it('dates the balance from the oldest visible sync and ignores a hidden account', async () => {
+    const { service, where, data } = setup();
+    const now = Date.now();
+    const day = 24 * 60 * 60 * 1000;
+    data.accounts.find((account) => account.id === 'A')!.lastSyncAt = new Date(now - 2 * day);
+    data.accounts.find((account) => account.id === 'B')!.lastSyncAt = new Date(now - 30 * day);
+
+    const snapshot = await service.getDashboard(where('bob'), new Date('2026-02-01T00:00:00Z'));
+
+    expect(snapshot.balance?.stale).toBe(false);
+    expect(snapshot.balance?.asOf).toBe(new Date(now - 2 * day).toISOString());
+  });
+
+  it('keeps a stale balance and its date instead of hiding the amount', async () => {
+    const { service, where, data } = setup();
+    const old = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+    data.accounts.find((account) => account.id === 'A')!.lastSyncAt = old;
+
+    const snapshot = await service.getDashboard(where('bob'), new Date('2026-02-01T00:00:00Z'));
+
+    expect(snapshot.balance).toMatchObject({ amount: 1000, asOf: old.toISOString(), stale: true });
+    expect(snapshot.availability.balance).toBe('available');
   });
 
   it('keeps zero flows as values instead of marking them unavailable', async () => {

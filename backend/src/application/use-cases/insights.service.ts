@@ -3,10 +3,11 @@ import { BudgetCalculatorService } from '../../domain/services/budget-calculator
 import { InsightGeneratorService, SpendingInsight } from '../../domain/services/insight-generator.service';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import { balanceStamp } from '../../domain/services/balance-freshness';
 
 export interface DashboardSnapshot {
   period: string;
-  balance: { amount: number; currency: string; asOf: string | null } | null;
+  balance: { amount: number; currency: string; asOf: string | null; stale: boolean } | null;
   flows: { income: number; expenses: number; currency: string; unavailable: boolean };
   trends: Array<{ month: string; income: number; expenses: number; currency: string }>;
   budgets: Array<{ id: string; categoryId: string; categoryName: string; spent: number; limit: number; currency: string; status: 'ON_TRACK' | 'NEAR_LIMIT' | 'OVER_LIMIT' }>;
@@ -81,7 +82,7 @@ export class InsightsService {
     const recent = await this.prisma.transaction.findMany({ where: { account: accountWhere }, include: { category: true }, orderBy: { date: 'desc' }, take: 5 });
     return {
       period,
-      balance: accounts.length ? { amount: accounts.reduce((total, account) => total + account.balance, 0), currency, asOf: null } : null,
+      balance: accounts.length ? { amount: accounts.reduce((total, account) => total + account.balance, 0), currency, ...balanceStamp(accounts, new Date()) } : null,
       flows: { income: sum(transactions, true), expenses: sum(transactions, false), currency, unavailable: accounts.length === 0 },
       trends,
       budgets: statuses.map((status) => ({ id: status.budgetId, categoryId: status.categoryId, categoryName: status.categoryName, spent: status.spent, limit: status.budgetAmount, currency, status: status.isOverBudget ? 'OVER_LIMIT' : status.percentage >= 80 ? 'NEAR_LIMIT' : 'ON_TRACK' })),

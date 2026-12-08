@@ -15,7 +15,7 @@ export function buildDemoSnapshot(period: string): DashboardSnapshot {
   const day = (d: number) => new Date(Date.UTC(year, month - 1, d)).toISOString();
   return {
     period,
-    balance: { amount: 8420, currency: 'EUR', asOf: null },
+    balance: { amount: 8420, currency: 'EUR', asOf: new Date().toISOString(), stale: false },
     flows: { income: 4850, expenses: 3275, currency: 'EUR', unavailable: false },
     trends,
     budgets: [

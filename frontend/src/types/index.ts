@@ -221,7 +221,7 @@ export type DashboardAvailability = 'available' | 'unavailable';
 
 export interface DashboardSnapshot {
   period: string;
-  balance: { amount: number; currency: string; asOf: string | null } | null;
+  balance: { amount: number; currency: string; asOf: string | null; stale: boolean } | null;
   flows: { income: number; expenses: number; currency: string; unavailable: boolean };
   trends: Array<{ month: string; income: number; expenses: number; currency: string }>;
   budgets: Array<{

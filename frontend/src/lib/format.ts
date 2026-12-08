@@ -21,6 +21,13 @@ export function monthVerdict(income: number, expenses: number, currency: string)
   return 'Ce mois-ci, les revenus couvrent exactement les dépenses.';
 }
 
+export function balanceFreshnessLabel(asOf: string | null, stale: boolean): string | null {
+  if (!stale && !asOf) return null;
+  if (!asOf) return 'Pas encore synchronisé.';
+  const date = new Date(asOf).toLocaleDateString('fr-FR');
+  return stale ? `Synchronisation ancienne, mise à jour le ${date}.` : `Mis à jour le ${date}.`;
+}
+
 export function formatMonth(period: string): string {
   const [year, month] = period.split('-').map(Number);
   return new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' })

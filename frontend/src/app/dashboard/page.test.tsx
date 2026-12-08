@@ -41,6 +41,15 @@ describe('DashboardPage', () => {
     expect(api.getDashboard).toHaveBeenCalledWith('2026-12');
   });
 
+  it('keeps a stale balance on screen with its date', async () => {
+    api.getDashboard.mockResolvedValue(snapshot({
+      balance: { amount: 8420, currency: 'EUR', asOf: new Date(2026, 10, 1, 12).toISOString(), stale: true },
+    }));
+    render(<DashboardPage />);
+    await waitFor(() => expect(screen.getByText(/8[\s\u202f]420,00/)).toBeInTheDocument());
+    expect(screen.getByText('Synchronisation ancienne, mise à jour le 01/11/2026.')).toBeInTheDocument();
+  });
+
   it('marks unavailable flows instead of showing zero', async () => {
     api.getDashboard.mockResolvedValue(snapshot({ flows: { income: 0, expenses: 0, currency: 'EUR', unavailable: true }, availability: { balance: 'available', flows: 'unavailable', budgets: 'available' } }));
     render(<DashboardPage />);

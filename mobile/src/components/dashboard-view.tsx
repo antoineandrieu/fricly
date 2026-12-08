@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { WalletMascot } from '@/components/wallet-mascot';
-import { formatMoney, formatMonth, formatMonthShort, monthVerdict } from '@/lib/format';
+import { balanceFreshnessLabel, formatMoney, formatMonth, formatMonthShort, monthVerdict } from '@/lib/format';
 import { colors, fonts } from '@/theme';
 import type { BudgetStatus, DashboardSnapshot } from '@/types';
 
@@ -48,6 +48,9 @@ export function DashboardView({
         <View style={styles.balanceCopy}>
           <Text style={styles.label}>Solde total</Text>
           <Text style={styles.balanceAmount}>{snapshot.balance && snapshot.availability.balance === 'available' ? formatMoney(snapshot.balance.amount, snapshot.balance.currency) : 'Pas disponible pour le moment.'}</Text>
+          {snapshot.balance && snapshot.availability.balance === 'available' && balanceFreshnessLabel(snapshot.balance.asOf, snapshot.balance.stale) ? (
+            <Text style={styles.caption}>{balanceFreshnessLabel(snapshot.balance.asOf, snapshot.balance.stale)}</Text>
+          ) : null}
         </View>
         <WalletMascot width={96} height={80} />
       </View>
