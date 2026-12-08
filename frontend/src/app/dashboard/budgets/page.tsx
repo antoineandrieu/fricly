@@ -3,8 +3,10 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { Budget, Category } from '@/types';
-import { format, startOfMonth, endOfMonth } from 'date-fns';
-import { Plus, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { format, startOfMonth } from 'date-fns';
+import { fr } from 'date-fns/locale';
+import { Plus, Trash2 } from 'lucide-react';
+import { fieldClass, PageHeader, PageLoading, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
 
 export default function BudgetsPage() {
   const [budgets, setBudgets] = useState<Budget[]>([]);
@@ -90,6 +92,8 @@ export default function BudgetsPage() {
     }
   };
 
+  const periodLabel = (period: string) => ({ WEEKLY: 'Chaque semaine', MONTHLY: 'Chaque mois', YEARLY: 'Chaque année' }[period] ?? period);
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-FR', {
       style: 'currency',
@@ -97,29 +101,20 @@ export default function BudgetsPage() {
     }).format(amount);
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-fricly-ink" />
-      </div>
-    );
-  }
+  if (loading) return <PageLoading label="Budgets" />;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-fricly-ink">Budgets</h1>
-          <p className="text-fricly-ink/70">Gérez vos limites de dépenses</p>
-        </div>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 bg-fricly-ink text-white rounded-xl hover:bg-fricly-ink/90 transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          Ajouter un budget
-        </button>
-      </div>
+      <PageHeader
+        title="Budgets"
+        description="Limites de dépenses par catégorie"
+        action={(
+          <button type="button" onClick={() => setShowForm(!showForm)} className={primaryButtonClass}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Ajouter un budget
+          </button>
+        )}
+      />
 
       {/* Ajouter un budget Form */}
       {showForm && (
@@ -132,7 +127,7 @@ export default function BudgetsPage() {
                 <select
                   value={formData.categoryId}
                   onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
-                  className="w-full px-4 py-2 border border-fricly-ink/30 rounded-xl focus:ring-2 focus:ring-fricly-ink"
+                  className={fieldClass}
                   required
                 >
                   <option value="">Choisir une catégorie</option>
@@ -148,7 +143,7 @@ export default function BudgetsPage() {
                   step="0.01"
                   value={formData.amount}
                   onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                  className="w-full px-4 py-2 border border-fricly-ink/30 rounded-xl focus:ring-2 focus:ring-fricly-ink"
+                  className={fieldClass}
                   placeholder="500,00"
                   required
                 />
@@ -167,11 +162,11 @@ export default function BudgetsPage() {
                 <select
                   value={formData.period}
                   onChange={(e) => setFormData({ ...formData, period: e.target.value })}
-                  className="w-full px-4 py-2 border border-fricly-ink/30 rounded-xl focus:ring-2 focus:ring-fricly-ink"
+                  className={fieldClass}
                 >
-                  <option value="WEEKLY">Hebdomadaire</option>
-                  <option value="MONTHLY">Mensuel</option>
-                  <option value="YEARLY">Annuel</option>
+                  <option value="WEEKLY">Chaque semaine</option>
+                  <option value="MONTHLY">Chaque mois</option>
+                  <option value="YEARLY">Chaque année</option>
                 </select>
               </div>
               <div>
@@ -180,25 +175,14 @@ export default function BudgetsPage() {
                   type="date"
                   value={formData.startDate}
                   onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                  className="w-full px-4 py-2 border border-fricly-ink/30 rounded-xl focus:ring-2 focus:ring-fricly-ink"
+                  className={fieldClass}
                   required
                 />
               </div>
             </div>
             <div className="flex gap-2">
-              <button
-                type="submit"
-                className="px-4 py-2 bg-fricly-ink text-white rounded-xl hover:bg-fricly-ink/90"
-              >
-                Créer le budget
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowForm(false)}
-                className="px-4 py-2 border border-fricly-ink/30 rounded-xl hover:bg-fricly-lilac/40"
-              >
-                Annuler
-              </button>
+              <button type="submit" className={primaryButtonClass}>Créer le budget</button>
+              <button type="button" onClick={() => setShowForm(false)} className={secondaryButtonClass}>Annuler</button>
             </div>
           </form>
         </div>
@@ -208,11 +192,8 @@ export default function BudgetsPage() {
       {budgets.length === 0 ? (
         <div className="bg-white p-12 rounded-3xl border border-dashed border-fricly-ink/30 text-center">
           <h3 className="text-lg font-medium text-fricly-ink mb-2">Aucun budget pour le moment</h3>
-          <p className="text-fricly-ink/70 mb-4">Créez des budgets pour suivre vos dépenses</p>
-          <button
-            onClick={() => setShowForm(true)}
-            className="px-4 py-2 bg-fricly-ink text-white rounded-xl hover:bg-fricly-ink/90"
-          >
+          <p className="text-fricly-ink/70 mb-4">Créez des budgets pour suivre les dépenses.</p>
+          <button type="button" onClick={() => setShowForm(true)} className={primaryButtonClass}>
             Créer mon premier budget
           </button>
         </div>
@@ -225,35 +206,37 @@ export default function BudgetsPage() {
                   <span className="text-2xl">{budget.category.icon}</span>
                   <div>
                     <h3 className="font-semibold text-fricly-ink">{budget.category.name}</h3>
-                    <p className="text-sm text-fricly-ink/70">{budget.period.toLowerCase()}</p>
+                    <p className="text-sm text-fricly-ink/70">{periodLabel(budget.period)}</p>
                   </div>
                 </div>
                 <div className="flex gap-1">
                   <button
+                    type="button"
+                    aria-label={`Supprimer ${budget.category.name}`}
                     onClick={() => handleDelete(budget.id)}
-                    className="p-2 text-fricly-ink/60 hover:text-red-600 transition-colors"
+                    className="grid min-h-11 min-w-11 place-items-center rounded-full text-fricly-ink/70 hover:bg-fricly-apricot/60"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
 
               <div className="mb-4">
-                <p className="text-3xl font-bold text-fricly-ink">{formatCurrency(budget.amount)}</p>
+                <p className="text-3xl font-black tabular-nums tracking-tight">{formatCurrency(budget.amount)}</p>
               </div>
 
               <div className="text-sm text-fricly-ink/70">
-                <p>Started {format(new Date(budget.startDate), 'MMM d, yyyy')}</p>
+                <p>Depuis le {format(new Date(budget.startDate), 'd MMM yyyy', { locale: fr })}</p>
                 {budget.endDate && (
-                  <p>Ends {format(new Date(budget.endDate), 'MMM d, yyyy')}</p>
+                  <p>Jusqu’au {format(new Date(budget.endDate), 'd MMM yyyy', { locale: fr })}</p>
                 )}
               </div>
 
-              <div className={`mt-4 px-3 py-1 rounded-full text-xs font-medium inline-block ${
-                budget.isActive ? 'bg-green-100 text-green-700' : 'bg-fricly-lilac text-fricly-ink/80'
+              <p className={`mt-4 inline-block rounded-full px-3 py-1 text-xs font-semibold ${
+                budget.isActive ? 'bg-fricly-lime text-fricly-ink' : 'bg-fricly-lilac text-fricly-ink'
               }`}>
                 {budget.isActive ? 'Actif' : 'Inactif'}
-              </div>
+              </p>
             </div>
           ))}
         </div>

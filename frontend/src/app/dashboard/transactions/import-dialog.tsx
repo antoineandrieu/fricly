@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import type { Account, ConfirmCsvRow, CsvColumnMapping, CsvPreview, CsvPreviewRow } from '@/types';
+import { alertClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
 
 const PAGE_SIZE = 20;
 
@@ -146,10 +147,10 @@ export function ImportDialog({ accounts, onImported, onClose }: {
               Fichier CSV
               <input type="file" accept=".csv,text/csv" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
             </label>
-            {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+            {error && <p role="alert" className={alertClass}>{error}</p>}
             <div className="flex justify-end gap-2">
-              <button onClick={onClose} className="rounded-xl px-4 py-2 text-fricly-ink/80 hover:bg-fricly-lilac">Annuler</button>
-              <button onClick={() => runPreview()} disabled={!file || !accountId || busy} className="rounded-xl bg-fricly-ink px-4 py-2 text-white hover:bg-fricly-ink/90 disabled:opacity-50">Analyser</button>
+              <button type="button" onClick={onClose} className={secondaryButtonClass}>Annuler</button>
+              <button type="button" onClick={() => runPreview()} disabled={!file || !accountId || busy} className={primaryButtonClass}>Analyser</button>
             </div>
           </div>
         )}
@@ -203,8 +204,8 @@ export function ImportDialog({ accounts, onImported, onClose }: {
                       <td className="px-3 py-2 text-right">{row.normalized ? money(row.normalized.amountCents, currency) : '—'}</td>
                       <td className="px-3 py-2">
                         {row.status === 'error'
-                          ? <span className="text-red-700">{row.errors.join(' · ')}</span>
-                          : row.duplicate ? <span className="text-amber-700">Doublon</span> : <span className="text-green-700">Valide</span>}
+                          ? <span className="font-semibold text-fricly-ink">{row.errors.join(' · ')}</span>
+                          : row.duplicate ? <span className="font-semibold text-fricly-ink">Doublon</span> : <span className="font-semibold text-fricly-ink">Valide</span>}
                       </td>
                     </tr>
                   ))}
@@ -216,21 +217,22 @@ export function ImportDialog({ accounts, onImported, onClose }: {
               <div className="flex items-center justify-between text-sm text-fricly-ink/80">
                 <span>Page {page + 1} / {pageCount}</span>
                 <div className="flex gap-2">
-                  <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="rounded-xl border border-fricly-ink/30 px-3 py-1 disabled:opacity-50">Précédent</button>
-                  <button onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))} disabled={page >= pageCount - 1} className="rounded-xl border border-fricly-ink/30 px-3 py-1 disabled:opacity-50">Suivant</button>
+                  <button type="button" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className={secondaryButtonClass}>Précédent</button>
+                  <button type="button" onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))} disabled={page >= pageCount - 1} className={secondaryButtonClass}>Suivant</button>
                 </div>
               </div>
             )}
 
-            {hasInvalidSelected && <p role="alert" className="text-sm text-red-700">Une ligne invalide est sélectionnée : décochez-la pour pouvoir importer.</p>}
-            {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+            {hasInvalidSelected && <p role="alert" className={alertClass}>Une ligne invalide est sélectionnée : décochez-la pour pouvoir importer.</p>}
+            {error && <p role="alert" className={alertClass}>{error}</p>}
 
             <div className="flex justify-end gap-2">
-              <button onClick={onClose} className="rounded-xl px-4 py-2 text-fricly-ink/80 hover:bg-fricly-lilac">Annuler</button>
+              <button type="button" onClick={onClose} className={secondaryButtonClass}>Annuler</button>
               <button
+                type="button"
                 onClick={confirm}
                 disabled={busy || hasInvalidSelected || selectedRows.length === 0}
-                className="rounded-xl bg-fricly-ink px-4 py-2 text-white hover:bg-fricly-ink/90 disabled:opacity-50"
+                className={primaryButtonClass}
               >
                 {`Importer ${plural(selectedRows.length, 'ligne', 'lignes')}`}
               </button>
@@ -246,7 +248,7 @@ export function ImportDialog({ accounts, onImported, onClose }: {
               <li>{plural(summary.invalidRows, 'ligne en erreur', 'lignes en erreur')}</li>
             </ul>
             <div className="flex justify-end">
-              <button onClick={onClose} className="rounded-xl bg-fricly-ink px-4 py-2 text-white hover:bg-fricly-ink/90">Fermer</button>
+              <button type="button" onClick={onClose} className={primaryButtonClass}>Fermer</button>
             </div>
           </div>
         )}

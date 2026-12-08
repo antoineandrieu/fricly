@@ -1,8 +1,10 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '@/lib/api';
-import { Landmark, Loader2 } from 'lucide-react';
+import { WalletMascot } from '@/components/ui/wallet-mascot';
+import { alertClass, fieldClass, PageHeader, PageLoading, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
 
 type PatrimoineView = Awaited<ReturnType<typeof api.getPatrimoine>>;
 type Asset = PatrimoineView['assets'][number];
@@ -25,56 +27,101 @@ const ACCOUNT_LABELS: Record<string, string> = {
 
 const emptyForm = () => ({ name: '', kind: 'PEA', amount: '', valuedAt: new Date().toISOString().slice(0, 10) });
 
-function monthLabel(month: string) {
+const PHASE = { past: 'Passé', now: 'Aujourd’hui', future: 'Projection' } as const;
+const BAR = { past: '#231B2C', now: '#D8F781', future: '#EEE7FC' } as const;
+
+function monthDate(month: string) {
   const [year, index] = month.split('-').map(Number);
-  return new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-    .format(new Date(Date.UTC(year, index - 1, 1)));
+  return new Date(Date.UTC(year, index - 1, 1));
+}
+
+function monthLabel(month: string) {
+  return new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(monthDate(month));
+}
+
+function shortMonth(month: string) {
+  return new Intl.DateTimeFormat('fr-FR', { month: 'short', timeZone: 'UTC' }).format(monthDate(month));
 }
 
 function History({ history, formatCurrency }: { history: PatrimoineView['history']; formatCurrency: (amount: number) => string }) {
   const first = history.points[0];
-  const now = history.points.find((point) => point.phase === 'now');
   const last = history.points[history.points.length - 1];
-  const past = history.pastChange === 0
-    ? `Aucun changement reconstruit depuis ${monthLabel(first.month)}.`
+  const chart = history.points.map((point) => ({ ...point, label: shortMonth(point.month) }));
+  const pastText = history.pastChange === 0
+    ? 'Aucun changement'
     : history.pastChange > 0
-      ? `Depuis ${monthLabel(first.month)}, le patrimoine a augmenté de ${formatCurrency(history.pastChange)}.`
-      : `Depuis ${monthLabel(first.month)}, le patrimoine a baissé de ${formatCurrency(Math.abs(history.pastChange))}.`;
-  const future = history.futureChange === 0
-    ? `Dans six mois, la projection reste à ${formatCurrency(last.balance)}.`
-    : `Dans six mois, la projection est ${formatCurrency(last.balance)}.`;
+      ? `+ ${formatCurrency(history.pastChange)}`
+      : formatCurrency(history.pastChange);
 
   return (
-    <section className="rounded-3xl border border-fricly-ink/10 bg-white shadow-sm">
-      <div className="border-b border-fricly-ink/10 px-6 py-4">
-        <h2 className="text-lg font-semibold">Évolution</h2>
-        <p className="mt-1 text-sm text-fricly-ink/70">{past} {future} Sans rendement. Les mois passés partent du solde actuel moins les transactions plus récentes.</p>
+    <section className="rounded-3xl border border-fricly-ink/10 bg-white p-6 shadow-sm">
+      <h2 className="text-lg font-bold">Évolution</h2>
+      <p className="text-sm text-fricly-ink/70">Six mois reconstruits, puis six mois sans rendement.</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <article className="rounded-2xl bg-fricly-canvas px-4 py-3">
+          <h3 className="text-sm font-semibold text-fricly-ink/70">Depuis {monthLabel(first.month)}</h3>
+          <p className="mt-1 text-2xl font-black tabular-nums tracking-tight">{pastText}</p>
+        </article>
+        <article className="rounded-2xl bg-fricly-lilac px-4 py-3">
+          <h3 className="text-sm font-semibold text-fricly-ink/70">Dans six mois</h3>
+          <p className="mt-1 text-2xl font-black tabular-nums tracking-tight">{formatCurrency(last.balance)}</p>
+          <p className="text-sm text-fricly-ink/70">Projection</p>
+        </article>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[24rem] text-left text-sm">
+
+      <div className="mt-4 h-56" aria-hidden="true">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={chart} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#231B2C22" vertical={false} />
+            <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#231B2C' }} stroke="#231B2C" />
+            <YAxis tick={{ fontSize: 12, fill: '#231B2C' }} stroke="#231B2C" width={48} />
+            <Tooltip content={<WorthTip formatCurrency={formatCurrency} />} />
+            <Bar dataKey="balance" radius={[6, 6, 0, 0]}>
+              {chart.map((point) => <Cell key={`${point.phase}-${point.month}`} fill={BAR[point.phase]} stroke="#231B2C" />)}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-4 text-sm">
+        <li className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-fricly-ink" aria-hidden="true" />Passé</li>
+        <li className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm border border-fricly-ink bg-fricly-lime" aria-hidden="true" />Aujourd’hui</li>
+        <li className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm border border-fricly-ink bg-fricly-lilac" aria-hidden="true" />Projection</li>
+      </ul>
+
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full text-left text-sm">
           <caption className="sr-only">Patrimoine mois par mois</caption>
           <thead className="border-b border-fricly-ink/10 text-fricly-ink/70">
             <tr>
-              <th scope="col" className="px-6 py-3 font-semibold">Mois</th>
-              <th scope="col" className="px-6 py-3 text-right font-semibold">Patrimoine</th>
+              <th scope="col" className="py-2 pr-4 font-semibold">Mois</th>
+              <th scope="col" className="py-2 pr-4 font-semibold">Repère</th>
+              <th scope="col" className="py-2 text-right font-semibold">Patrimoine</th>
             </tr>
           </thead>
           <tbody>
             {history.points.map((point) => (
-              <tr key={`${point.phase}-${point.month}`} className="border-b border-fricly-ink/10 last:border-b-0">
-                <th scope="row" className="px-6 py-3 font-medium capitalize">{monthLabel(point.month)}</th>
-                <td className="px-6 py-3 text-right font-semibold">
-                  {formatCurrency(point.balance)}
-                  {point.phase === 'now' ? ' Aujourd’hui' : ''}
-                  {point.phase === 'future' ? ' Projection' : ''}
-                </td>
+              <tr key={`${point.phase}-${point.month}`} className={`border-b border-fricly-ink/10 last:border-b-0 ${point.phase === 'now' ? 'bg-fricly-lime/70' : point.phase === 'future' ? 'bg-fricly-lilac/50' : ''}`}>
+                <th scope="row" className="py-2 pr-4 font-medium capitalize">{monthLabel(point.month)}</th>
+                <td className="py-2 pr-4">{PHASE[point.phase]}</td>
+                <td className="py-2 text-right font-semibold tabular-nums">{formatCurrency(point.balance)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {now && <p className="sr-only">Aujourd’hui : {formatCurrency(now.balance)}</p>}
     </section>
+  );
+}
+
+function WorthTip({ active, payload, formatCurrency }: { active?: boolean; payload?: Array<{ payload: PatrimoineView['history']['points'][number] }>; formatCurrency: (amount: number) => string }) {
+  const point = payload?.[0]?.payload;
+  if (!active || !point) return null;
+  return (
+    <div className="rounded-xl border border-fricly-ink/10 bg-white px-3 py-2 text-sm shadow-sm">
+      <p className="font-semibold capitalize">{monthLabel(point.month)}</p>
+      <p className="tabular-nums">{formatCurrency(point.balance)}</p>
+      <p className="text-fricly-ink/70">{PHASE[point.phase]}</p>
+    </div>
   );
 }
 
@@ -138,34 +185,22 @@ export default function PatrimoinePage() {
     await load();
   };
 
-  if (loading || !data) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-fricly-ink" />
-      </div>
-    );
-  }
+  if (loading) return <PageLoading label="Patrimoine" />;
+  if (!data) return <p role="alert" className={alertClass}>{error || 'Impossible de charger le patrimoine.'}</p>;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-fricly-ink">Patrimoine</h1>
-        <p className="text-fricly-ink/70">Soldes des comptes visibles et biens saisis à la main</p>
-      </div>
+      <PageHeader title="Patrimoine" description="Soldes des comptes visibles et biens saisis à la main" />
 
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className={alertClass}>{error}</p>}
 
-      <section className="rounded-3xl border border-fricly-ink/10 bg-white p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-fricly-lilac"><Landmark className="h-6 w-6" /></span>
-          <div>
-            <p className="text-sm text-fricly-ink/70">Total</p>
-            <p className="text-2xl font-bold text-fricly-ink">{formatCurrency(data.total)}</p>
-          </div>
-        </div>
-        <p className="mt-3 text-sm text-fricly-ink/70">
+      <section className="relative overflow-hidden rounded-3xl bg-fricly-lime p-6">
+        <h2 className="text-sm font-semibold">Total</h2>
+        <p className="mt-2 text-4xl font-black tabular-nums tracking-tight sm:text-5xl">{formatCurrency(data.total)}</p>
+        <p className="mt-3 max-w-xl text-sm min-[360px]:pr-28">
           {formatCurrency(data.accountsTotal)} sur les comptes · {formatCurrency(data.assetsTotal)} en biens
         </p>
+        <WalletMascot className="pointer-events-none absolute bottom-3 right-3 hidden h-24 w-28 min-[360px]:block" />
       </section>
 
       <History history={data.history} formatCurrency={formatCurrency} />
@@ -194,27 +229,27 @@ export default function PatrimoinePage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
             <label htmlFor="asset-name" className="mb-2 block text-sm font-medium text-fricly-ink">Nom</label>
-            <input id="asset-name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required className="w-full rounded-xl border border-fricly-ink/30 px-4 py-2 focus:ring-2 focus:ring-fricly-ink" />
+            <input id="asset-name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required className={fieldClass} />
           </div>
           <div>
             <label htmlFor="asset-kind" className="mb-2 block text-sm font-medium text-fricly-ink">Type</label>
-            <select id="asset-kind" value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value })} className="w-full rounded-xl border border-fricly-ink/30 px-4 py-2 focus:ring-2 focus:ring-fricly-ink">
+            <select id="asset-kind" value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value })} className={fieldClass}>
               {KINDS.map((kind) => <option key={kind.value} value={kind.value}>{kind.label}</option>)}
             </select>
           </div>
           <div>
             <label htmlFor="asset-amount" className="mb-2 block text-sm font-medium text-fricly-ink">Montant</label>
-            <input id="asset-amount" type="number" min="0.01" step="0.01" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} required className="w-full rounded-xl border border-fricly-ink/30 px-4 py-2 focus:ring-2 focus:ring-fricly-ink" />
+            <input id="asset-amount" type="number" min="0.01" step="0.01" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} required className={fieldClass} />
           </div>
           <div>
             <label htmlFor="asset-date" className="mb-2 block text-sm font-medium text-fricly-ink">Valeur au</label>
-            <input id="asset-date" type="date" value={form.valuedAt} onChange={(event) => setForm({ ...form, valuedAt: event.target.value })} required className="w-full rounded-xl border border-fricly-ink/30 px-4 py-2 focus:ring-2 focus:ring-fricly-ink" />
+            <input id="asset-date" type="date" value={form.valuedAt} onChange={(event) => setForm({ ...form, valuedAt: event.target.value })} required className={fieldClass} />
           </div>
         </div>
         <div className="flex gap-2">
-          <button type="submit" className="rounded-xl bg-fricly-ink px-4 py-2 text-white hover:bg-fricly-ink/90">Enregistrer</button>
+          <button type="submit" className={primaryButtonClass}>Enregistrer</button>
           {editingId && (
-            <button type="button" onClick={cancel} className="rounded-xl border border-fricly-ink/30 px-4 py-2 hover:bg-fricly-lilac/40">Annuler</button>
+            <button type="button" onClick={cancel} className={secondaryButtonClass}>Annuler</button>
           )}
         </div>
       </form>
@@ -234,7 +269,7 @@ export default function PatrimoinePage() {
                 <div className="flex items-center gap-4">
                   <p className="font-semibold">{formatCurrency(assetValue(asset))}</p>
                   <button type="button" onClick={() => edit(asset)} className="text-sm underline">Modifier</button>
-                  <button type="button" onClick={() => remove(asset.id)} className="text-sm text-red-700 underline">Supprimer</button>
+                  <button type="button" onClick={() => remove(asset.id)} className="inline-flex min-h-11 items-center text-sm font-semibold text-fricly-ink underline">Supprimer</button>
                 </div>
               </li>
             ))}

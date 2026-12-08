@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useHousehold } from '@/contexts/household-context';
+import { alertClass, primaryButtonClass } from '@/components/ui/chrome';
 
 function messageFor(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
@@ -45,15 +45,18 @@ export default function InvitePage() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-        <p role="alert" className="max-w-md rounded-lg bg-red-50 p-4 text-red-700">{error}</p>
+      <div className="flex min-h-screen items-center justify-center bg-fricly-canvas p-4 text-fricly-ink">
+        <div className="max-w-md space-y-3">
+          <p role="alert" className={alertClass}>{error}</p>
+          <button type="button" onClick={() => window.location.reload()} className={primaryButtonClass}>Réessayer</button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
+    <div className="flex min-h-screen items-center justify-center bg-fricly-canvas p-4">
+      <p role="status" className="text-sm text-fricly-ink/70">Chargement : invitation</p>
     </div>
   );
 }

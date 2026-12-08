@@ -1,8 +1,9 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { Loader2, Mail, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { Mail, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { api } from '@/lib/api';
+import { alertClass, fieldClass, PageHeader, PageLoading, primaryButtonClass } from '@/components/ui/chrome';
 import { useAuth } from '@/hooks/useAuth';
 import { useHousehold } from '@/contexts/household-context';
 import type { ChildGuardianLink, HouseholdInvite, HouseholdMember, HouseholdRole, InvitableRole } from '@/types';
@@ -88,7 +89,7 @@ export default function FamilyPage() {
   const adminMembers = members.filter((member) => member.role === 'ADMIN');
 
   if (loading || householdLoading) {
-    return <div className="flex items-center justify-center h-64"><Loader2 className="w-8 h-8 animate-spin text-fricly-ink" /></div>;
+    return <PageLoading label="Famille" />;
   }
 
   if (!activeHouseholdId) {
@@ -97,12 +98,9 @@ export default function FamilyPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-fricly-ink">Famille</h1>
-        <p className="text-fricly-ink/70">Membres, tuteurs et invitations</p>
-      </div>
+      <PageHeader title="Famille" description="Membres, tuteurs et invitations" />
 
-      {notice?.kind === 'error' && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{notice.message}</p>}
+      {notice?.kind === 'error' && <p role="alert" className={alertClass}>{notice.message}</p>}
 
       <section className="bg-white rounded-3xl border border-fricly-ink/10 p-6">
         <h2 className="font-semibold text-fricly-ink mb-4">Membres</h2>
@@ -127,7 +125,7 @@ export default function FamilyPage() {
                           <button
                             aria-label={`Retirer ${nameOf(link.guardianUserId)} comme tuteur`}
                             onClick={() => run(() => api.removeChildGuardian(activeHouseholdId, member.userId, link.guardianUserId))}
-                            className="text-fricly-ink/60 hover:text-red-600"
+                            className="grid min-h-11 min-w-11 place-items-center rounded-full text-fricly-ink/70 hover:bg-fricly-apricot/60"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -140,7 +138,7 @@ export default function FamilyPage() {
                           aria-label={`Ajouter un tuteur pour ${member.user.name}`}
                           value={guardianChoice[member.userId] ?? ''}
                           onChange={(event) => setGuardianChoice({ ...guardianChoice, [member.userId]: event.target.value })}
-                          className="rounded-xl border border-fricly-ink/15 px-2 py-1"
+                          className={fieldClass}
                         >
                           <option value="">Choisir un admin</option>
                           {candidates.map((admin) => <option key={admin.userId} value={admin.userId}>{admin.user.name}</option>)}
@@ -148,7 +146,7 @@ export default function FamilyPage() {
                         <button
                           disabled={!guardianChoice[member.userId]}
                           onClick={() => run(() => api.setChildGuardian(activeHouseholdId, member.userId, guardianChoice[member.userId]))}
-                          className="rounded-xl bg-fricly-ink px-3 py-1 text-white disabled:opacity-50"
+                          className={primaryButtonClass}
                         >
                           Ajouter le tuteur
                         </button>
@@ -168,22 +166,22 @@ export default function FamilyPage() {
           <form onSubmit={handleInvite} className="flex flex-wrap items-end gap-3">
             <label className="text-sm text-fricly-ink">
               E-mail
-              <input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-1 block rounded-xl border border-fricly-ink/15 px-3 py-2" />
+              <input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} className={`${fieldClass} mt-1`} />
             </label>
             <label className="text-sm text-fricly-ink">
               Rôle
-              <select value={role} onChange={(event) => setRole(event.target.value as InvitableRole)} className="mt-1 block rounded-xl border border-fricly-ink/15 px-3 py-2">
+              <select value={role} onChange={(event) => setRole(event.target.value as InvitableRole)} className={`${fieldClass} mt-1`}>
                 <option value="MEMBER">Membre</option>
                 <option value="CHILD">Compte enfant</option>
               </select>
             </label>
-            <button type="submit" className="flex items-center gap-2 rounded-xl bg-fricly-ink px-4 py-2 text-white hover:bg-fricly-ink/90">
+            <button type="submit" className={primaryButtonClass}>
               <UserPlus className="w-4 h-4" />
               Inviter
             </button>
           </form>
 
-          {notice?.kind === 'added' && <p className="text-sm text-green-700">{notice.name} a été ajouté à la famille.</p>}
+          {notice?.kind === 'added' && <p className="text-sm font-semibold text-fricly-ink">{notice.name} a été ajouté à la famille.</p>}
           {notice?.kind === 'link' && (
             <div className="rounded-xl bg-fricly-lilac p-3 text-sm text-fricly-ink space-y-2">
               <p>Invitation pour {notice.email}. Copiez ce lien maintenant : il ne sera plus affiché.</p>
@@ -199,7 +197,7 @@ export default function FamilyPage() {
               {invites.map((invite) => (
                 <li key={invite.id} className="flex items-center justify-between py-2 text-sm">
                   <span className="flex items-center gap-2"><Mail className="w-4 h-4 text-fricly-ink/60" /><span>{invite.email}</span> <span className="text-fricly-ink/70">({ROLE_LABELS[invite.role]})</span></span>
-                  <button onClick={() => run(() => api.revokeHouseholdInvite(activeHouseholdId, invite.id))} className="text-red-600 hover:underline">Révoquer</button>
+                  <button type="button" onClick={() => run(() => api.revokeHouseholdInvite(activeHouseholdId, invite.id))} className="inline-flex min-h-11 items-center text-sm font-semibold text-fricly-ink underline">Révoquer</button>
                 </li>
               ))}
             </ul>

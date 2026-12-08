@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import type { Account, HouseholdMember } from '@/types';
+import { alertClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
 
 type Mode = 'private' | 'family' | 'members';
 
@@ -99,11 +100,11 @@ export function ShareDialog({ account, members, onClose, onSaved, onChanged }: {
           </fieldset>
         )}
 
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        {error && <p role="alert" className={alertClass}>{error}</p>}
 
         <div className="flex justify-end gap-2">
-          <button onClick={onClose} className="rounded-xl px-4 py-2 text-fricly-ink/80 hover:bg-fricly-lilac">Annuler</button>
-          <button onClick={save} disabled={saving} className="rounded-xl bg-fricly-ink px-4 py-2 text-white hover:bg-fricly-ink/90 disabled:opacity-50">Enregistrer</button>
+          <button type="button" onClick={onClose} className={secondaryButtonClass}>Annuler</button>
+          <button type="button" onClick={save} disabled={saving} className={primaryButtonClass}>Enregistrer</button>
         </div>
       </div>
     </div>
