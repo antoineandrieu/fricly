@@ -32,7 +32,7 @@ export class AccountsService {
     });
 
     if (!account) {
-      throw new NotFoundException('Account not found');
+      throw new NotFoundException('Compte introuvable.');
     }
 
     return (await this.withMyRole([account], viewer))[0];
@@ -58,7 +58,7 @@ export class AccountsService {
     const existing = await this.prisma.accountAccess.findUnique({
       where: { accountId_userId: { accountId, userId: targetUserId } },
     });
-    if (existing) throw new ConflictException('User already has access to this account');
+    if (existing) throw new ConflictException('Cette personne a déjà accès à ce compte.');
 
     return this.prisma.accountAccess.create({ data: { accountId, userId: targetUserId, role } });
   }
@@ -98,7 +98,7 @@ export class AccountsService {
       return await this.prisma.$transaction(fn, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
-        throw new ConflictException('Concurrent access change, please retry');
+        throw new ConflictException('Un autre changement est en cours. Réessayez.');
       }
       throw error;
     }
@@ -108,14 +108,14 @@ export class AccountsService {
     const membership = await this.prisma.householdMember.findUnique({
       where: { userId_householdId: { userId, householdId } },
     });
-    if (!membership) throw new BadRequestException('Target user must be a member of the household');
+    if (!membership) throw new BadRequestException('Cette personne doit faire partie du foyer.');
   }
 
   private async requireAccessRow(tx: Prisma.TransactionClient, accountId: string, userId: string) {
     const row = await tx.accountAccess.findUnique({
       where: { accountId_userId: { accountId, userId } },
     });
-    if (!row) throw new NotFoundException('Access not found');
+    if (!row) throw new NotFoundException('Accès introuvable.');
     return row;
   }
 
@@ -123,6 +123,6 @@ export class AccountsService {
     const owners = await tx.accountAccess.count({
       where: { accountId, role: AccountAccessRole.OWNER },
     });
-    if (owners <= 1) throw new BadRequestException('An account must keep at least one owner');
+    if (owners <= 1) throw new BadRequestException('Un compte doit garder au moins un propriétaire.');
   }
 }

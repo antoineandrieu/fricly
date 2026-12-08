@@ -28,7 +28,7 @@ export class InsightsController {
     @Query('month') month: string,
   ) {
     const accountWhere = await this.where(req, householdId);
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month ?? '')) throw new BadRequestException('month must use YYYY-MM');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month ?? '')) throw new BadRequestException('Le mois doit être au format AAAA-MM.');
     return this.insightsService.getDashboard(accountWhere, new Date(`${month}-01T00:00:00.000Z`));
   }
 

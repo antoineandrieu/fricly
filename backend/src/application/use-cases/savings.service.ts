@@ -44,9 +44,9 @@ export class SavingsService {
 
   async save(householdId: string, input: { name: string; targetAmount: number }) {
     const name = input.name?.trim();
-    if (!name) throw new BadRequestException('Savings goal name is required');
+    if (!name) throw new BadRequestException("Le nom de l'objectif est obligatoire.");
     if (!Number.isFinite(input.targetAmount) || input.targetAmount <= 0) {
-      throw new BadRequestException('Savings goal amount is required');
+      throw new BadRequestException("Le montant de l'objectif est obligatoire.");
     }
     return this.prisma.savingsGoal.upsert({
       where: { householdId },
@@ -57,7 +57,7 @@ export class SavingsService {
 
   async remove(householdId: string) {
     const goal = await this.prisma.savingsGoal.findUnique({ where: { householdId } });
-    if (!goal) throw new NotFoundException('Savings goal not found');
+    if (!goal) throw new NotFoundException('Objectif introuvable.');
     await this.prisma.savingsGoal.delete({ where: { id: goal.id } });
   }
 }

@@ -73,7 +73,7 @@ class ApiClient {
     if (!response.ok) {
       const error = await response.json().catch(() => ({ message: 'Request failed' }));
       const message = error.message || 'Request failed';
-      if (response.status === 404 && message === 'Household not found' && this.needsHousehold(endpoint)) {
+      if (response.status === 404 && message === 'Foyer introuvable.' && this.needsHousehold(endpoint)) {
         this.householdNotFoundHandler?.();
       }
       throw new ApiError(message, response.status);

@@ -56,7 +56,7 @@ describe('ApiClient X-Household-Id', () => {
   it('notifies the handler and exposes the status on a stale household 404', async () => {
     const handler = vi.fn();
     api.setHouseholdNotFoundHandler(handler);
-    fetchMock.mockResolvedValue({ ok: false, status: 404, json: async () => ({ message: 'Household not found' }) });
+    fetchMock.mockResolvedValue({ ok: false, status: 404, json: async () => ({ message: 'Foyer introuvable.' }) });
     await expect(api.getAccounts()).rejects.toMatchObject({ status: 404 });
     expect(handler).toHaveBeenCalledTimes(1);
   });
@@ -64,7 +64,7 @@ describe('ApiClient X-Household-Id', () => {
   it('does not notify on other 404s', async () => {
     const handler = vi.fn();
     api.setHouseholdNotFoundHandler(handler);
-    fetchMock.mockResolvedValue({ ok: false, status: 404, json: async () => ({ message: 'Account not found' }) });
+    fetchMock.mockResolvedValue({ ok: false, status: 404, json: async () => ({ message: 'Compte introuvable.' }) });
     await expect(api.getAccounts()).rejects.toMatchObject({ status: 404 });
     expect(handler).not.toHaveBeenCalled();
   });

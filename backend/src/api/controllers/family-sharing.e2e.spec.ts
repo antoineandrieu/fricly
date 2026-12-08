@@ -3,6 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { applyHttpLimits } from '../../http-limits';
+import { frenchValidationException, SessionExceptionFilter } from '../french-errors';
 import { PrismaClient } from '@prisma/client';
 
 /**
@@ -114,7 +115,8 @@ describeE2e('family account sharing (real PostgreSQL)', () => {
     const nest = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false });
     applyHttpLimits(nest);
     app = nest;
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalFilters(new SessionExceptionFilter());
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, exceptionFactory: frenchValidationException }));
     await app.listen(0, '127.0.0.1');
     baseUrl = await app.getUrl();
     db = new PrismaClient({ datasources: { db: { url: databaseUrl } } });

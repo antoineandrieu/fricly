@@ -93,13 +93,13 @@ describe('TransactionsPage CSV import', () => {
 
   it('keeps a denied import visible and does not reload the list', async () => {
     mockData([account('a1', 'Courant', 'OWNER')]);
-    api.confirmCsvImport.mockRejectedValue(new Error('Account not found'));
+    api.confirmCsvImport.mockRejectedValue(new Error('Compte introuvable.'));
     render(<TransactionsPage />);
     const dialog = await importCsv();
 
     fireEvent.click(within(dialog).getByRole('button', { name: /importer 1 ligne/i }));
 
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Account not found');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Compte introuvable.');
     expect(api.getTransactions).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });

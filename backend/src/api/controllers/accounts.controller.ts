@@ -31,7 +31,7 @@ export class AccountsController {
 
   private async authorizedAccountWhere(req: any, householdId: string | undefined) {
     if (!householdId?.trim()) {
-      throw new NotFoundException('Household not found');
+      throw new NotFoundException('Foyer introuvable.');
     }
 
     const userId = req.user.userId;
@@ -54,7 +54,7 @@ export class AccountsController {
   }
 
   private requireHousehold(householdId: string | undefined): string {
-    if (!householdId?.trim()) throw new NotFoundException('Household not found');
+    if (!householdId?.trim()) throw new NotFoundException('Foyer introuvable.');
     return householdId;
   }
 

@@ -143,10 +143,10 @@ describe('ImportDialog', () => {
   it('keeps the preview and shows the error when confirmation fails, without claiming success', async () => {
     const { onImported } = setup();
     await analyse();
-    api.confirmCsvImport.mockRejectedValue(new Error('Account not found'));
+    api.confirmCsvImport.mockRejectedValue(new Error('Compte introuvable.'));
     fireEvent.click(screen.getByRole('button', { name: /importer 1 ligne/i }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Account not found');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Compte introuvable.');
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(screen.queryByText(/importée/i)).not.toBeInTheDocument();
     expect(onImported).not.toHaveBeenCalled();
@@ -176,7 +176,7 @@ describe('ImportDialog', () => {
 
   it('lets the user confirm day-first dates when the preview reports an ambiguous date', async () => {
     setup();
-    await analyse(preview([errorRow(2, 'Ambiguous date: confirm day-first (DD/MM/YYYY) to import it')]));
+    await analyse(preview([errorRow(2, 'Date ambiguë : confirmez le format jour/mois (JJ/MM/AAAA) pour l\'importer.')]));
     api.previewCsvImport.mockResolvedValue(preview([valid(2, 'Café', -450)], { ...mapping, dateFormat: 'DMY' }));
 
     fireEvent.click(screen.getByRole('button', { name: /jj\/mm\/aaaa/i }));
@@ -187,7 +187,7 @@ describe('ImportDialog', () => {
 
   it('tells the user when the columns could not be detected and offers the selectors', async () => {
     setup();
-    await analyse(preview([errorRow(2, 'No usable column mapping')], null));
+    await analyse(preview([errorRow(2, 'Colonnes introuvables : choisissez la date, la description et le montant.')], null));
     expect(screen.getByLabelText(/colonne date/i)).toHaveValue('');
     expect(screen.getByLabelText(/colonne libellé/i)).toHaveValue('');
   });

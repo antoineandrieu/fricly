@@ -74,7 +74,7 @@ describe('CsvImportService.preview', () => {
     it.each(['abc', '', '1,2,3', '12..5', '1e5', '1,2345', '12abc', '0.123', '0,123'])('rejects invalid amount %p', (amount) => {
       const row = one('2026-01-31', amount);
       expect(row.status).toBe('error');
-      expect(row.errors.join(' ')).toMatch(/amount/i);
+      expect(row.errors.join(' ')).toMatch(/montant/i);
     });
 
     it('rejects a description longer than 500 characters', () => {
@@ -151,10 +151,10 @@ describe('CsvImportService.preview', () => {
 
   describe('limits', () => {
     it('rejects empty, oversize and over-row-limit files', () => {
-      expect(() => service.preview(Buffer.alloc(0))).toThrow(/empty/i);
-      expect(() => service.preview(Buffer.alloc(5 * 1024 * 1024 + 1, 'a'))).toThrow(/large/i);
+      expect(() => service.preview(Buffer.alloc(0))).toThrow(/vide/i);
+      expect(() => service.preview(Buffer.alloc(5 * 1024 * 1024 + 1, 'a'))).toThrow(/volumineux/i);
       const rows = Array.from({ length: 10_001 }, () => '2026-01-31;x;1').join('\n');
-      expect(() => service.preview(Buffer.from(`Date;Description;Amount\n${rows}\n`))).toThrow(/rows/i);
+      expect(() => service.preview(Buffer.from(`Date;Description;Amount\n${rows}\n`))).toThrow(/lignes/i);
     });
   });
 });

@@ -21,7 +21,7 @@ export class BudgetsService {
     });
 
     if (!budget) {
-      throw new NotFoundException('Budget not found');
+      throw new NotFoundException('Budget introuvable.');
     }
 
     return budget;
@@ -60,7 +60,7 @@ export class BudgetsService {
     });
 
     if (!budget) {
-      throw new NotFoundException('Budget not found');
+      throw new NotFoundException('Budget introuvable.');
     }
 
     return this.prisma.budget.update({
@@ -82,16 +82,16 @@ export class BudgetsService {
     });
 
     if (!budget) {
-      throw new NotFoundException('Budget not found');
+      throw new NotFoundException('Budget introuvable.');
     }
 
     return this.prisma.budget.delete({ where: { id } });
   }
 
   async suggest(householdId: string, accountWhere: Prisma.AccountWhereInput, categoryId: string, period = 'MONTHLY', startDate?: string) {
-    if (!categoryId?.trim()) throw new BadRequestException('Category is required');
+    if (!categoryId?.trim()) throw new BadRequestException('La catégorie est obligatoire.');
     const anchor = startDate ? parseDay(startDate) : new Date();
-    if (Number.isNaN(anchor.getTime())) throw new BadRequestException('Invalid start date');
+    if (Number.isNaN(anchor.getTime())) throw new BadRequestException('La date de début est invalide.');
     const range = previousSpendingRange(anchor, period);
     const transactions = await this.prisma.transaction.findMany({
       where: {

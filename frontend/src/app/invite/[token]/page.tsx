@@ -9,12 +9,7 @@ import { alertClass, primaryButtonClass } from '@/components/ui/chrome';
 
 function messageFor(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
-  if (message === 'Invitation email does not match') {
-    return "Cette invitation a été envoyée à une autre adresse e-mail. Connectez-vous avec le compte invité.";
-  }
-  if (message === 'Invitation is invalid') {
-    return 'Cette invitation est expirée, déjà utilisée ou révoquée. Demandez-en une nouvelle à un administrateur.';
-  }
+  if (message.startsWith('Cette invitation')) return message;
   return "Impossible d'accepter l'invitation. Réessayez plus tard.";
 }
 

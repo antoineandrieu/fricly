@@ -89,19 +89,19 @@ export function parseStrictDate(value: string, dayFirst: boolean): { date?: stri
   const iso = ISO_DATE.exec(text);
   if (iso) {
     const date = validCalendarDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
-    return date ? { date } : { error: 'Invalid date' };
+    return date ? { date } : { error: 'La date est invalide.' };
   }
   const dmy = SLASH_DATE.exec(text);
-  if (!dmy) return { error: text ? 'Unsupported date format' : 'Date is required' };
+  if (!dmy) return { error: text ? 'Format de date non reconnu.' : 'La date est obligatoire.' };
 
   const first = Number(dmy[1]);
   const second = Number(dmy[2]);
   const year = Number(dmy[3]);
-  if (second > 12) return { error: 'Unsupported date format (month-first dates are not accepted)' };
+  if (second > 12) return { error: 'Les dates mois/jour ne sont pas acceptées. Utilisez JJ/MM/AAAA.' };
   const ambiguous = first <= 12 && first !== second && !dayFirst;
-  if (ambiguous) return { error: 'Ambiguous date: confirm day-first (DD/MM/YYYY) to import it' };
+  if (ambiguous) return { error: 'Date ambiguë : confirmez le format jour/mois (JJ/MM/AAAA) pour l\'importer.' };
   const date = validCalendarDate(year, second, first);
-  return date ? { date } : { error: 'Invalid date' };
+  return date ? { date } : { error: 'La date est invalide.' };
 }
 
 function inferDayFirst(values: string[]): boolean {
@@ -114,7 +114,7 @@ function inferDayFirst(values: string[]): boolean {
 /** Parses a bank amount to integer cents without floating point arithmetic. */
 export function parseCurrencyToCents(value: string): { cents?: number; error?: string } {
   let text = value.replace(/[\s\u00a0\u202f]/g, '').replace(/[\u2212\u2013]/g, '-');
-  if (!text) return { error: 'Amount is required' };
+  if (!text) return { error: 'Le montant est obligatoire.' };
 
   let negative = false;
   if (/^\(.*\)$/.test(text)) {
@@ -132,7 +132,7 @@ export function parseCurrencyToCents(value: string): { cents?: number; error?: s
   } else if (text.startsWith('+')) {
     text = text.slice(1);
   }
-  if (!/^[\d.,]+$/.test(text) || !/\d/.test(text)) return { error: 'Invalid amount' };
+  if (!/^[\d.,]+$/.test(text) || !/\d/.test(text)) return { error: 'Le montant est invalide.' };
 
   const lastComma = text.lastIndexOf(',');
   const lastDot = text.lastIndexOf('.');
@@ -148,7 +148,7 @@ export function parseCurrencyToCents(value: string): { cents?: number; error?: s
     integerPart = text.slice(0, decimalIndex);
     fraction = text.slice(decimalIndex + 1);
     if (!/^\d+$/.test(integerPart.split(thousands).join('')) || !groupedBy(thousands, integerPart)) {
-      return { error: 'Invalid amount' };
+      return { error: 'Le montant est invalide.' };
     }
     integerPart = integerPart.split(thousands).join('');
   } else if (lastComma >= 0 || lastDot >= 0) {
@@ -156,7 +156,7 @@ export function parseCurrencyToCents(value: string): { cents?: number; error?: s
     const occurrences = text.split(separator).length - 1;
     const afterLast = text.slice(text.lastIndexOf(separator) + 1);
     if (occurrences > 1) {
-      if (!groupedBy(separator, text)) return { error: 'Invalid amount' };
+      if (!groupedBy(separator, text)) return { error: 'Le montant est invalide.' };
       integerPart = text.split(separator).join('');
     } else if (afterLast.length === 3 && text.indexOf(separator) > 0 && text.slice(0, text.indexOf(separator)) !== '0') {
       integerPart = text.split(separator).join('');
@@ -168,9 +168,9 @@ export function parseCurrencyToCents(value: string): { cents?: number; error?: s
     integerPart = text;
   }
 
-  if (!/^\d+$/.test(integerPart) || (fraction && !/^\d{1,2}$/.test(fraction))) return { error: 'Invalid amount' };
+  if (!/^\d+$/.test(integerPart) || (fraction && !/^\d{1,2}$/.test(fraction))) return { error: 'Le montant est invalide.' };
   const cents = Number(integerPart) * 100 + Number(fraction.padEnd(2, '0') || '0');
-  if (!Number.isSafeInteger(cents)) return { error: 'Invalid amount' };
+  if (!Number.isSafeInteger(cents)) return { error: 'Le montant est invalide.' };
   return { cents: negative ? -cents : cents };
 }
 
@@ -198,8 +198,8 @@ function resolveAmount(raw: Record<string, string>, mapping: CsvColumnMapping): 
 
   const debitText = (raw[mapping.debitColumn ?? ''] ?? '').trim();
   const creditText = (raw[mapping.creditColumn ?? ''] ?? '').trim();
-  if (debitText && creditText) return { error: 'Amount: debit and credit are both filled' };
-  if (!debitText && !creditText) return { error: 'Amount is required (debit or credit)' };
+  if (debitText && creditText) return { error: 'Le débit et le crédit sont tous les deux remplis.' };
+  if (!debitText && !creditText) return { error: 'Le montant est obligatoire (débit ou crédit).' };
 
   const parsed = parseCurrencyToCents(debitText || creditText);
   if (parsed.cents === undefined) return parsed;
@@ -210,8 +210,8 @@ function resolveAmount(raw: Record<string, string>, mapping: CsvColumnMapping): 
 @Injectable()
 export class CsvImportService {
   preview(input: Buffer, mapping?: CsvColumnMapping): CsvPreview {
-    if (!input.length) throw new BadRequestException('CSV file is empty');
-    if (input.length > MAX_CSV_BYTES) throw new BadRequestException('CSV file is too large');
+    if (!input.length) throw new BadRequestException('Le fichier CSV est vide.');
+    if (input.length > MAX_CSV_BYTES) throw new BadRequestException('Le fichier CSV est trop volumineux.');
 
     const text = decode(input);
     let records: string[][];
@@ -222,12 +222,12 @@ export class CsvImportService {
         skip_empty_lines: true,
       });
     } catch {
-      throw new BadRequestException('CSV file could not be parsed');
+      throw new BadRequestException("Le fichier CSV n'a pas pu être lu.");
     }
 
-    if (records.length < 2) throw new BadRequestException('CSV file has no data rows');
+    if (records.length < 2) throw new BadRequestException('Le fichier CSV ne contient aucune ligne.');
     const [headers, ...dataRows] = records;
-    if (dataRows.length > MAX_CSV_ROWS) throw new BadRequestException('CSV file has too many rows');
+    if (dataRows.length > MAX_CSV_ROWS) throw new BadRequestException('Le fichier CSV contient trop de lignes.');
 
     const detectedMapping = mapping ?? detectMapping(headers);
     const rawRows = dataRows.map(cells => {
@@ -252,11 +252,11 @@ export class CsvImportService {
       if (date.error) errors.push(date.error);
 
       const description = (raw[detectedMapping.descriptionColumn] ?? '').replace(/\s+/g, ' ').trim();
-      if (!description) errors.push('Description is required');
-      else if (description.length > MAX_DESCRIPTION_LENGTH) errors.push(`Description is too long (max ${MAX_DESCRIPTION_LENGTH})`);
+      if (!description) errors.push('La description est obligatoire.');
+      else if (description.length > MAX_DESCRIPTION_LENGTH) errors.push(`La description est trop longue (${MAX_DESCRIPTION_LENGTH} caractères maximum).`);
 
       const amount = resolveAmount(raw, detectedMapping);
-      if (amount.error) errors.push(amount.error.startsWith('Amount') ? amount.error : `Amount: ${amount.error.toLowerCase()}`);
+      if (amount.error) errors.push(amount.error);
 
       if (errors.length || date.date === undefined || amount.cents === undefined) {
         return { rowNumber, raw, status: 'error', errors };
@@ -274,11 +274,11 @@ export class CsvImportService {
   }
 
   private validateMapping(mapping: CsvColumnMapping | null, headers: string[]): string[] {
-    if (!mapping) return ['No usable column mapping: choose date, description and amount columns'];
+    if (!mapping) return ['Colonnes introuvables : choisissez la date, la description et le montant.'];
     const required = [mapping.dateColumn, mapping.descriptionColumn];
     if (mapping.amountColumn) required.push(mapping.amountColumn);
     else if (mapping.debitColumn && mapping.creditColumn) required.push(mapping.debitColumn, mapping.creditColumn);
-    else return ['No usable column mapping: choose an amount column or both debit and credit columns'];
-    return required.filter(column => !headers.includes(column)).map(column => `Mapped column not found: ${column}`);
+    else return ['Choisissez une colonne montant, ou le débit et le crédit.'];
+    return required.filter(column => !headers.includes(column)).map(column => `Colonne introuvable : ${column}`);
   }
 }

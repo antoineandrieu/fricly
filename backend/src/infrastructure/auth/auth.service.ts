@@ -42,7 +42,7 @@ export class AuthService {
   async validateUser(userId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
-      throw new UnauthorizedException('User not found');
+      throw new UnauthorizedException('Session invalide. Reconnectez-vous.');
     }
     return this.sanitizeUser(user);
   }

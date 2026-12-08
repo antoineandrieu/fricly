@@ -127,20 +127,20 @@ function parseMapping(raw: string | undefined): CsvColumnMapping | undefined {
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new BadRequestException('mapping must be valid JSON');
+    throw new BadRequestException('La correspondance des colonnes doit être un JSON valide.');
   }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new BadRequestException('mapping must be an object');
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new BadRequestException('La correspondance des colonnes est invalide.');
   const dto = plainToInstance(CsvMappingDto, parsed);
   const problems = validateSync(dto, { whitelist: true, forbidNonWhitelisted: true });
-  if (problems.length) throw new BadRequestException('mapping is invalid');
+  if (problems.length) throw new BadRequestException('La correspondance des colonnes est invalide.');
   return dto;
 }
 
 function requireCsvFile(file: UploadedCsv | undefined): Buffer {
-  if (!file?.buffer) throw new BadRequestException('A CSV file is required');
+  if (!file?.buffer) throw new BadRequestException('Un fichier CSV est obligatoire.');
   const looksLikeCsv = /\.csv$/i.test(file.originalname ?? '') || /^(text\/csv|application\/csv)$/i.test(file.mimetype ?? '');
   if (!looksLikeCsv || !CSV_MIME_TYPES.has((file.mimetype ?? '').toLowerCase())) {
-    throw new BadRequestException('Only CSV files are accepted');
+    throw new BadRequestException('Seuls les fichiers CSV sont acceptés.');
   }
   return file.buffer;
 }

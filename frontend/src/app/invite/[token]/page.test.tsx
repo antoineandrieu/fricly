@@ -54,8 +54,8 @@ describe('InvitePage', () => {
   });
 
   it.each([
-    ['Invitation is invalid', /expirée|déjà utilisée|révoquée/i],
-    ['Invitation email does not match', /autre adresse e-mail/i],
+    ['Cette invitation est expirée, déjà utilisée ou révoquée. Demandez-en une nouvelle à un administrateur.', /expirée|déjà utilisée|révoquée/i],
+    ["Cette invitation a été envoyée à une autre adresse e-mail. Connectez-vous avec le compte invité.", /autre adresse e-mail/i],
   ])('shows a clear error for %s', async (message, expected) => {
     api.acceptInvite.mockRejectedValue(new Error(message));
     render(<InvitePage />);

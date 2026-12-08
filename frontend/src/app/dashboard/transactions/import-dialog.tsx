@@ -53,7 +53,7 @@ export function ImportDialog({ accounts, onImported, onClose }: {
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const selectedRows = useMemo(() => rows.filter((row) => selected.has(row.rowNumber)), [rows, selected]);
   const hasInvalidSelected = selectedRows.some((row) => row.status === 'error');
-  const needsDayFirst = rows.some((row) => row.errors.some((message) => message.startsWith('Ambiguous date')))
+  const needsDayFirst = rows.some((row) => row.errors.some((message) => message.startsWith('Date ambiguë')))
     && !!preview?.detectedMapping && preview.detectedMapping.dateFormat !== 'DMY';
 
   const runPreview = async (mapping?: CsvColumnMapping) => {

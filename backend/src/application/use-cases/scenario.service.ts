@@ -52,7 +52,7 @@ export class ScenarioService {
 
   preview(input: LifeProjectionInput) {
     for (const value of Object.values(input)) {
-      if (!Number.isFinite(value) || value < 0 || value > MAX_AMOUNT) throw new BadRequestException('amount is invalid');
+      if (!Number.isFinite(value) || value < 0 || value > MAX_AMOUNT) throw new BadRequestException('Le montant est invalide.');
     }
     return lifeProjection(input);
   }

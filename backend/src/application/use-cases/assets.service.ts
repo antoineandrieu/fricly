@@ -76,22 +76,22 @@ export class AssetsService {
 
   private async findOwned(id: string, householdId: string) {
     const asset = await this.prisma.asset.findFirst({ where: { id, householdId } });
-    if (!asset) throw new NotFoundException('Asset not found');
+    if (!asset) throw new NotFoundException('Bien introuvable.');
     return asset;
   }
 
   private fields(input: AssetInput) {
     const name = input.name?.trim();
-    if (!name) throw new BadRequestException('Asset name is required');
-    if (!KINDS.has(input.kind)) throw new BadRequestException('Asset kind is required');
-    if (!Number.isFinite(input.amount) || input.amount <= 0) throw new BadRequestException('Asset amount is required');
+    if (!name) throw new BadRequestException('Le nom du bien est obligatoire.');
+    if (!KINDS.has(input.kind)) throw new BadRequestException('Le type de bien est obligatoire.');
+    if (!Number.isFinite(input.amount) || input.amount <= 0) throw new BadRequestException('Le montant du bien est obligatoire.');
     return { name, kind: input.kind as AssetKind, amount: input.amount, valuedAt: parseValuedAt(input.valuedAt) };
   }
 }
 
 function parseValuedAt(value: string) {
   const day = value?.slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day ?? '')) throw new BadRequestException('Asset value date is required');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day ?? '')) throw new BadRequestException('La date de valeur est obligatoire.');
   return new Date(`${day}T12:00:00.000Z`);
 }
 

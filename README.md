@@ -257,11 +257,11 @@ Behaviour to know:
 - **Budgets**: labelled *Dans le budget*, *Proche de la limite* or *Budget dépassé*, never by colour alone.
 - **Demo mode**: *Voir un exemple* swaps in fictional figures (balance 8 420 €, income 4 850 €, expenses 3 275 €) under a persistent banner. It makes no API call, writes nothing and is never mixed with real data. *Quitter la démo* goes back.
 - **Navigation**: persistent sidebar from 1024 px (logo, household selector, icon navigation, Family, user card with sign-out); on smaller screens a burger opens the same navigation in a drawer (closes with Escape, the backdrop or a link). Layout checked at 320, 768 and 1280 px.
-- **Language**: the interface is in French (`lang="fr"`). API error messages are not translated.
+- **Language**: the interface and the API error messages are in French (`lang="fr"`).
 
 The balance stays visible when the sync is old. `asOf` is the oldest `lastSyncAt` among the accounts the caller can see. It is marked *Synchronisation ancienne* when that date is more than 7 days ago, or when one of those accounts has never been synced (*Pas encore synchronisé* if none have a date). A hidden account does not affect the date.
 
-The dashboard month, the balance and its sync date are checked against a real PostgreSQL database in `family-sharing.e2e.spec.ts` (skipped unless `E2E_DATABASE_URL` is set). API error messages other than sign-in are not translated.
+The dashboard month, the balance and its sync date are checked against a real PostgreSQL database in `family-sharing.e2e.spec.ts` (skipped unless `E2E_DATABASE_URL` is set).
 
 ## 📁 Project Structure
 

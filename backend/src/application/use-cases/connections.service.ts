@@ -35,7 +35,7 @@ export class ConnectionsService {
     });
 
     if (!connection) {
-      throw new NotFoundException('Connection not found');
+      throw new NotFoundException('Connexion introuvable.');
     }
 
     return connection;
@@ -66,7 +66,7 @@ export class ConnectionsService {
 
   async complete(userId: string, householdId: string, code: string, state: string) {
     await this.accessService.requireHouseholdWriter(userId, householdId);
-    if (!code?.trim() || !state?.trim()) throw new BadRequestException('Bank authorization code is required');
+    if (!code?.trim() || !state?.trim()) throw new BadRequestException("Le code d'autorisation bancaire est obligatoire.");
 
     const claimed = await this.prisma.bankConnection.updateMany({
       where: { id: state, householdId, status: 'pending' },
@@ -77,17 +77,17 @@ export class ConnectionsService {
       if (existing) {
         return emptySync(state, existing.lastSyncAt);
       }
-      throw new NotFoundException('Connection not found');
+      throw new NotFoundException('Connexion introuvable.');
     }
 
     const pending = await this.prisma.bankConnection.findFirst({ where: { id: state, householdId } });
-    if (!pending) throw new NotFoundException('Connection not found');
+    if (!pending) throw new NotFoundException('Connexion introuvable.');
 
     let completed;
     try {
       completed = await this.bankingProvider.completeConnection({ householdId, state }, { code, state });
     } catch {
-      throw new BadRequestException('Bank authorization failed');
+      throw new BadRequestException("L'autorisation bancaire a échoué.");
     }
 
     const connection = await this.prisma.bankConnection.update({
@@ -124,7 +124,7 @@ export class ConnectionsService {
       include: { accounts: true },
     }) as any;
 
-    if (!connection) throw new NotFoundException('Connection not found');
+    if (!connection) throw new NotFoundException('Connexion introuvable.');
 
     if (connection.consentExpiresAt && connection.consentExpiresAt <= new Date()) {
       await (this.prisma.bankConnection as any).update({

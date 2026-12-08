@@ -14,7 +14,7 @@ export async function resolveAccountWhere(
 }
 
 export function requireHouseholdHeader(householdId: string | undefined): string {
-  if (!householdId?.trim()) throw new NotFoundException('Household not found');
+  if (!householdId?.trim()) throw new NotFoundException('Foyer introuvable.');
   return householdId;
 }
 

@@ -20,7 +20,7 @@ export class AccessService {
     });
 
     if (!membership) {
-      throw new NotFoundException('Household not found');
+      throw new NotFoundException('Foyer introuvable.');
     }
   }
 
@@ -30,7 +30,7 @@ export class AccessService {
       where: { userId_householdId: { userId, householdId } },
     });
     if (!membership || (membership.role !== HouseholdRole.ADMIN && membership.role !== HouseholdRole.MEMBER)) {
-      throw new NotFoundException('Household not found');
+      throw new NotFoundException('Foyer introuvable.');
     }
   }
 
@@ -106,7 +106,7 @@ export class AccessService {
     });
 
     if (!account) {
-      throw new NotFoundException('Account not found');
+      throw new NotFoundException('Compte introuvable.');
     }
   }
 
@@ -118,28 +118,28 @@ export class AccessService {
   async requireConnectionSyncAccess(userId: string, connectionId: string, householdId: string): Promise<void> {
     await this.requireHouseholdMember(userId, householdId);
     const connection = await this.prisma.bankConnection.findFirst({ where: { id: connectionId, householdId } });
-    if (!connection || connection.status === 'disconnected') throw new NotFoundException('Connection not found');
+    if (!connection || connection.status === 'disconnected') throw new NotFoundException('Connexion introuvable.');
 
     const anyAccount = await this.prisma.account.findFirst({ where: { bankConnectionId: connectionId, householdId } });
     if (!anyAccount) {
       const membership = await this.prisma.householdMember.findUnique({
         where: { userId_householdId: { userId, householdId } },
       });
-      if (membership?.role !== HouseholdRole.ADMIN) throw new NotFoundException('Connection not found');
+      if (membership?.role !== HouseholdRole.ADMIN) throw new NotFoundException('Connexion introuvable.');
       return;
     }
 
     const owned = await this.prisma.account.findFirst({
       where: { bankConnectionId: connectionId, ...this.ownerAccountWhere(userId, householdId) },
     });
-    if (!owned) throw new NotFoundException('Connection not found');
+    if (!owned) throw new NotFoundException('Connexion introuvable.');
   }
 
   /** Disconnecting deletes every account of the connection: require owning all of them. */
   async requireConnectionFullOwner(userId: string, connectionId: string, householdId: string): Promise<void> {
     await this.requireHouseholdMember(userId, householdId);
     const connection = await this.prisma.bankConnection.findFirst({ where: { id: connectionId, householdId } });
-    if (!connection) throw new NotFoundException('Connection not found');
+    if (!connection) throw new NotFoundException('Connexion introuvable.');
 
     const notOwned = await this.prisma.account.findFirst({
       where: { bankConnectionId: connectionId, householdId, NOT: this.ownerAccountWhere(userId, householdId) },
@@ -147,6 +147,6 @@ export class AccessService {
     const owned = await this.prisma.account.findFirst({
       where: { bankConnectionId: connectionId, ...this.ownerAccountWhere(userId, householdId) },
     });
-    if (notOwned || !owned) throw new NotFoundException('Connection not found');
+    if (notOwned || !owned) throw new NotFoundException('Connexion introuvable.');
   }
 }

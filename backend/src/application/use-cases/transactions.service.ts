@@ -97,7 +97,7 @@ export class TransactionsService {
     });
 
     if (!transaction) {
-      throw new NotFoundException('Transaction not found');
+      throw new NotFoundException('Opération introuvable.');
     }
 
     return transaction;
@@ -139,7 +139,7 @@ export class TransactionsService {
     });
 
     if (!tx) {
-      throw new NotFoundException('Transaction not found');
+      throw new NotFoundException('Opération introuvable.');
     }
     if (categoryId) await this.requireCategory(categoryId);
 
@@ -180,7 +180,7 @@ export class TransactionsService {
     });
 
     if (!tx) {
-      throw new NotFoundException('Transaction not found');
+      throw new NotFoundException('Opération introuvable.');
     }
     await this.requireTags([tagId], tx.householdId);
 
@@ -197,7 +197,7 @@ export class TransactionsService {
     });
 
     if (!tx) {
-      throw new NotFoundException('Transaction not found');
+      throw new NotFoundException('Opération introuvable.');
     }
 
     return this.prisma.transaction.update({
@@ -213,11 +213,11 @@ export class TransactionsService {
     });
 
     if (!tx) {
-      throw new NotFoundException('Transaction not found');
+      throw new NotFoundException('Opération introuvable.');
     }
 
     if (!tx.isManual) {
-      throw new BadRequestException('Cannot delete synced transactions');
+      throw new BadRequestException('Une opération synchronisée ne peut pas être supprimée.');
     }
 
     return this.prisma.transaction.delete({ where: { id } });
@@ -267,8 +267,8 @@ export class TransactionsService {
     ownerWhere: Prisma.AccountWhereInput,
   ): Promise<CsvImportResult> {
     const account = await this.requireAccount(accountId, ownerWhere);
-    if (!rows.length) throw new BadRequestException('No rows selected');
-    if (rows.length > MAX_CSV_ROWS) throw new BadRequestException('Too many rows selected');
+    if (!rows.length) throw new BadRequestException('Aucune ligne sélectionnée.');
+    if (rows.length > MAX_CSV_ROWS) throw new BadRequestException('Trop de lignes sélectionnées.');
 
     const errors: Array<{ rowNumber: number; message: string }> = [];
     const rowNumbers = new Set<number>();
@@ -297,7 +297,7 @@ export class TransactionsService {
         isManual: true,
       });
     }
-    if (errors.length) throw new BadRequestException({ message: 'Some selected rows are invalid', errors });
+    if (errors.length) throw new BadRequestException({ message: 'Certaines lignes sélectionnées sont invalides.', errors });
 
     // Batches keep each INSERT under PostgreSQL's bind-parameter limit; the array form runs them in one transaction.
     const data = [...byFingerprint.values()];
@@ -311,33 +311,33 @@ export class TransactionsService {
   }
 
   private validateConfirmRow(row: ConfirmCsvRow, rowNumbers: Set<number>): string | null {
-    if (!row || !Number.isInteger(row.rowNumber) || row.rowNumber < 1) return 'Invalid row number';
-    if (rowNumbers.has(row.rowNumber)) return 'Duplicated row number';
+    if (!row || !Number.isInteger(row.rowNumber) || row.rowNumber < 1) return 'Le numéro de ligne est invalide.';
+    if (rowNumbers.has(row.rowNumber)) return 'Ce numéro de ligne est en double.';
     rowNumbers.add(row.rowNumber);
     if (typeof row.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.date) || parseStrictDate(row.date, false).error) {
-      return 'Invalid date';
+      return 'La date est invalide.';
     }
     const description = typeof row.description === 'string' ? row.description.replace(/\s+/g, ' ').trim() : '';
-    if (!description) return 'Description is required';
-    if (description.length > MAX_DESCRIPTION_LENGTH) return 'Description is too long';
-    if (!Number.isSafeInteger(row.amountCents)) return 'Invalid amount';
-    if (row.occurrence !== undefined && (!Number.isInteger(row.occurrence) || row.occurrence < 0)) return 'Invalid occurrence';
+    if (!description) return 'La description est obligatoire.';
+    if (description.length > MAX_DESCRIPTION_LENGTH) return 'La description est trop longue.';
+    if (!Number.isSafeInteger(row.amountCents)) return 'Le montant est invalide.';
+    if (row.occurrence !== undefined && (!Number.isInteger(row.occurrence) || row.occurrence < 0)) return 'La ligne est invalide.';
     return null;
   }
 
   private async requireCategory(categoryId: string) {
     const category = await this.prisma.category.findUnique({ where: { id: categoryId } });
-    if (!category) throw new NotFoundException('Category not found');
+    if (!category) throw new NotFoundException('Catégorie introuvable.');
   }
 
   private async requireTags(tagIds: string[], householdId: string) {
     const found = await this.prisma.tag.findMany({ where: { id: { in: tagIds }, householdId }, select: { id: true } });
-    if (found.length !== new Set(tagIds).size) throw new NotFoundException('Tag not found');
+    if (found.length !== new Set(tagIds).size) throw new NotFoundException('Étiquette introuvable.');
   }
 
   private async requireAccount(accountId: string, accountWhere: Prisma.AccountWhereInput) {
     const account = await this.prisma.account.findFirst({ where: { id: accountId, ...accountWhere } });
-    if (!account) throw new NotFoundException('Account not found');
+    if (!account) throw new NotFoundException('Compte introuvable.');
     return account;
   }
 }
