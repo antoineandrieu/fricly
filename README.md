@@ -255,7 +255,7 @@ Behaviour to know:
 - **Data states**: loading, error (with *Réessayer*), empty and unavailable are distinct. `0,00 €` is a real value; *Pas disponible pour le moment.* means the data cannot be computed. Nothing is ever shown as a fake zero. The month opens with one sentence: what is left after expenses, or by how much expenses exceed income.
 - **Currency**: amounts use the currency of the visible accounts and are formatted in `fr-FR`. The snapshot has no currency conversion: it uses the first visible account's currency, so a multi-currency household needs a reference currency decision first.
 - **Budgets**: labelled *Dans le budget*, *Proche de la limite* or *Budget dépassé*, never by colour alone.
-- **Demo mode**: *Voir un exemple* swaps in fictional figures (balance 8 420 €, income 4 850 €, expenses 3 275 €) under a persistent banner. It makes no API call, writes nothing and is never mixed with real data. *Quitter la démo* goes back.
+- **Demo mode**: *Voir un exemple* swaps in fictional figures (balance 8 420 €, income 4 850 €, expenses 3 275 €) under a persistent banner. It makes no API call, writes nothing and is never mixed with real data. *Revenir à mes données* goes back.
 - **Navigation**: persistent sidebar from 1024 px (logo, household selector, icon navigation, Family, user card with sign-out); on smaller screens a burger opens the same navigation in a drawer (closes with Escape, the backdrop or a link). Layout checked at 320, 768 and 1280 px.
 - **Language**: the interface and the API error messages are in French (`lang="fr"`).
 

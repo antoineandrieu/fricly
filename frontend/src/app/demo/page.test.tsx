@@ -14,7 +14,7 @@ describe('Public demo', () => {
     render(<DemoPage />);
     expect(await screen.findByRole('status', { name: /mode démo/i })).toHaveTextContent('données fictives');
     expect(screen.getByText(/8[\s\u202f]420,00/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Quitter la démo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Revenir à mes données' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Retour à l’accueil' })).toHaveAttribute('href', '/');
     expect(getDashboard).not.toHaveBeenCalled();
   });

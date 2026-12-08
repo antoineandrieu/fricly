@@ -8,15 +8,16 @@ export type DataStatus = 'loading' | 'error' | 'unavailable' | 'empty' | 'ready'
 interface Props {
   status: DataStatus;
   label: string;
+  loadingText?: string;
   onRetry?: () => void;
   emptyText?: string;
   children: ReactNode;
 }
 
-export function DataState({ status, label, onRetry, emptyText = 'Rien pour le moment.', children }: Props) {
+export function DataState({ status, label, loadingText, onRetry, emptyText = 'Rien pour le moment.', children }: Props) {
   if (status === 'ready') return <>{children}</>;
   if (status === 'loading') {
-    return <p role="status" className="animate-pulse text-sm text-fricly-ink/70">Chargement : {label}</p>;
+    return <p role="status" className="animate-pulse text-sm text-fricly-ink/70">{loadingText ?? `Chargement : ${label}`}</p>;
   }
   if (status === 'error') {
     return (

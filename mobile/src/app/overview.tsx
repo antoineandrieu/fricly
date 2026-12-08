@@ -64,7 +64,7 @@ export default function OverviewScreen() {
         <Text style={styles.backText}>Se déconnecter</Text>
       </Pressable>
       <Text style={styles.kicker}>{householdName || 'Maison'}</Text>
-      {loading && !snapshot ? <Text style={styles.loading}>Chargement : vue d’ensemble</Text> : null}
+      {loading && !snapshot ? <Text style={styles.loading}>Chargement du foyer…</Text> : null}
       {error ? (
         <>
           <Text style={styles.error}>{error}</Text>

@@ -88,21 +88,21 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
       {demo ? (
         <div role="status" aria-label="Mode démo" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-fricly-ink bg-fricly-apricot/40 p-4 text-sm font-semibold">
           <p>Mode démo : données fictives, rien n’est enregistré.</p>
-          {!demoOnly && <button type="button" onClick={() => setDemo(false)} className="min-h-11 rounded-full bg-fricly-ink px-4 font-semibold text-fricly-canvas">Quitter la démo</button>}
+          {!demoOnly && <button type="button" onClick={() => setDemo(false)} className="min-h-11 rounded-full bg-fricly-ink px-4 font-semibold text-fricly-canvas">Revenir à mes données</button>}
         </div>
       ) : (
         <button type="button" onClick={() => setDemo(true)} className="min-h-11 rounded-full border border-fricly-ink/30 px-4 text-sm font-semibold hover:bg-fricly-lilac">Voir un exemple</button>
       )}
 
       {status === 'error' ? (
-        <section className={`${card} bg-white`}><DataState status="error" label="Vue d’ensemble" onRetry={load}>{null}</DataState></section>
+        <section className={`${card} bg-white`}><DataState status="error" loadingText="Chargement du foyer…" label="Vue d’ensemble" onRetry={load}>{null}</DataState></section>
       ) : (
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="min-w-0 space-y-5 lg:col-span-2">
           <section aria-labelledby="balance-title" className={`${card} relative overflow-hidden bg-fricly-lime`}>
             <h2 id="balance-title" className="text-sm font-semibold">Solde total</h2>
             <div className="mt-3 min-[360px]:pr-24 sm:pr-40">
-              <DataState status={balanceStatus} label="Solde" onRetry={load}>
+              <DataState status={balanceStatus} loadingText="Chargement du foyer…" label="Solde" onRetry={load}>
                 {data?.balance && <p className={`${money} text-3xl min-[400px]:text-4xl sm:text-6xl`}>{formatMoney(data.balance.amount, data.balance.currency)}</p>}
                 {data?.balance && balanceFreshnessLabel(data.balance.asOf, Boolean(data.balance.stale)) && (
                   <p className="mt-1 text-sm">{balanceFreshnessLabel(data.balance.asOf, Boolean(data.balance.stale))}</p>
@@ -115,7 +115,7 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
           <section aria-labelledby="trend-title" className={`${card} bg-white`}>
             <h2 id="trend-title" className="text-lg font-bold">Revenus et dépenses</h2>
             <p className="text-sm text-fricly-ink/70">Six derniers mois</p>
-            <DataState status={flowsStatus === 'unavailable' ? 'unavailable' : status === 'ready' && data!.trends.length === 0 ? 'empty' : flowsStatus} label="Graphique" emptyText="Pas encore assez d’opérations pour comparer les mois." onRetry={load}>
+            <DataState status={flowsStatus === 'unavailable' ? 'unavailable' : status === 'ready' && data!.trends.length === 0 ? 'empty' : flowsStatus} loadingText="Chargement du foyer…" label="Graphique" emptyText="Pas encore assez d’opérations pour comparer les mois." onRetry={load}>
               {data && (
                 <>
                   <ul className="mt-3 flex flex-wrap gap-4 text-sm font-semibold">
@@ -149,18 +149,18 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 xl:grid-cols-2">
             <section aria-labelledby="income-title" className={`${card} bg-white`}>
               <h2 id="income-title" className="flex items-center gap-1 text-sm font-semibold"><ArrowUpRight aria-hidden="true" size={16} />Revenus</h2>
-              <div className="mt-2"><DataState status={flowsStatus} label="Revenus" onRetry={load}>{data && <p className={`${money} text-xl sm:text-2xl`}>{formatMoney(data.flows.income, data.flows.currency)}</p>}</DataState></div>
+              <div className="mt-2"><DataState status={flowsStatus} loadingText="Chargement du foyer…" label="Revenus" onRetry={load}>{data && <p className={`${money} text-xl sm:text-2xl`}>{formatMoney(data.flows.income, data.flows.currency)}</p>}</DataState></div>
             </section>
             <section aria-labelledby="expenses-title" className={`${card} bg-white`}>
               <h2 id="expenses-title" className="flex items-center gap-1 text-sm font-semibold"><ArrowDownRight aria-hidden="true" size={16} />Dépenses</h2>
-              <div className="mt-2"><DataState status={flowsStatus} label="Dépenses" onRetry={load}>{data && <p className={`${money} text-xl sm:text-2xl`}>{formatMoney(data.flows.expenses, data.flows.currency)}</p>}</DataState></div>
+              <div className="mt-2"><DataState status={flowsStatus} loadingText="Chargement du foyer…" label="Dépenses" onRetry={load}>{data && <p className={`${money} text-xl sm:text-2xl`}>{formatMoney(data.flows.expenses, data.flows.currency)}</p>}</DataState></div>
             </section>
           </div>
 
           <section aria-labelledby="budgets-title" className={`${card} bg-fricly-lilac`}>
             <h2 id="budgets-title" className="text-lg font-bold">Budgets</h2>
             <div className="mt-3">
-              <DataState status={budgetsStatus} label="Budgets" emptyText="Pas encore de budget. Ouvrez Budgets pour en poser un." onRetry={load}>
+              <DataState status={budgetsStatus} loadingText="Chargement du foyer…" label="Budgets" emptyText="Pas encore de budget. Ouvrez Budgets pour en poser un." onRetry={load}>
                 <ul className="space-y-4">
                   {data?.budgets.map((budget) => (
                     <li key={budget.id}>
@@ -177,7 +177,7 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
           <section aria-labelledby="recent-title" className={`${card} bg-white`}>
             <h2 id="recent-title" className="text-lg font-bold">Dernières opérations</h2>
             <div className="mt-3">
-              <DataState status={recentStatus} label="Opérations" emptyText="Aucune opération ce mois-ci." onRetry={load}>
+              <DataState status={recentStatus} loadingText="Chargement du foyer…" label="Opérations" emptyText="Aucune opération ce mois-ci." onRetry={load}>
                 <ul className="divide-y divide-fricly-ink/10">
                   {data?.recentTransactions.map((transaction) => (
                     <li key={transaction.id} className="flex items-center justify-between gap-3 py-3">

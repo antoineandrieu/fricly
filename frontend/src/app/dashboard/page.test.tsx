@@ -87,7 +87,7 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('Boulangerie')).not.toBeInTheDocument();
     expect(api.getDashboard).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Quitter la démo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Revenir à mes données' }));
     expect(await screen.findByText('Boulangerie')).toBeInTheDocument();
     expect(screen.queryByRole('status', { name: /mode démo/i })).not.toBeInTheDocument();
   });
