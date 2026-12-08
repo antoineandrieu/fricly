@@ -174,6 +174,53 @@ describeE2e('family account sharing (real PostgreSQL)', () => {
     expect(btx.body.transactions.map((t: any) => t.description).sort()).toEqual(['tx-A-joint', 'tx-A-shared', 'tx-B-private']);
   });
 
+  it('scopes the dashboard month to visible accounts and dates the balance from those syncs only', async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const recent = new Date(Date.now() - day);
+    const older = new Date(Date.now() - 2 * day);
+    const ancient = new Date(Date.now() - 30 * day);
+    await db.account.update({ where: { id: acct['A-private'] }, data: { lastSyncAt: ancient } });
+    await db.account.update({ where: { id: acct['A-shared'] }, data: { lastSyncAt: recent } });
+    await db.account.update({ where: { id: acct['A-joint'] }, data: { lastSyncAt: recent } });
+    await db.account.update({ where: { id: acct['C-child'] }, data: { lastSyncAt: recent } });
+    await db.account.update({ where: { id: acct['B-private'] }, data: { lastSyncAt: older } });
+
+    const january = new Date('2026-01-15T12:00:00.000Z');
+    await db.transaction.createMany({
+      data: [
+        { accountId: acct['A-private'], householdId: familyId, amount: 200, description: 'jan-private-income', date: january, isManual: true, externalId: 'jan-private' },
+        { accountId: acct['A-shared'], householdId: familyId, amount: -40, description: 'jan-shared-expense', date: january, isManual: true, externalId: 'jan-shared' },
+        { accountId: acct['B-private'], householdId: familyId, amount: -3, description: 'jan-b-expense', date: january, isManual: true, externalId: 'jan-b' },
+      ],
+    });
+
+    const owner = await get('/insights/dashboard?month=2026-01', 'A');
+    const member = await get('/insights/dashboard?month=2026-01', 'B');
+    const admin = await get('/insights/dashboard?month=2026-01', 'D');
+
+    expect(owner.status).toBe(200);
+    expect(owner.body.balance).toMatchObject({ amount: 400, stale: true, asOf: ancient.toISOString() });
+    expect(owner.body.flows).toMatchObject({ income: 200, expenses: 40 });
+    expect(JSON.stringify(owner.body)).not.toContain('jan-b-expense');
+
+    expect(member.body.balance).toMatchObject({ amount: 207, stale: false, asOf: older.toISOString() });
+    expect(member.body.flows).toMatchObject({ income: 0, expenses: 43 });
+    expect(JSON.stringify(member.body)).not.toContain('jan-private-income');
+
+    expect(admin.body.balance).toMatchObject({ amount: 100, stale: false, asOf: recent.toISOString() });
+    expect(admin.body.flows).toMatchObject({ income: 0, expenses: 40 });
+
+    expect((await get('/insights/dashboard?month=2026-13', 'A')).status).toBe(400);
+    expect((await call('GET', '/insights/dashboard?month=2026-01', 'A')).status).toBe(404);
+    expect((await get('/insights/dashboard?month=2026-01', 'E')).status).toBe(404);
+
+    await db.transaction.deleteMany({ where: { externalId: { in: ['jan-private', 'jan-shared', 'jan-b'] } } });
+    await db.account.updateMany({
+      where: { id: { in: [acct['A-private'], acct['A-shared'], acct['A-joint'], acct['C-child'], acct['B-private']] } },
+      data: { lastSyncAt: null },
+    });
+  });
+
   it('lets a guardian see the child account, but not a second admin or an adult-owner via guardian link', async () => {
     expect(await accountNames('A')).toContain('C-child');
     expect(await accountNames('D')).toEqual(['A-shared']);
@@ -292,7 +339,7 @@ describeE2e('family account sharing (real PostgreSQL)', () => {
     expect(pending.status).toBe(200);
   });
 
-  it('keeps ACLs untouched on sync and gives new accounts exactly one OWNER', async () => {
+  it('keeps ACLs untouched on sync and does not attach accounts the connection does not already have', async () => {
     await db.account.deleteMany({ where: { bankConnectionId: ids.mainConnection, name: { notIn: ['A-private', 'A-shared', 'A-joint', 'B-private', 'C-child'] } } });
     const existing = await db.account.create({
       data: { bankConnectionId: ids.mainConnection, householdId: familyId, name: 'Main Checking', externalId: 'mock-account-current',
@@ -303,19 +350,17 @@ describeE2e('family account sharing (real PostgreSQL)', () => {
     expect((await call('POST', `/connections/${ids.mainConnection}/sync`, 'D', familyId)).status).toBe(404); // admin, owns nothing here
     const sync = await call('POST', `/connections/${ids.mainConnection}/sync`, 'A', familyId);
     expect(sync.status).toBe(201);
-    expect(sync.body.accountsCreated).toBe(1);
+    // A later sync is a refresh: it updates linked accounts and must not recreate one the household removed.
+    expect(sync.body.accountsCreated).toBe(0);
+    expect(await db.account.findFirst({ where: { bankConnectionId: ids.mainConnection, externalId: 'mock-account-savings' } })).toBeNull();
 
     const after = JSON.stringify(await db.accountAccess.findMany({ where: { accountId: existing.id }, orderBy: { userId: 'asc' }, select: { userId: true, role: true } }));
     expect(after).toBe(before);
-    const savings = await db.account.findFirstOrThrow({ where: { bankConnectionId: ids.mainConnection, externalId: 'mock-account-savings' }, include: { access: true } });
-    expect(savings.access).toHaveLength(1);
-    expect(savings.access[0]).toMatchObject({ userId: ids.A, role: 'OWNER' });
     expect(await accountNames('B')).not.toContain('Savings Account');
     expect(await accountNames('D')).not.toContain('Savings Account');
 
-    // a second sync is idempotent for the ACL
     expect((await call('POST', `/connections/${ids.mainConnection}/sync`, 'A', familyId)).status).toBe(201);
-    expect(await db.accountAccess.count({ where: { accountId: savings.id } })).toBe(1);
+    expect(JSON.stringify(await db.accountAccess.findMany({ where: { accountId: existing.id }, orderBy: { userId: 'asc' }, select: { userId: true, role: true } }))).toBe(before);
 
     const list = await get('/connections', 'A');
     expect(list.status).toBe(200);

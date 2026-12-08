@@ -261,7 +261,7 @@ Behaviour to know:
 
 The balance stays visible when the sync is old. `asOf` is the oldest `lastSyncAt` among the accounts the caller can see. It is marked *Synchronisation ancienne* when that date is more than 7 days ago, or when one of those accounts has never been synced (*Pas encore synchronisé* if none have a date). A hidden account does not affect the date.
 
-Known limits: the access rules are covered by unit tests but not yet by a PostgreSQL end-to-end test. API error messages other than sign-in are not translated.
+The dashboard month, the balance and its sync date are checked against a real PostgreSQL database in `family-sharing.e2e.spec.ts` (skipped unless `E2E_DATABASE_URL` is set). API error messages other than sign-in are not translated.
 
 ## 📁 Project Structure
 
