@@ -128,5 +128,7 @@ h1 { margin: 0.6rem 0 0; font-size: clamp(2.4rem, 6vw, 4.2rem); }
   .footer-grid { grid-template-columns: 1.2fr 1fr; }
 }
 @media (max-width: 700px) {
-  .desktop-nav { display: none; }
+  .header-inner:has(.desktop-nav) { flex-wrap: wrap; row-gap: 0; padding-top: 0.5rem; }
+  .desktop-nav { order: 1; flex-basis: 100%; justify-content: center; flex-wrap: wrap; }
+  main section[id] { scroll-margin-top: 6.5rem; }
 }

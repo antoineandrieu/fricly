@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fricly — Les finances de la famille, sans prise de tête</title>
-  <meta name="description" content="Comptes, budgets et dépenses du mois dans une vue claire, pour toute la maison. Open source et auto-hébergé.">
+  <meta name="description" content="Comptes, budgets et dépenses du mois dans une vue claire, pour toute la maison.">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -25,10 +25,10 @@
         <h1>Les finances de la famille, sans prise de tête.</h1>
         <p class="lead">Comptes, budgets et dépenses du mois dans une seule vue, lisible par toute la maison.</p>
         <div class="actions">
-          <a class="button primary" href="https://github.com/antoineandrieu/fricly">Voir le code</a>
-          <a class="button secondary" href="/cgu/">Lire les CGU</a>
+          <a class="button primary" href="/demo/">Essayer la démo</a>
+          <a class="button secondary" href="https://github.com/antoineandrieu/fricly">Voir le code</a>
         </div>
-        <p class="note">Open source et auto-hébergé. L’application n’est pas encore ouverte au public sur ce domaine.</p>
+        <p class="note">L’application n’est pas encore ouverte au public sur ce domaine.</p>
       </div>
       <div class="card" aria-hidden="true">
         <div class="balance">
@@ -54,10 +54,10 @@
       </div>
     </section>
     <ul class="facts wrap">
-      <li>Open source</li>
-      <li>Auto-hébergé</li>
-      <li>Lecture seule des comptes</li>
-      <li>Interface en français</li>
+      <li>Importez sans tout ressaisir</li>
+      <li>Partagez vos comptes en famille</li>
+      <li>Voyez ce qu’il reste en euros</li>
+      <li>Repérez les budgets dépassés</li>
     </ul>
     <section class="wrap section" id="fonctionnalites">
       <h2>Ce que Fricly fait déjà</h2>
@@ -65,15 +65,28 @@
       <ul class="grid two" style="list-style:none;padding:0">
         <li class="feature"><span class="chip" style="background:var(--lilac)">1</span><h3>Toute la maison, chacun son accès</h3><p>Partagez des comptes avec votre famille. Chacun a un rôle : propriétaire, lecture seule, ou compte d’enfant suivi par un tuteur.</p></li>
         <li class="feature"><span class="chip" style="background:var(--lilac)">2</span><h3>Budgets lisibles</h3><p>Un budget par catégorie, un état écrit en toutes lettres : dans le budget, proche de la limite, dépassé.</p></li>
-        <li class="feature"><span class="chip" style="background:var(--apricot)">3</span><h3>Vos banques, à votre façon</h3><p>Importez le relevé de votre banque, ou branchez-la en lecture seule. Fricly ne déclenche aucun paiement.</p></li>
-        <li class="feature"><span class="chip" style="background:white">4</span><h3>Open source et auto-hébergé</h3><p>Vos données restent chez vous. Le code est public : vous pouvez le lire, le modifier et l’héberger.</p></li>
+        <li class="feature"><span class="chip" style="background:var(--apricot)">3</span><h3>Vos dépenses, sans tout retaper</h3><p><a href="#import">Voir comment ajouter vos dépenses</a></p></li>
+        <li class="feature"><span class="chip" style="background:white">4</span><h3>Vos données restent chez vous</h3><p>Le code est public : vous pouvez l’utiliser pour installer Fricly chez vous.</p></li>
       </ul>
+    </section>
+    <section class="wrap section" id="import">
+      <h2>Comment vos dépenses entrent dans Fricly</h2>
+      <div class="grid two">
+        <div class="feature">
+          <h3>À partir d’un relevé</h3>
+          <p>Sur le site de votre banque, téléchargez votre relevé au format CSV, un fichier qui se lit comme un tableau. Ajoutez ce fichier dans Fricly : vos dépenses s’affichent sans que vous ayez à les retaper.</p>
+        </div>
+        <div class="feature">
+          <h3>En connectant votre banque</h3>
+          <p>Vous pouvez aussi autoriser Fricly à consulter vos dépenses. L’accès est en lecture seule : Fricly ne déclenche aucun paiement.</p>
+        </div>
+      </div>
     </section>
     <section class="section" id="fonctionnement" style="border-top:1px solid var(--line)">
       <div class="wrap">
         <h2>Trois étapes, puis le mois est lisible</h2>
         <ol class="grid three" style="list-style:none;padding:0">
-          <li class="step"><span class="num">1</span><h3>Rassemblez vos comptes</h3><p>Le relevé de votre banque, ou un accès en lecture seule. Rien n’est envoyé à un fournisseur que vous n’avez pas choisi.</p></li>
+          <li class="step"><span class="num">1</span><h3>Ajoutez vos dépenses</h3><p>Choisissez le relevé ou la connexion à votre banque.</p></li>
           <li class="step"><span class="num">2</span><h3>Invitez la maison</h3><p>Invitez les personnes concernées et donnez à chacune le droit qui lui correspond.</p></li>
           <li class="step"><span class="num">3</span><h3>Suivez le mois</h3><p>Solde, revenus, dépenses et budgets du mois, dans la même vue.</p></li>
         </ol>
@@ -81,9 +94,9 @@
     </section>
     <section class="wrap" style="padding-bottom:4rem">
       <div class="close">
-        <h2>Le code est public.</h2>
-        <p>Fricly se lance d’abord chez celles et ceux qui l’hébergent. Cette page présente le projet et ses règles.</p>
-        <div class="actions"><a class="button primary" href="https://github.com/antoineandrieu/fricly">Lire le code</a></div>
+        <h2>À quoi ressemble un mois dans Fricly ?</h2>
+        <p>Découvrez un exemple avec des données fictives, sans partager vos dépenses.</p>
+        <div class="actions"><a class="button primary" href="/demo/" style="color:var(--ink)">Voir l’aperçu</a></div>
       </div>
     </section>
   </main>
