@@ -16,8 +16,14 @@ function messageFrom(error: unknown): string {
   return trimmed;
 }
 
-function setStatus(message: string) {
-  if (status) status.textContent = message;
+function setStatus(message: string, tone: "info" | "error" = "info") {
+  if (!status) return;
+  status.textContent = message;
+  if (message) {
+    status.setAttribute("data-tone", tone);
+  } else {
+    status.removeAttribute("data-tone");
+  }
 }
 
 let pending = false;
@@ -33,7 +39,7 @@ async function connect(raw: string) {
     if (input.value.trim() !== attempted) return;
     await invoke("open_server", { url: canonical });
   } catch (error) {
-    setStatus(messageFrom(error));
+    setStatus(messageFrom(error), "error");
   } finally {
     pending = false;
     button.disabled = false;
@@ -46,7 +52,7 @@ async function init() {
     const saved = await invoke<string | null>("saved_server_url");
     if (saved) input.value = saved;
   } catch (error) {
-    setStatus(messageFrom(error));
+    setStatus(messageFrom(error), "error");
     return;
   }
   const choose = new URLSearchParams(window.location.search).get("choose") === "1";
@@ -55,6 +61,8 @@ async function init() {
     input.select();
     return;
   }
+  // Focus the input so the user can change the address with the keyboard immediately.
+  if (!choose) input.focus();
   await connect(input.value || DEFAULT_URL);
 }
 

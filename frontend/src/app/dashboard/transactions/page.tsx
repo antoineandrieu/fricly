@@ -8,6 +8,7 @@ import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Upload } from 'lucide-react';
 import { ImportDialog } from './import-dialog';
+import { TransactionsList } from '@/components/transactions-list';
 import { alertClass, fieldClass, PageHeader, PageLoading, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
 
 export default function TransactionsPage() {
@@ -111,79 +112,29 @@ export default function TransactionsPage() {
         </select>
       </div>
 
-      {/* Transaction List */}
-      <div className="bg-white rounded-3xl shadow-sm border border-fricly-ink/10 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-fricly-lilac/40 border-b border-fricly-ink/15">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-fricly-ink/70 uppercase">Date</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-fricly-ink/70 uppercase">Description</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-fricly-ink/70 uppercase">Catégorie</th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-fricly-ink/70 uppercase">Montant</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-fricly-ink/10">
-              {transactions.map((tx) => (
-                <tr key={tx.id} className="hover:bg-fricly-lilac/40">
-                  <td className="px-6 py-4 text-sm text-fricly-ink/70">
-                    {tx.date ? format(new Date(tx.date), 'd MMM yyyy', { locale: fr }) : 'Date inconnue'}
-                  </td>
-                  <td className="px-6 py-4">
-                    <div>
-                      <p className="font-medium text-fricly-ink">{tx.merchantName || tx.description || 'Sans libellé'}</p>
-                      {tx.description && tx.description !== tx.merchantName && (
-                        <p className="text-sm text-fricly-ink/70">{tx.description}</p>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <select
-                      aria-label={`Catégorie de ${tx.merchantName || tx.description || 'la transaction'}`}
-                      value={tx.categoryId || ''}
-                      onChange={(e) => handleCategoryChange(tx.id, e.target.value)}
-                      className="text-sm border border-fricly-ink/30 rounded-md px-2 py-1 focus:ring-2 focus:ring-fricly-ink"
-                    >
-                      <option value="">Non classée</option>
-                      {categories.map((cat) => (
-                        <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>
-                      ))}
-                    </select>
-                    {!tx.categoryId && tx.suggestedCategory && (
-                      <button
-                        type="button"
-                        onClick={() => handleCategoryChange(tx.id, tx.suggestedCategory!.id)}
-                        className="mt-1 block text-left text-xs text-fricly-ink/70 underline"
-                      >
-                        Suggestion : {tx.suggestedCategory.icon} {tx.suggestedCategory.name}
-                      </button>
-                    )}
-                  </td>
-                  <td className="px-6 py-4 text-right font-semibold tabular-nums">
-                    {formatCurrency(tx.amount)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {/* Transaction List — responsive: card list on mobile, table on desktop */}
+      {transactions.length === 0 ? (
+        <div className="rounded-3xl border border-fricly-ink/10 bg-white p-12 text-center shadow-sm">
+          <p className="font-semibold text-fricly-ink">Aucune opération pour l’instant.</p>
+          {importableAccounts.length > 0 ? (
+            <p className="mt-2 text-fricly-ink/70">Utilisez « Importer un CSV » : c’est le relevé que votre banque vous laisse télécharger.</p>
+          ) : accounts.length === 0 ? (
+            <p className="mt-2 text-fricly-ink/70">
+              Ajoutez d’abord un compte.{' '}
+              <Link href="/dashboard/accounts" className="font-semibold text-fricly-ink underline underline-offset-4">Ajouter un compte</Link>
+            </p>
+          ) : (
+            <p className="mt-2 text-fricly-ink/70">Une personne autorisée sur le compte peut importer le relevé de la banque.</p>
+          )}
         </div>
-
-        {!loadError && transactions.length === 0 && (
-          <div className="p-12 text-center text-fricly-ink">
-            <p className="font-semibold">Aucune opération pour l’instant.</p>
-            {importableAccounts.length > 0 ? (
-              <p className="mt-2 text-fricly-ink/70">Utilisez « Importer un CSV » : c’est le relevé que votre banque vous laisse télécharger.</p>
-            ) : accounts.length === 0 ? (
-              <p className="mt-2 text-fricly-ink/70">
-                Ajoutez d’abord un compte.{' '}
-                <Link href="/dashboard/accounts" className="font-semibold text-fricly-ink underline underline-offset-4">Ajouter un compte</Link>
-              </p>
-            ) : (
-              <p className="mt-2 text-fricly-ink/70">Une personne autorisée sur le compte peut importer le relevé de la banque.</p>
-            )}
-          </div>
-        )}
-      </div>
+      ) : (
+        <TransactionsList
+          transactions={transactions}
+          categories={categories}
+          onCategoryChange={handleCategoryChange}
+          formatCurrency={formatCurrency}
+        />
+      )}
 
       {/* Pagination */}
       {total > 20 && (
