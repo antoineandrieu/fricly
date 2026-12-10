@@ -72,8 +72,8 @@ export function SidebarContent({ pathname, userName, onNavigate, onLogout }: Pro
   return (
     <div className="flex h-full flex-col gap-6 p-4">
       <Link href="/dashboard" onClick={onNavigate} className="flex items-center gap-3 px-1">
-        <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-2xl bg-fricly-lime text-xl font-black shadow-[inset_0_0_0_1.5px_#231B2C]">F</span>
-        <span className="text-2xl font-black tracking-tight">Fricly</span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/logos/fricly-clair-480.png" alt="Fricly" height={36} className="h-9 w-auto" />
       </Link>
 
       <div className="rounded-2xl bg-fricly-lilac p-3"><HouseholdSelector /></div>

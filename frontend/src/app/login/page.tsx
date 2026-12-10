@@ -41,7 +41,10 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-fricly-canvas px-4 py-10">
       <div className="w-full max-w-md rounded-3xl border border-fricly-ink/10 bg-white p-8 shadow-sm">
         <div className="mb-8">
-          <Link href="/" className="text-sm font-bold">Fricly</Link>
+          <Link href="/" aria-label="Fricly, accueil">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logos/fricly-clair-480.png" alt="Fricly" height={32} className="h-8 w-auto" />
+          </Link>
           <h1 className="mt-2 text-3xl font-black tracking-tight">Connexion</h1>
           <p className="mt-2 text-fricly-ink/70">Ouvrez les comptes de la maison.</p>
         </div>

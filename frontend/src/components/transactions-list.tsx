@@ -3,6 +3,22 @@
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Category, Transaction } from '@/types';
+import { CategoryIcon } from '@/components/ui/brand';
+import categoryAssets from '../../public/brand/categories/manifest.json';
+
+const categoryIconsById = new Map(categoryAssets.icons.map(({ id }) => [id, id]));
+const categoryIconsByLabel = new Map(categoryAssets.icons.flatMap(({ id, labels }) =>
+  [labels.fr, labels.en].map((label) => [label.toLowerCase(), id] as const),
+));
+
+function CategoryMark({ category }: { category: Pick<Category, 'id' | 'icon' | 'name'> & { isDefault?: boolean } }) {
+  const asset = categoryIconsById.get(category.id)
+    ?? (category.isDefault ? categoryIconsByLabel.get(category.name.trim().toLowerCase()) : undefined);
+
+  if (!asset) return <span aria-hidden="true">{category.icon} </span>;
+
+  return <CategoryIcon asset={asset} />;
+}
 
 interface Props {
   transactions: Transaction[];
@@ -55,12 +71,12 @@ export function TransactionsList({ transactions, categories, onCategoryChange, f
                     onClick={() => onCategoryChange(tx.id, suggested.id)}
                     className="min-h-11 rounded-xl border border-fricly-ink/20 bg-fricly-lilac px-3 text-sm font-semibold text-fricly-ink hover:bg-fricly-lilac/70"
                   >
-                    {suggested.icon} {suggested.name}
+                    <CategoryMark category={suggested} />{suggested.name}
                   </button>
                 )}
                 {cat && !suggested && (
                   <span className="inline-flex min-h-11 items-center rounded-xl bg-fricly-lilac px-3 text-sm font-semibold text-fricly-ink">
-                    {cat.icon} {cat.name}
+                    <CategoryMark category={cat} />{cat.name}
                   </span>
                 )}
               </div>
@@ -96,6 +112,9 @@ export function TransactionsList({ transactions, categories, onCategoryChange, f
                     </div>
                   </td>
                   <td className="px-6 py-4">
+                    {categories.filter((category) => category.id === tx.categoryId).map((category) => (
+                      <CategoryMark key={category.id} category={category} />
+                    ))}
                     <select
                       aria-label={`Catégorie de ${tx.merchantName || tx.description || 'la transaction'}`}
                       value={tx.categoryId || ''}

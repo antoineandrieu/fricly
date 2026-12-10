@@ -18,4 +18,14 @@ describe('Public demo', () => {
     expect(screen.getByRole('link', { name: 'Retour à l’accueil' })).toHaveAttribute('href', '/');
     expect(getDashboard).not.toHaveBeenCalled();
   });
+
+  it('uses the brand wordmark, welcome mascot and demo budget icons', () => {
+    const { container } = render(<DemoPage />);
+
+    expect(screen.getByRole('link', { name: 'Fricly' }).querySelector('img')).toHaveAttribute('src', '/brand/logos/fricly-clair-480.png');
+    expect(container.querySelector('img[src*="bienvenue.png"]')).toBeInTheDocument();
+    for (const asset of ['groceries', 'public-transit']) {
+      expect(container.querySelector(`section[aria-labelledby="budgets-title"] img[src="/brand/categories/${asset}.svg"]`)).toBeInTheDocument();
+    }
+  });
 });

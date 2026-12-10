@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Landmark, PieChart, Server, Users } from 'lucide-react';
 import { AuthRedirect } from '@/components/auth-redirect';
-import { WalletMascot } from '@/components/ui/wallet-mascot';
+import { BrandWordmark, CategoryIcon, WelcomeMascot } from '@/components/ui/brand';
 import { loginHref } from '@/lib/auth-entry';
 import { formatMoney, monthVerdict } from '@/lib/format';
 
@@ -57,8 +58,8 @@ const steps = [
 const facts = ['Open source', 'Auto-hébergé', 'Démo sans compte', 'Interface en français'];
 
 const previewBudgets = [
-  { name: 'Courses', spent: 485, limit: 600, label: 'Dans le budget', width: '81%' },
-  { name: 'Transport', spent: 120, limit: 250, label: 'Dans le budget', width: '48%' },
+  { name: 'Courses', asset: 'groceries', spent: 485, limit: 600, label: 'Dans le budget', width: '81%' },
+  { name: 'Transport', asset: 'public-transit', spent: 120, limit: 250, label: 'Dans le budget', width: '48%' },
 ];
 
 const cta = 'flex min-h-12 items-center justify-center rounded-full px-6 text-base font-bold';
@@ -72,9 +73,8 @@ export default function Home() {
       <header className="sticky top-[env(safe-area-inset-top)] z-10 border-b border-fricly-ink/10 bg-fricly-canvas/90 backdrop-blur">
         <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-3">
-              <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-2xl bg-fricly-lime text-xl font-black shadow-[inset_0_0_0_1.5px_#231B2C]">F</span>
-              <span className="text-2xl font-black tracking-tight">Fricly</span>
+            <Link href="/" className="flex min-h-11 items-center">
+              <BrandWordmark className="h-9 w-auto" />
             </Link>
             <nav aria-label="Page" className="hidden items-center gap-1 sm:flex">
               <a href="#fonctionnalites" className="flex min-h-11 items-center rounded-full px-3 text-sm font-semibold hover:bg-fricly-lilac">Fonctionnalités</a>
@@ -102,7 +102,7 @@ export default function Home() {
             <div className="overflow-hidden rounded-3xl bg-fricly-lime p-5">
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm font-semibold">Solde total</p>
-                <WalletMascot className="h-14 w-16 shrink-0 sm:h-20 sm:w-24" />
+                <WelcomeMascot className="h-16 w-24 shrink-0 object-contain sm:h-24 sm:w-32" sizes="(min-width: 640px) 128px, 96px" />
               </div>
               <p className="mt-1 text-3xl font-black tabular-nums tracking-tight sm:text-4xl">{formatMoney(8420, 'EUR')}</p>
               <p className="mt-1 text-sm">Décembre 2026</p>
@@ -124,7 +124,7 @@ export default function Home() {
                 {previewBudgets.map((budget) => (
                   <li key={budget.name}>
                     <div className="flex items-baseline justify-between gap-3 text-sm">
-                      <p className="font-semibold">{budget.name}</p>
+                      <p className="font-semibold"><CategoryIcon asset={budget.asset} />{budget.name}</p>
                       <p className="tabular-nums">{formatMoney(budget.spent, 'EUR')} / {formatMoney(budget.limit, 'EUR')}</p>
                     </div>
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white">
@@ -178,6 +178,7 @@ export default function Home() {
 
         <section aria-labelledby="closing-title" className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
           <div className="rounded-[2rem] bg-fricly-ink px-6 py-10 text-fricly-canvas sm:px-10 sm:py-12">
+            <Image src="/brand/projects/maison.png" alt="" width={80} height={80} className="mb-4 h-16 w-16 object-contain sm:h-20 sm:w-20" />
             <h2 id="closing-title" className="max-w-xl text-balance text-3xl font-black tracking-tight sm:text-4xl">Voyez la maison en chiffres.</h2>
             <p className="mt-3 max-w-xl text-fricly-canvas/80">La démo reprend la vue d’ensemble, avec des montants fictifs. Aucune donnée bancaire n’est demandée.</p>
             <div className="mt-8">
@@ -192,7 +193,7 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-4 pb-6 pt-12 sm:px-6 sm:pt-16">
           <div className="flex flex-col gap-12 lg:flex-row lg:items-start lg:justify-between">
             <div className="max-w-md">
-              <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-2xl bg-fricly-lime text-2xl font-black text-fricly-ink shadow-[inset_0_0_0_1.5px_#231B2C]">F</span>
+              <BrandWordmark dark className="h-12 w-auto" />
               <p className="mt-6 text-3xl font-black leading-tight tracking-tight sm:text-4xl">Les finances de la famille, sans prise de tête.</p>
               <p className="mt-3 text-fricly-canvas/75">Open source et auto-hébergé. Vos comptes restent chez vous.</p>
             </div>
@@ -225,7 +226,7 @@ export default function Home() {
             <p>© 2026 Fricly</p>
             <p>Finances personnelles et familiales</p>
           </div>
-          <p aria-hidden="true" className="pointer-events-none select-none text-[clamp(4.5rem,18vw,11rem)] font-black leading-none tracking-tighter text-fricly-lime">Fricly</p>
+          <BrandWordmark dark decorative className="pointer-events-none mt-6 h-auto w-full max-w-[28rem] select-none" />
         </div>
       </footer>
     </div>

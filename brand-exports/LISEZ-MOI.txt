@@ -1,0 +1,9 @@
+Fricly — kit de marque
+
+Logo clair : lettres prune et point du i vert citron. Variante sombre : lettres crème et même accent. Les logos PNG ont un fond transparent. Les variantes mono sont prévues pour les usages à une couleur.
+
+Le F vert reste le monogramme. Les favicons et icônes utilisent un fond prune. L’icône maskable dispose d’une marge supplémentaire. La carte sociale mesure 1200 × 630 px.
+
+Vert citron #CCF15B
+Prune #26162A
+Crème #FAF8F3

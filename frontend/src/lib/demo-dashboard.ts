@@ -19,8 +19,8 @@ export function buildDemoSnapshot(period: string): DashboardSnapshot {
     flows: { income: 4850, expenses: 3275, currency: 'EUR', unavailable: false },
     trends,
     budgets: [
-      { id: 'demo-courses', categoryId: 'demo-courses', categoryName: 'Courses', spent: 485, limit: 600, currency: 'EUR', status: 'ON_TRACK' },
-      { id: 'demo-transport', categoryId: 'demo-transport', categoryName: 'Transport', spent: 120, limit: 250, currency: 'EUR', status: 'ON_TRACK' },
+      { id: 'demo-courses', categoryId: 'groceries', categoryName: 'Courses', spent: 485, limit: 600, currency: 'EUR', status: 'ON_TRACK' },
+      { id: 'demo-transport', categoryId: 'public-transit', categoryName: 'Transport', spent: 120, limit: 250, currency: 'EUR', status: 'ON_TRACK' },
     ],
     recentTransactions: [
       { id: 'demo-1', accountId: 'demo', description: 'Marché du samedi', amount: -48.2, currency: 'EUR', date: day(1), category: { name: 'Courses' } },

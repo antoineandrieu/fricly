@@ -1,0 +1,1129 @@
+{
+  "version": 1,
+  "status": "provisional",
+  "description": "Taxonomie reconstituée à partir des libellés accessibles. Dessins de travail, comparaison visuelle avec la planche originale en attente.",
+  "categories": {
+    "housing": {
+      "labels": {
+        "fr": "Logement",
+        "en": "Housing"
+      },
+      "fill": "#EEE7FC"
+    },
+    "food-and-daily": {
+      "labels": {
+        "fr": "Alimentation et quotidien",
+        "en": "Food and daily life"
+      },
+      "fill": "#D8F781"
+    },
+    "transport": {
+      "labels": {
+        "fr": "Mobilité",
+        "en": "Transport"
+      },
+      "fill": "#EEE7FC"
+    },
+    "family-and-education": {
+      "labels": {
+        "fr": "Famille et éducation",
+        "en": "Family and education"
+      },
+      "fill": "#F7B58F"
+    },
+    "leisure-and-wellness": {
+      "labels": {
+        "fr": "Loisirs et bien-être",
+        "en": "Leisure and wellness"
+      },
+      "fill": "#EEE7FC"
+    },
+    "finance-and-admin": {
+      "labels": {
+        "fr": "Finance et administration",
+        "en": "Finance and administration"
+      },
+      "fill": "#D8F781"
+    },
+    "projects-and-other": {
+      "labels": {
+        "fr": "Projets et autres",
+        "en": "Projects and other"
+      },
+      "fill": "#F7B58F"
+    },
+    "income": {
+      "labels": {
+        "fr": "Revenus",
+        "en": "Income"
+      },
+      "fill": "#D8F781"
+    },
+    "shopping": {
+      "labels": {
+        "fr": "Achats",
+        "en": "Shopping"
+      },
+      "fill": "#F7B58F"
+    },
+    "work": {
+      "labels": {
+        "fr": "Travail",
+        "en": "Work"
+      },
+      "fill": "#EEE7FC"
+    }
+  },
+  "icons": [
+    {
+      "id": "home",
+      "category": "housing",
+      "labels": {
+        "fr": "Logement",
+        "en": "Housing"
+      },
+      "keywords": [
+        "domicile",
+        "home"
+      ],
+      "file": "SVG/home.svg",
+      "source": "lucide:Home"
+    },
+    {
+      "id": "rent",
+      "category": "housing",
+      "labels": {
+        "fr": "Loyer",
+        "en": "Rent"
+      },
+      "keywords": [
+        "bail",
+        "lease"
+      ],
+      "file": "SVG/rent.svg",
+      "source": "lucide:KeyRound"
+    },
+    {
+      "id": "energy",
+      "category": "housing",
+      "labels": {
+        "fr": "Énergie",
+        "en": "Energy"
+      },
+      "keywords": [
+        "électricité",
+        "power"
+      ],
+      "file": "SVG/energy.svg",
+      "source": "lucide:Zap"
+    },
+    {
+      "id": "water",
+      "category": "housing",
+      "labels": {
+        "fr": "Eau",
+        "en": "Water"
+      },
+      "keywords": [
+        "facture",
+        "utility"
+      ],
+      "file": "SVG/water.svg",
+      "source": "lucide:Droplet"
+    },
+    {
+      "id": "internet",
+      "category": "housing",
+      "labels": {
+        "fr": "Internet",
+        "en": "Internet"
+      },
+      "keywords": [
+        "fibre",
+        "broadband"
+      ],
+      "file": "SVG/internet.svg",
+      "source": "lucide:Wifi"
+    },
+    {
+      "id": "phone",
+      "category": "housing",
+      "labels": {
+        "fr": "Téléphonie",
+        "en": "Phone service"
+      },
+      "keywords": [
+        "mobile",
+        "forfait"
+      ],
+      "file": "SVG/phone.svg",
+      "source": "lucide:Smartphone"
+    },
+    {
+      "id": "home-insurance",
+      "category": "housing",
+      "labels": {
+        "fr": "Assurance habitation",
+        "en": "Home insurance"
+      },
+      "keywords": [
+        "contrat",
+        "property"
+      ],
+      "file": "SVG/home-insurance.svg",
+      "source": "lucide:ShieldCheck"
+    },
+    {
+      "id": "home-maintenance",
+      "category": "housing",
+      "labels": {
+        "fr": "Entretien du logement",
+        "en": "Home maintenance"
+      },
+      "keywords": [
+        "réparation",
+        "repair"
+      ],
+      "file": "SVG/home-maintenance.svg",
+      "source": "lucide:Wrench"
+    },
+    {
+      "id": "furniture",
+      "category": "housing",
+      "labels": {
+        "fr": "Ameublement et déco",
+        "en": "Furniture and decor"
+      },
+      "keywords": [
+        "décoration",
+        "sofa"
+      ],
+      "file": "SVG/furniture.svg",
+      "source": "lucide:Armchair"
+    },
+    {
+      "id": "garden",
+      "category": "housing",
+      "labels": {
+        "fr": "Jardin",
+        "en": "Garden"
+      },
+      "keywords": [
+        "extérieur",
+        "gardening"
+      ],
+      "file": "SVG/garden.svg",
+      "source": "lucide:Flower2"
+    },
+    {
+      "id": "groceries",
+      "category": "food-and-daily",
+      "labels": {
+        "fr": "Courses",
+        "en": "Groceries"
+      },
+      "keywords": [
+        "supermarché",
+        "supermarket"
+      ],
+      "file": "SVG/groceries.svg",
+      "source": "lucide:ShoppingCart"
+    },
+    {
+      "id": "food",
+      "category": "food-and-daily",
+      "labels": {
+        "fr": "Alimentation",
+        "en": "Food"
+      },
+      "keywords": [
+        "repas",
+        "meal"
+      ],
+      "file": "SVG/food.svg",
+      "source": "lucide:Apple"
+    },
+    {
+      "id": "restaurants",
+      "category": "food-and-daily",
+      "labels": {
+        "fr": "Restaurants",
+        "en": "Restaurants"
+      },
+      "keywords": [
+        "dîner",
+        "dining"
+      ],
+      "file": "SVG/restaurants.svg",
+      "source": "lucide:Utensils"
+    },
+    {
+      "id": "cafes-and-bars",
+      "category": "food-and-daily",
+      "labels": {
+        "fr": "Cafés et bars",
+        "en": "Cafes and bars"
+      },
+      "keywords": [
+        "boisson",
+        "drink"
+      ],
+      "file": "SVG/cafes-and-bars.svg",
+      "source": "lucide:Coffee"
+    },
+    {
+      "id": "bakery",
+      "category": "food-and-daily",
+      "labels": {
+        "fr": "Boulangerie",
+        "en": "Bakery"
+      },
+      "keywords": [
+        "pain",
+        "bread"
+      ],
+      "file": "SVG/bakery.svg",
+      "source": "lucide:Croissant"
+    },
+    {
+      "id": "local-market",
+      "category": "food-and-daily",
+      "labels": {
+        "fr": "Marché local",
+        "en": "Local market"
+      },
+      "keywords": [
+        "primeur",
+        "produce"
+      ],
+      "file": "SVG/local-market.svg",
+      "source": "lucide:Store"
+    },
+    {
+      "id": "organic-groceries",
+      "category": "food-and-daily",
+      "labels": {
+        "fr": "Épicerie bio",
+        "en": "Organic groceries"
+      },
+      "keywords": [
+        "biologique",
+        "organic"
+      ],
+      "file": "SVG/organic-groceries.svg",
+      "source": "lucide:Leaf"
+    },
+    {
+      "id": "housekeeping",
+      "category": "food-and-daily",
+      "labels": {
+        "fr": "Ménage",
+        "en": "Housekeeping"
+      },
+      "keywords": [
+        "nettoyage",
+        "cleaning"
+      ],
+      "file": "SVG/housekeeping.svg",
+      "source": "lucide:SprayCan"
+    },
+    {
+      "id": "personal-care",
+      "category": "food-and-daily",
+      "labels": {
+        "fr": "Hygiène et soins",
+        "en": "Personal care"
+      },
+      "keywords": [
+        "toilette",
+        "hygiene"
+      ],
+      "file": "SVG/personal-care.svg",
+      "source": "lucide:Bath"
+    },
+    {
+      "id": "pets",
+      "category": "food-and-daily",
+      "labels": {
+        "fr": "Animaux",
+        "en": "Pets"
+      },
+      "keywords": [
+        "vétérinaire",
+        "pet"
+      ],
+      "file": "SVG/pets.svg",
+      "source": "lucide:PawPrint"
+    },
+    {
+      "id": "car",
+      "category": "transport",
+      "labels": {
+        "fr": "Voiture",
+        "en": "Car"
+      },
+      "keywords": [
+        "automobile",
+        "vehicle"
+      ],
+      "file": "SVG/car.svg",
+      "source": "lucide:CarFront"
+    },
+    {
+      "id": "fuel",
+      "category": "transport",
+      "labels": {
+        "fr": "Carburant",
+        "en": "Fuel"
+      },
+      "keywords": [
+        "essence",
+        "diesel"
+      ],
+      "file": "SVG/fuel.svg",
+      "source": "lucide:Fuel"
+    },
+    {
+      "id": "public-transit",
+      "category": "transport",
+      "labels": {
+        "fr": "Transports en commun",
+        "en": "Public transport"
+      },
+      "keywords": [
+        "métro",
+        "bus"
+      ],
+      "file": "SVG/public-transit.svg",
+      "source": "lucide:TrainFront"
+    },
+    {
+      "id": "bicycle",
+      "category": "transport",
+      "labels": {
+        "fr": "Vélo",
+        "en": "Bicycle"
+      },
+      "keywords": [
+        "cyclisme",
+        "cycling"
+      ],
+      "file": "SVG/bicycle.svg",
+      "source": "lucide:Bike"
+    },
+    {
+      "id": "ev-charging",
+      "category": "transport",
+      "labels": {
+        "fr": "Recharge électrique",
+        "en": "EV charging"
+      },
+      "keywords": [
+        "borne",
+        "charger"
+      ],
+      "file": "SVG/ev-charging.svg",
+      "source": "lucide:PlugZap"
+    },
+    {
+      "id": "vehicle-maintenance",
+      "category": "transport",
+      "labels": {
+        "fr": "Entretien automobile",
+        "en": "Vehicle maintenance"
+      },
+      "keywords": [
+        "garage",
+        "service"
+      ],
+      "file": "SVG/vehicle-maintenance.svg",
+      "source": "fricly-draft"
+    },
+    {
+      "id": "cultural-outings",
+      "category": "transport",
+      "labels": {
+        "fr": "Activités culturelles",
+        "en": "Cultural activities"
+      },
+      "keywords": [
+        "musée",
+        "museum"
+      ],
+      "file": "SVG/cultural-outings.svg",
+      "source": "lucide:Landmark"
+    },
+    {
+      "id": "travel",
+      "category": "transport",
+      "labels": {
+        "fr": "Voyages et vacances",
+        "en": "Travel and holidays"
+      },
+      "keywords": [
+        "vacances",
+        "holiday"
+      ],
+      "file": "SVG/travel.svg",
+      "source": "lucide:Luggage"
+    },
+    {
+      "id": "auto-insurance",
+      "category": "transport",
+      "labels": {
+        "fr": "Assurance auto",
+        "en": "Car insurance"
+      },
+      "keywords": [
+        "véhicule",
+        "policy"
+      ],
+      "file": "SVG/auto-insurance.svg",
+      "source": "fricly-draft"
+    },
+    {
+      "id": "car-accessories",
+      "category": "transport",
+      "labels": {
+        "fr": "Équipements auto",
+        "en": "Car accessories"
+      },
+      "keywords": [
+        "accessoire",
+        "vehicle"
+      ],
+      "file": "SVG/car-accessories.svg",
+      "source": "fricly-draft"
+    },
+    {
+      "id": "family",
+      "category": "family-and-education",
+      "labels": {
+        "fr": "Famille",
+        "en": "Family"
+      },
+      "keywords": [
+        "foyer",
+        "household"
+      ],
+      "file": "SVG/family.svg",
+      "source": "lucide:UsersRound"
+    },
+    {
+      "id": "baby",
+      "category": "family-and-education",
+      "labels": {
+        "fr": "Bébé",
+        "en": "Baby"
+      },
+      "keywords": [
+        "nourrisson",
+        "infant"
+      ],
+      "file": "SVG/baby.svg",
+      "source": "lucide:Baby"
+    },
+    {
+      "id": "toys",
+      "category": "family-and-education",
+      "labels": {
+        "fr": "Jeux et jouets",
+        "en": "Toys"
+      },
+      "keywords": [
+        "jouet",
+        "toy"
+      ],
+      "file": "SVG/toys.svg",
+      "source": "lucide:Blocks"
+    },
+    {
+      "id": "education",
+      "category": "family-and-education",
+      "labels": {
+        "fr": "Éducation et scolarité",
+        "en": "Education and schooling"
+      },
+      "keywords": [
+        "école",
+        "school"
+      ],
+      "file": "SVG/education.svg",
+      "source": "lucide:GraduationCap"
+    },
+    {
+      "id": "school-supplies",
+      "category": "family-and-education",
+      "labels": {
+        "fr": "Fournitures scolaires",
+        "en": "School supplies"
+      },
+      "keywords": [
+        "rentrée",
+        "stationery"
+      ],
+      "file": "SVG/school-supplies.svg",
+      "source": "lucide:Pencil"
+    },
+    {
+      "id": "sports-supplies",
+      "category": "family-and-education",
+      "labels": {
+        "fr": "Fournitures sportives",
+        "en": "Sports supplies"
+      },
+      "keywords": [
+        "équipement",
+        "equipment"
+      ],
+      "file": "SVG/sports-supplies.svg",
+      "source": "fricly-draft"
+    },
+    {
+      "id": "children-activities",
+      "category": "family-and-education",
+      "labels": {
+        "fr": "Activités des enfants",
+        "en": "Children's activities"
+      },
+      "keywords": [
+        "enfants",
+        "kids"
+      ],
+      "file": "SVG/children-activities.svg",
+      "source": "lucide:Palette"
+    },
+    {
+      "id": "after-school",
+      "category": "family-and-education",
+      "labels": {
+        "fr": "Loisirs extrascolaires",
+        "en": "After-school activities"
+      },
+      "keywords": [
+        "club",
+        "activities"
+      ],
+      "file": "SVG/after-school.svg",
+      "source": "lucide:CalendarDays"
+    },
+    {
+      "id": "books",
+      "category": "family-and-education",
+      "labels": {
+        "fr": "Livres et papeterie",
+        "en": "Books and stationery"
+      },
+      "keywords": [
+        "lecture",
+        "reading"
+      ],
+      "file": "SVG/books.svg",
+      "source": "lucide:BookOpen"
+    },
+    {
+      "id": "medical",
+      "category": "family-and-education",
+      "labels": {
+        "fr": "Santé et frais médicaux",
+        "en": "Healthcare and medical"
+      },
+      "keywords": [
+        "médecin",
+        "health"
+      ],
+      "file": "SVG/medical.svg",
+      "source": "fricly-draft"
+    },
+    {
+      "id": "gaming",
+      "category": "leisure-and-wellness",
+      "labels": {
+        "fr": "Jeux vidéo",
+        "en": "Video games"
+      },
+      "keywords": [
+        "console",
+        "gaming"
+      ],
+      "file": "SVG/gaming.svg",
+      "source": "lucide:Gamepad2"
+    },
+    {
+      "id": "streaming",
+      "category": "leisure-and-wellness",
+      "labels": {
+        "fr": "Streaming",
+        "en": "Streaming"
+      },
+      "keywords": [
+        "films",
+        "video"
+      ],
+      "file": "SVG/streaming.svg",
+      "source": "fricly-draft"
+    },
+    {
+      "id": "music",
+      "category": "leisure-and-wellness",
+      "labels": {
+        "fr": "Musique",
+        "en": "Music"
+      },
+      "keywords": [
+        "écoute",
+        "audio"
+      ],
+      "file": "SVG/music.svg",
+      "source": "lucide:Music2"
+    },
+    {
+      "id": "fitness",
+      "category": "leisure-and-wellness",
+      "labels": {
+        "fr": "Sport et fitness",
+        "en": "Sport and fitness"
+      },
+      "keywords": [
+        "entraînement",
+        "gym"
+      ],
+      "file": "SVG/fitness.svg",
+      "source": "lucide:Dumbbell"
+    },
+    {
+      "id": "wellness",
+      "category": "leisure-and-wellness",
+      "labels": {
+        "fr": "Bien-être",
+        "en": "Wellness"
+      },
+      "keywords": [
+        "spa",
+        "care"
+      ],
+      "file": "SVG/wellness.svg",
+      "source": "lucide:Sparkles"
+    },
+    {
+      "id": "outdoor",
+      "category": "leisure-and-wellness",
+      "labels": {
+        "fr": "Activités de plein air",
+        "en": "Outdoor activities"
+      },
+      "keywords": [
+        "randonnée",
+        "hiking"
+      ],
+      "file": "SVG/outdoor.svg",
+      "source": "lucide:MountainSnow"
+    },
+    {
+      "id": "camping",
+      "category": "leisure-and-wellness",
+      "labels": {
+        "fr": "Camping et van",
+        "en": "Camping and campervan"
+      },
+      "keywords": [
+        "tente",
+        "camper"
+      ],
+      "file": "SVG/camping.svg",
+      "source": "lucide:Tent"
+    },
+    {
+      "id": "leisure-travel",
+      "category": "leisure-and-wellness",
+      "labels": {
+        "fr": "Séjours de loisirs",
+        "en": "Leisure trips"
+      },
+      "keywords": [
+        "séjour",
+        "trip"
+      ],
+      "file": "SVG/leisure-travel.svg",
+      "source": "lucide:Plane"
+    },
+    {
+      "id": "photography",
+      "category": "leisure-and-wellness",
+      "labels": {
+        "fr": "Photo et multimédia",
+        "en": "Photography and media"
+      },
+      "keywords": [
+        "appareil",
+        "photo"
+      ],
+      "file": "SVG/photography.svg",
+      "source": "lucide:Camera"
+    },
+    {
+      "id": "shows",
+      "category": "leisure-and-wellness",
+      "labels": {
+        "fr": "Sorties et spectacles",
+        "en": "Shows and events"
+      },
+      "keywords": [
+        "concert",
+        "event"
+      ],
+      "file": "SVG/shows.svg",
+      "source": "lucide:Ticket"
+    },
+    {
+      "id": "banking",
+      "category": "finance-and-admin",
+      "labels": {
+        "fr": "Banque et frais bancaires",
+        "en": "Banking and fees"
+      },
+      "keywords": [
+        "service",
+        "fees"
+      ],
+      "file": "SVG/banking.svg",
+      "source": "lucide:Building2"
+    },
+    {
+      "id": "savings",
+      "category": "finance-and-admin",
+      "labels": {
+        "fr": "Épargne",
+        "en": "Savings"
+      },
+      "keywords": [
+        "livret",
+        "reserve"
+      ],
+      "file": "SVG/savings.svg",
+      "source": "lucide:PiggyBank"
+    },
+    {
+      "id": "investments",
+      "category": "finance-and-admin",
+      "labels": {
+        "fr": "Investissement et placement",
+        "en": "Investing"
+      },
+      "keywords": [
+        "placement",
+        "assets"
+      ],
+      "file": "SVG/investments.svg",
+      "source": "lucide:TrendingUp"
+    },
+    {
+      "id": "credit",
+      "category": "finance-and-admin",
+      "labels": {
+        "fr": "Crédit et prêt",
+        "en": "Credit and loans"
+      },
+      "keywords": [
+        "emprunt",
+        "loan"
+      ],
+      "file": "SVG/credit.svg",
+      "source": "lucide:CreditCard"
+    },
+    {
+      "id": "insurance",
+      "category": "finance-and-admin",
+      "labels": {
+        "fr": "Assurances",
+        "en": "Insurance"
+      },
+      "keywords": [
+        "protection",
+        "coverage"
+      ],
+      "file": "SVG/insurance.svg",
+      "source": "lucide:Umbrella"
+    },
+    {
+      "id": "taxes",
+      "category": "finance-and-admin",
+      "labels": {
+        "fr": "Impôts et taxes",
+        "en": "Taxes"
+      },
+      "keywords": [
+        "fiscalité",
+        "tax"
+      ],
+      "file": "SVG/taxes.svg",
+      "source": "lucide:Receipt"
+    },
+    {
+      "id": "professional-fees",
+      "category": "finance-and-admin",
+      "labels": {
+        "fr": "Honoraires",
+        "en": "Professional fees"
+      },
+      "keywords": [
+        "juridique",
+        "legal"
+      ],
+      "file": "SVG/professional-fees.svg",
+      "source": "lucide:Scale"
+    },
+    {
+      "id": "subscriptions",
+      "category": "finance-and-admin",
+      "labels": {
+        "fr": "Abonnements",
+        "en": "Subscriptions"
+      },
+      "keywords": [
+        "logiciel",
+        "recurring"
+      ],
+      "file": "SVG/subscriptions.svg",
+      "source": "lucide:Repeat2"
+    },
+    {
+      "id": "administration",
+      "category": "finance-and-admin",
+      "labels": {
+        "fr": "Administration et documents",
+        "en": "Administration and documents"
+      },
+      "keywords": [
+        "démarches",
+        "forms"
+      ],
+      "file": "SVG/administration.svg",
+      "source": "lucide:FileText"
+    },
+    {
+      "id": "transfers",
+      "category": "finance-and-admin",
+      "labels": {
+        "fr": "Virements et transferts",
+        "en": "Transfers"
+      },
+      "keywords": [
+        "compte",
+        "transfer"
+      ],
+      "file": "SVG/transfers.svg",
+      "source": "lucide:ArrowLeftRight"
+    },
+    {
+      "id": "life-goals",
+      "category": "projects-and-other",
+      "labels": {
+        "fr": "Objectifs et projets",
+        "en": "Life goals"
+      },
+      "keywords": [
+        "objectif",
+        "goal"
+      ],
+      "file": "SVG/life-goals.svg",
+      "source": "lucide:Target"
+    },
+    {
+      "id": "real-estate",
+      "category": "projects-and-other",
+      "labels": {
+        "fr": "Achat ou vente immobilière",
+        "en": "Real estate purchase or sale"
+      },
+      "keywords": [
+        "immobilier",
+        "property"
+      ],
+      "file": "SVG/real-estate.svg",
+      "source": "fricly-draft"
+    },
+    {
+      "id": "renovation",
+      "category": "projects-and-other",
+      "labels": {
+        "fr": "Travaux et rénovation",
+        "en": "Renovation"
+      },
+      "keywords": [
+        "chantier",
+        "renovation"
+      ],
+      "file": "SVG/renovation.svg",
+      "source": "lucide:Hammer"
+    },
+    {
+      "id": "home-equipment",
+      "category": "projects-and-other",
+      "labels": {
+        "fr": "Équipement maison et jardin",
+        "en": "Home and garden equipment"
+      },
+      "keywords": [
+        "outils",
+        "tools"
+      ],
+      "file": "SVG/home-equipment.svg",
+      "source": "fricly-draft"
+    },
+    {
+      "id": "computers",
+      "category": "projects-and-other",
+      "labels": {
+        "fr": "Informatique et high-tech",
+        "en": "Computers and electronics"
+      },
+      "keywords": [
+        "ordinateur",
+        "computer"
+      ],
+      "file": "SVG/computers.svg",
+      "source": "lucide:Laptop"
+    },
+    {
+      "id": "gifts",
+      "category": "projects-and-other",
+      "labels": {
+        "fr": "Cadeaux",
+        "en": "Gifts"
+      },
+      "keywords": [
+        "anniversaire",
+        "present"
+      ],
+      "file": "SVG/gifts.svg",
+      "source": "lucide:Gift"
+    },
+    {
+      "id": "donations",
+      "category": "projects-and-other",
+      "labels": {
+        "fr": "Dons et associations",
+        "en": "Donations and charity"
+      },
+      "keywords": [
+        "association",
+        "charity"
+      ],
+      "file": "SVG/donations.svg",
+      "source": "lucide:HeartHandshake"
+    },
+    {
+      "id": "miscellaneous",
+      "category": "projects-and-other",
+      "labels": {
+        "fr": "Divers",
+        "en": "Miscellaneous"
+      },
+      "keywords": [
+        "autre",
+        "other"
+      ],
+      "file": "SVG/miscellaneous.svg",
+      "source": "lucide:Shapes"
+    },
+    {
+      "id": "refunds",
+      "category": "projects-and-other",
+      "labels": {
+        "fr": "Remboursements et avoirs",
+        "en": "Refunds and returns"
+      },
+      "keywords": [
+        "avoir",
+        "return"
+      ],
+      "file": "SVG/refunds.svg",
+      "source": "lucide:Undo2"
+    },
+    {
+      "id": "uncategorized",
+      "category": "projects-and-other",
+      "labels": {
+        "fr": "Non classé",
+        "en": "Uncategorized"
+      },
+      "keywords": [
+        "à catégoriser",
+        "unassigned"
+      ],
+      "file": "SVG/uncategorized.svg",
+      "source": "lucide:HelpCircle"
+    },
+    {
+      "id": "income",
+      "category": "income",
+      "labels": {
+        "fr": "Revenus",
+        "en": "Income"
+      },
+      "keywords": [
+        "recette",
+        "deposit"
+      ],
+      "file": "SVG/income.svg",
+      "source": "lucide:ArrowDownToLine"
+    },
+    {
+      "id": "salary",
+      "category": "income",
+      "labels": {
+        "fr": "Salaire",
+        "en": "Salary"
+      },
+      "keywords": [
+        "paie",
+        "payroll"
+      ],
+      "file": "SVG/salary.svg",
+      "source": "lucide:WalletCards"
+    },
+    {
+      "id": "expense-reimbursements",
+      "category": "income",
+      "labels": {
+        "fr": "Remboursement de frais",
+        "en": "Expense reimbursements"
+      },
+      "keywords": [
+        "note de frais",
+        "reimbursed"
+      ],
+      "file": "SVG/expense-reimbursements.svg",
+      "source": "lucide:ReceiptText"
+    },
+    {
+      "id": "clothing",
+      "category": "shopping",
+      "labels": {
+        "fr": "Vêtements",
+        "en": "Clothing"
+      },
+      "keywords": [
+        "mode",
+        "apparel"
+      ],
+      "file": "SVG/clothing.svg",
+      "source": "lucide:Shirt"
+    },
+    {
+      "id": "business-expenses",
+      "category": "work",
+      "labels": {
+        "fr": "Dépenses professionnelles",
+        "en": "Business expenses"
+      },
+      "keywords": [
+        "professionnel",
+        "expenses"
+      ],
+      "file": "SVG/business-expenses.svg",
+      "source": "lucide:Briefcase"
+    }
+  ]
+}

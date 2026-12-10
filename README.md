@@ -243,9 +243,15 @@ Behaviour to know:
 
 ## 🏠 Landing and public demo
 
-- `/` is a public landing page with two entry points: **Essayer la démo** and **Se connecter**. A signed-in visitor is redirected to `/dashboard`.
-- `/demo` shows the dashboard with fictional data only, with no account and no API call.
-- Real sign-in is closed by default: **Se connecter** leads to `/demo` until you build the frontend with `NEXT_PUBLIC_LOGIN_ENABLED=true`, which points it to `/login`. `/login` and `/register` stay reachable by URL.
+- `/` is a public landing page. **Se connecter** opens the sign-in form at `/login`; **Essayer la démo** opens `/demo`. A signed-in visitor is redirected to `/dashboard`.
+- `/demo` is a read-only dashboard preview with fictional data. It requires no account and makes no API calls. It does not expose the full dashboard navigation or allow changes to the demo data.
+- The full interactive demo is not implemented. The proposed scope is to reuse the signed-in screens with one resettable fictional workspace per visitor, including CSV imports, budgets and scenarios. Banking and invitations would be simulated, without real bank calls or emails.
+
+### Brand assets
+
+- `frontend/public/brand/` supplies the web app with logos, illustrations and category icons. The category icon manifest and Lucide license live alongside the icons.
+- `landing/` contains the standalone site's logos, favicons and social preview. The mobile and desktop launchers use the icons in their respective app directories.
+- `brand-exports/` and `fricly-kit-de-marque.zip` are the distribution kit; `generated_images/` holds artwork sources, not runtime assets.
 
 ## 📊 Dashboard overview
 

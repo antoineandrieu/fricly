@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
-import { PiggyBank } from 'lucide-react';
+import Image from 'next/image';
 import { alertClass, fieldClass, PageHeader, PageLoading, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
 
 type SavingsView = Awaited<ReturnType<typeof api.getSavings>>;
@@ -98,7 +98,7 @@ export default function SavingsPage() {
       {data.goal && !editing && (
         <section className="rounded-3xl border border-fricly-ink/10 bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center gap-3">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-fricly-lilac"><PiggyBank className="h-6 w-6" /></span>
+            <Image src="/brand/projects/epargne.png" alt="" width={48} height={48} />
             <div>
               <h2 className="text-lg font-semibold">{data.goal.name}</h2>
               <p className="text-sm text-fricly-ink/70">{formatCurrency(data.saved)} mis de côté sur {formatCurrency(targetAmount)}</p>

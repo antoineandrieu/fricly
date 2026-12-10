@@ -9,7 +9,7 @@ import { buildDemoSnapshot } from '@/lib/demo-dashboard';
 import type { DashboardSnapshot } from '@/types';
 import { DataState, type DataStatus } from '@/components/ui/data-state';
 import { PeriodPicker } from '@/components/ui/period-picker';
-import { WalletMascot } from '@/components/ui/wallet-mascot';
+import { CategoryIcon, WelcomeMascot } from '@/components/ui/brand';
 
 const BUDGET_LABELS = { ON_TRACK: 'Dans le budget', NEAR_LIMIT: 'Proche de la limite', OVER_LIMIT: 'Budget dépassé' } as const;
 const BUDGET_BAR = { ON_TRACK: 'bg-fricly-ink', NEAR_LIMIT: 'bg-fricly-apricot', OVER_LIMIT: 'bg-fricly-ink' } as const;
@@ -99,9 +99,9 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
       ) : (
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="min-w-0 space-y-5 lg:col-span-2">
-          <section aria-labelledby="balance-title" className={`${card} relative overflow-hidden bg-fricly-lime`}>
+          <section aria-labelledby="balance-title" className={`${card} relative min-h-[7rem] overflow-hidden bg-fricly-lime`}>
             <h2 id="balance-title" className="text-sm font-semibold">Solde total</h2>
-            <div className="mt-3 min-[360px]:pr-24 sm:pr-40">
+            <div className="mt-3 pr-16 min-[360px]:pr-24 sm:pr-36">
               <DataState status={balanceStatus} loadingText="Chargement du foyer…" label="Solde" onRetry={load}>
                 {data?.balance && <p className={`${money} text-3xl min-[400px]:text-4xl sm:text-6xl`}>{formatMoney(data.balance.amount, data.balance.currency)}</p>}
                 {data?.balance && balanceFreshnessLabel(data.balance.asOf, Boolean(data.balance.stale)) && (
@@ -109,7 +109,7 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
                 )}
               </DataState>
             </div>
-            <WalletMascot className="pointer-events-none absolute bottom-3 right-3 hidden h-24 w-28 min-[360px]:block sm:h-32 sm:w-36" />
+            <WelcomeMascot className="pointer-events-none absolute bottom-3 right-3 h-auto w-16 min-[360px]:w-24 sm:w-36" sizes="(min-width: 640px) 144px, (min-width: 360px) 96px, 64px" />
           </section>
 
           <section aria-labelledby="trend-title" className={`${card} bg-white`}>
@@ -164,7 +164,7 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
                 <ul className="space-y-4">
                   {data?.budgets.map((budget) => (
                     <li key={budget.id}>
-                      <div className="flex justify-between gap-2 text-sm"><p className="font-semibold">{budget.categoryName}</p><p className="tabular-nums">{formatMoney(budget.spent, budget.currency)} / {formatMoney(budget.limit, budget.currency)}</p></div>
+                      <div className="flex justify-between gap-2 text-sm"><p className="font-semibold">{demo && <CategoryIcon asset={budget.categoryId} />}{budget.categoryName}</p><p className="tabular-nums">{formatMoney(budget.spent, budget.currency)} / {formatMoney(budget.limit, budget.currency)}</p></div>
                       <div className="mt-1 h-2 overflow-hidden rounded-full bg-white"><div className={`h-full rounded-full ${BUDGET_BAR[budget.status]}`} style={{ width: `${budget.limit > 0 ? Math.min(100, (budget.spent / budget.limit) * 100) : 0}%` }} /></div>
                       <p className="mt-1 text-xs font-semibold">{BUDGET_LABELS[budget.status]}</p>
                     </li>

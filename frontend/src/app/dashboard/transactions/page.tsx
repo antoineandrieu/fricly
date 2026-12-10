@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -115,6 +117,7 @@ export default function TransactionsPage() {
       {/* Transaction List — responsive: card list on mobile, table on desktop */}
       {transactions.length === 0 ? (
         <div className="rounded-3xl border border-fricly-ink/10 bg-white p-12 text-center shadow-sm">
+          <Image src="/brand/mascot/sommeil.png" alt="" width={144} height={96} className="mx-auto mb-4" />
           <p className="font-semibold text-fricly-ink">Aucune opération pour l’instant.</p>
           {importableAccounts.length > 0 ? (
             <p className="mt-2 text-fricly-ink/70">Utilisez « Importer un CSV » : c’est le relevé que votre banque vous laisse télécharger.</p>
