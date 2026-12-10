@@ -164,6 +164,17 @@ h3 {
   color: var(--muted-soft);
 }
 .kicker-on-dark { color: var(--apricot); }
+.kicker-audience {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  max-width: 38rem;
+  color: var(--muted);
+  margin: 0 0 1.25rem;
+  padding: 0;
+}
 .lead {
   margin: 1rem 0 0;
   max-width: 38rem;
@@ -493,6 +504,14 @@ h3 {
   text-underline-offset: 4px;
 }
 
+/* ---------- VS ---------- */
+
+.vs {
+  padding: 4rem 0;
+  border-top: 1px solid var(--rule-soft);
+}
+.vs .lead { max-width: 44rem; }
+
 /* ---------- CLOSE ---------- */
 
 .close { padding: 1rem 0 4rem; }
@@ -590,6 +609,7 @@ h3 {
   .statement {
     padding: 2.25rem 2rem;
   }
+  .vs { padding: 6rem 0; }
   .close { padding: 1rem 0 6rem; }
   .close-card { padding: 3.5rem 3rem; }
   .close-card .lead { max-width: 44rem; }
@@ -828,4 +848,77 @@ h3 {
 @media (min-width: 960px) {
   .demo-balance-amount { font-size: 4rem; }
   .demo-mascot { width: 5.5rem; height: 4.5rem; }
+}
+
+/* ---------- SIGNUP PAGE ---------- */
+
+.signup-main { padding: 3rem 0 2rem; }
+.signup { padding-block: 2rem; }
+.signup + .signup {
+  padding-top: 0;
+  border-top: 1px solid var(--rule-soft);
+}
+.signup-form {
+  display: grid;
+  gap: 1rem;
+  margin: 2rem 0 1rem;
+  max-width: 28rem;
+}
+.signup-field {
+  display: grid;
+  gap: 0.4rem;
+}
+.signup-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+.signup-input {
+  font: inherit;
+  font-size: 1rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 1rem;
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+}
+.signup-input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.signup-submit { justify-self: start; margin-top: 0.5rem; }
+.signup-note {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.signup-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.signup-h2 {
+  font-size: 1.25rem;
+  margin-bottom: 1rem;
+}
+.signup-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--rule-soft);
+}
+.signup-list li {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--rule-soft);
+  font-size: 0.98rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.signup-list li:last-child { border-bottom: 0; }
+.signup-list strong { color: var(--ink); font-weight: 700; margin-right: 0.25rem; }
+
+@media (min-width: 720px) {
+  .signup-form { grid-template-columns: 1fr 1fr auto; align-items: end; }
+  .signup-submit { justify-self: stretch; }
 }

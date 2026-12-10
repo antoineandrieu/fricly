@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Créer un compte Fricly</title>
+  <meta name="description" content="L'inscription Fricly ouvre par vagues. Laissez-nous votre email pour être prévenu quand la prochaine vague part.">
+  <meta name="theme-color" content="#FFFEFA">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://fricly.com/signup/">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="/" aria-label="Fricly, accueil">
+        <span class="mark" aria-hidden="true">F</span>
+        <span class="brand-name">Fricly</span>
+      </a>
+      <nav class="header-nav" aria-label="Navigation principale">
+        <a href="/" class="header-link">Retour à l'accueil</a>
+        <a href="https://github.com/antoineandrieu/fricly" class="header-cta">Code source</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="signup-main">
+    <section class="signup wrap wrap-narrow" aria-labelledby="signup-title">
+      <p class="kicker">Bêta privée</p>
+      <h1 id="signup-title">L'inscription ouvre par vagues.</h1>
+      <p class="lead">Fricly est encore en bêta publique. Les inscriptions arrivent au compte-gouttes, à mesure que l'app gagne en stabilité et que les retours des premiers foyers sont traités. Laissez-nous votre email : on vous écrit dès qu'une vague part.</p>
+
+      <form class="signup-form" action="#" method="post" aria-describedby="signup-note">
+        <label class="signup-field">
+          <span class="signup-label">Votre prénom</span>
+          <input class="signup-input" type="text" name="firstname" autocomplete="given-name" required>
+        </label>
+        <label class="signup-field">
+          <span class="signup-label">Votre email</span>
+          <input class="signup-input" type="email" name="email" autocomplete="email" inputmode="email" required>
+        </label>
+        <button class="button primary signup-submit" type="submit">Être prévenu</button>
+      </form>
+
+      <p id="signup-note" class="signup-note">En attendant, vous pouvez <a href="/demo/">essayer la démo sans compte</a> ou <a href="https://github.com/antoineandrieu/fricly">lire le code source</a> pour évaluer le projet vous-même.</p>
+    </section>
+
+    <section class="signup wrap wrap-narrow" aria-labelledby="signup-state-title">
+      <h2 id="signup-state-title" class="signup-h2">Où en est Fricly aujourd'hui.</h2>
+      <ul class="signup-list">
+        <li><strong>Disponible.</strong> Une démo sans compte, avec données fictives, pour voir ce que le foyer voit.</li>
+        <li><strong>Disponible.</strong> Le code source complet, sous licence libre, déployable chez soi.</li>
+        <li><strong>En bêta fermée.</strong> Les inscriptions par vagues. Votre email est gardé pour vous écrire au bon moment, rien d'autre.</li>
+        <li><strong>Plus tard.</strong> Le compte payant, les espaces multi-foyers, l'application mobile et desktop hors App Store.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <a class="brand brand-on-dark" href="/" aria-label="Fricly, accueil">
+        <span class="mark mark-on-dark" aria-hidden="true">F</span>
+        <span class="brand-name">Fricly</span>
+      </a>
+      <nav class="footer-nav" aria-label="Pied de page">
+        <a href="/demo/">Démo</a>
+        <a href="https://github.com/antoineandrieu/fricly">Code source</a>
+        <a href="/confidentialite/">Confidentialité</a>
+        <a href="/cgu/">CGU</a>
+      </nav>
+    </div>
+    <div class="wrap footer-bottom">
+      <p>© 2026 Antoine Andrieu</p>
+      <p>Fricly est un projet personnel, sous licence libre.</p>
+    </div>
+  </footer>
+</body>
+</html>
