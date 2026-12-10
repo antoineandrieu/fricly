@@ -10,24 +10,48 @@
   <meta property="og:description" content="Fricly rassemble les comptes, les dépenses et les budgets du foyer. Démo sans compte, données fictives.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://fricly.com/brand/fricly-og-1200x630.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://fricly.com/brand/fricly-og-1200x630.png">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="canonical" href="https://fricly.com/">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Aller au contenu</a>
-  <header class="site-header">
-    <div class="wrap header-row">
+  <header class="site-header" id="site-header" data-dock="false">
+    <div class="header-bar">
       <a class="brand" href="/" aria-label="Fricly, accueil">
-        <span class="mark" aria-hidden="true">F</span>
-        <span class="brand-name">Fricly</span>
+        <img class="brand-logo" src="/brand/fricly-clair-480.png" alt="Fricly" height="28">
       </a>
-      <nav class="header-nav" aria-label="Navigation principale">
-        <a href="https://github.com/antoineandrieu/fricly" class="header-link">Code source</a>
-        <a href="/demo/" class="header-cta">Essayer la démo</a>
+      <nav class="header-anchors" aria-label="Sections">
+        <a href="#apercu" class="header-anchor" data-spy="apercu"><span class="spy-dot" aria-hidden="true"></span>Aperçu</a>
+        <a href="#foyer" class="header-anchor" data-spy="foyer"><span class="spy-dot" aria-hidden="true"></span>Foyer</a>
+        <a href="#libre" class="header-anchor" data-spy="libre"><span class="spy-dot" aria-hidden="true"></span>Open source</a>
       </nav>
+      <a href="/demo/" class="header-cta">Essayer la démo <span aria-hidden="true">→</span></a>
+      <button type="button" class="menu-trigger" id="menu-trigger" aria-expanded="false" aria-controls="mobile-menu" aria-label="Ouvrir le menu">
+        <span class="menu-bars" aria-hidden="true"><i></i><i></i></span>
+      </button>
     </div>
   </header>
+
+  <div class="mobile-menu" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+    <div class="mobile-menu-top">
+      <a class="brand" href="/" aria-label="Fricly, accueil">
+        <img class="brand-logo" src="/brand/fricly-sombre-480.png" alt="Fricly" height="28">
+      </a>
+      <button type="button" class="menu-close" id="menu-close" aria-label="Fermer le menu"><span aria-hidden="true">×</span></button>
+    </div>
+    <nav class="mobile-links" aria-label="Sections">
+      <a href="#apercu" data-spy="apercu"><span class="spy-dot" aria-hidden="true"></span>Aperçu</a>
+      <a href="#foyer" data-spy="foyer"><span class="spy-dot" aria-hidden="true"></span>Foyer</a>
+      <a href="#libre" data-spy="libre"><span class="spy-dot" aria-hidden="true"></span>Open source</a>
+    </nav>
+    <a href="/demo/" class="mobile-cta">Essayer la démo <span aria-hidden="true">→</span></a>
+  </div>
 
   <main id="main">
     <section class="hero wrap" aria-labelledby="hero-title">
@@ -58,7 +82,7 @@
       </aside>
     </section>
 
-    <section class="courses wrap" aria-labelledby="courses-title">
+    <section class="courses wrap" id="apercu" aria-labelledby="courses-title">
       <div class="courses-text">
         <p class="kicker">Le budget en situation</p>
         <h2 id="courses-title">485&nbsp;€ de courses sur les 600&nbsp;€ prévus.</h2>
@@ -105,7 +129,7 @@
       </article>
     </section>
 
-    <section class="household" aria-labelledby="household-title">
+    <section class="household" id="foyer" aria-labelledby="household-title">
       <div class="wrap household-grid">
         <div class="household-intro">
           <p class="kicker">Partage et confiance</p>
@@ -161,7 +185,7 @@
       </div>
     </section>
 
-    <section class="vs wrap" aria-labelledby="vs-title">
+    <section class="vs wrap" id="libre" aria-labelledby="vs-title">
       <p class="kicker">L'open-source français face aux agrégateurs</p>
       <h2 id="vs-title">Bankin, le tableur partagé, ou Fricly.</h2>
       <p class="lead">Bankin et Linxo agrègent vos comptes — mais vos données vivent chez eux. Le tableur partagé est gratuit — mais votre conjoint ne le met jamais à jour. Fricly rassemble comptes, dépenses et budgets du foyer dans une seule vue, en open-source, et vous choisissez où elle tourne.</p>
@@ -179,14 +203,15 @@
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="wrap footer-row">
-      <a class="brand brand-on-dark" href="/" aria-label="Fricly, accueil">
-        <span class="mark mark-on-dark" aria-hidden="true">F</span>
-        <span class="brand-name">Fricly</span>
+  <footer class="site-footer" id="site-footer">
+    <img class="footer-mascot" src="/brand/bienvenue.png" alt="" width="1448" height="1086" loading="lazy">
+    <div class="wrap footer-scene">
+      <a class="footer-logo" href="/" aria-label="Fricly, accueil">
+        <img src="/brand/fricly-sombre.png" alt="Fricly" width="1582" height="625">
       </a>
       <nav class="footer-nav" aria-label="Pied de page">
         <a href="/demo/">Démo</a>
+        <a href="/signup/">Créer un compte</a>
         <a href="https://github.com/antoineandrieu/fricly">Code source</a>
         <a href="/confidentialite/">Confidentialité</a>
         <a href="/cgu/">CGU</a>
@@ -197,5 +222,6 @@
       <p>Fricly est un projet personnel, sous licence libre.</p>
     </div>
   </footer>
+  <script src="/nav.js" defer></script>
 </body>
 </html>
