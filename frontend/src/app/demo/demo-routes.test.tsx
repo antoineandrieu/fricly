@@ -98,8 +98,12 @@ describe('demo dashboard routes', () => {
     await mount(rel);
     const hrefs = Array.from(document.querySelectorAll('a[href]')).map((a) => a.getAttribute('href')!);
     for (const href of hrefs) {
-      expect(href.startsWith('/dashboard') || href.startsWith('/login') || href.startsWith('/register'), href).toBe(false);
+      expect(href.startsWith('/dashboard') || href.startsWith('/register'), href).toBe(false);
     }
+    // The only way out to the real app is the banner's sign-in link.
+    const logins = Array.from(document.querySelectorAll('a[href="/login"]'));
+    expect(logins).toHaveLength(1);
+    expect(screen.getByRole('region', { name: 'Mode démo' })).toContainElement(logins[0] as HTMLElement);
     const sidebar = screen.getByRole('navigation', { name: 'Navigation principale' });
     const navHrefs = within(sidebar).getAllByRole('link').map((a) => a.getAttribute('href'));
     expect(navHrefs).toEqual(DASHBOARD_ROUTE_PATHS.map((r) => `/demo${r}`));

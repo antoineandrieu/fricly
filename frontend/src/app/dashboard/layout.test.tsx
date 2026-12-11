@@ -12,7 +12,7 @@ vi.mock('@/components/household-selector', () => ({
 vi.mock('@/contexts/household-context', () => ({ HouseholdProvider: ({ children }: any) => children }));
 
 describe('DashboardLayout sidebar', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => { vi.clearAllMocks(); });
 
   it('offers a labelled sidebar with every section, marking the current page', () => {
     render(<DashboardLayout><p>Contenu</p></DashboardLayout>);

@@ -10,9 +10,11 @@ import { SidebarContent } from '@/components/dashboard-sidebar';
 import { useDashboardBase } from '@/contexts/dashboard-context';
 
 /** The dashboard chrome shared by /dashboard (signed in) and /demo (anonymous, isolated transport). */
-export function DashboardShell({ userName, onLogout, notice, children }: {
+export function DashboardShell({ userName, onLogout, banner, notice, children }: {
   userName: string;
   onLogout?: () => void;
+  /** Persistent strip above every screen (the demo banner). */
+  banner?: ReactNode;
   notice?: ReactNode;
   children: ReactNode;
 }) {
@@ -50,6 +52,7 @@ export function DashboardShell({ userName, onLogout, notice, children }: {
 
         <main className="px-4 py-6 sm:px-6 lg:pl-80 lg:pr-10 lg:py-10">
           <div className="mx-auto w-full max-w-6xl">
+            {banner && <div className="sticky top-16 z-20 -mx-4 mb-4 sm:-mx-6 lg:top-0 lg:mx-0">{banner}</div>}
             {notice}
             <HouseholdGate>{children}</HouseholdGate>
           </div>

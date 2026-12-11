@@ -1,12 +1,13 @@
 'use client';
 
-import { ReactNode, useCallback, useEffect, useState } from 'react';
+import { Fragment, ReactNode, useCallback, useEffect, useState } from 'react';
 import { AuthContext, type AuthContextType } from '@/hooks/useAuth';
 import type { User } from '@/types';
 import { ApiProvider, DashboardBaseProvider } from '@/contexts/dashboard-context';
 import { DashboardShell } from '@/components/dashboard-shell';
 import { DemoApiClient, type DemoNotice } from '@/lib/demo-api';
 import { primaryButtonClass } from '@/components/ui/chrome';
+import { DemoBanner } from './demo-banner';
 
 const NOTICES: Record<DemoNotice, string> = {
   expired: 'Votre démo précédente a expiré : un nouvel espace fictif vient d’être créé.',
@@ -22,6 +23,9 @@ export default function DemoLayout({ children }: { children: ReactNode }) {
   const [state, setState] = useState<'opening' | 'ready' | 'error'>('opening');
   const [notice, setNotice] = useState<DemoNotice | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  // Bumping it remounts the screens, which drops everything they fetched (scoped to this layout).
+  const [revision, setRevision] = useState(0);
+  const refetch = useCallback(() => setRevision((n) => n + 1), []);
 
   const open = useCallback((force = false) => {
     setState('opening');
@@ -31,10 +35,21 @@ export default function DemoLayout({ children }: { children: ReactNode }) {
   }, [client]);
 
   useEffect(() => {
-    const off = client.onNotice(setNotice);
+    const off = client.onNotice((n) => { setNotice(n); refetch(); });
     open();
     return off;
-  }, [client, open]);
+  }, [client, open, refetch]);
+
+  // A tab left in the background may show a workspace another tab reset, or one that expired.
+  // Revalidate and drop its screen state on every activation: even a short absence can be stale.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      client.ensureSession(true).then(refetch, () => undefined);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [client, refetch]);
 
   // The demo has no sign-in: the identity is the server session's own user, scoped to this layout.
   const auth: AuthContextType = {
@@ -52,9 +67,10 @@ export default function DemoLayout({ children }: { children: ReactNode }) {
         {state === 'ready' ? (
           <DashboardShell
             userName="Démo"
+            banner={<DemoBanner onReset={refetch} />}
             notice={notice && <p role="status" className="mb-4 rounded-2xl bg-fricly-apricot/40 p-3 text-sm font-semibold">{NOTICES[notice]}</p>}
           >
-            {children}
+            <Fragment key={revision}>{children}</Fragment>
           </DashboardShell>
         ) : (
           <div className="grid min-h-screen place-items-center bg-fricly-canvas p-6 text-fricly-ink">

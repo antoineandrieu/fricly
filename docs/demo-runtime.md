@@ -67,7 +67,19 @@ The backend runs `prisma migrate deploy` on every start.
   (`POST /demo/import-example`), bank connection is labelled simulated, invitations show "simulée, aucun e-mail".
 - Rate limiting sees the Next server's address (one shared bucket) unless that address is listed in `trusted-front.conf`
   and the proxy route forwards a client address; it does not today. This is a global limit, not a per-visitor one.
-- Banner and reset UX arrive with Task 4; the layout only shows the expiry/lost notice.
+- A persistent banner labels all data as fictional and links to the real sign-in screen. Reset opens an
+  accessible confirmation; cancel sends no request, failure keeps the visible data and offers retry, and a
+  successful `POST /demo/reset` remounts the active screen so its fetched state is discarded.
+- When a background tab becomes visible, it validates the cookie and remounts its active screen. This makes a
+  reset from another tab visible without keeping stale client state; an expired or lost workspace also gets the
+  corresponding notice.
+
+## Public routing
+- The public Next.js origin serves the real `/demo` route and its same-origin `/api/demo/*` handler. Configure
+  the Next.js server with server-only `DEMO_BACKEND_URL=http://127.0.0.1:${DEMO_PROXY_PORT:-3101}` (or the
+  equivalent private address); do not expose this setting as `NEXT_PUBLIC_*`.
+- The old standalone page is only a handoff: `landing/demo/index.html` redirects to the configured public route
+  `https://fricly.com/demo`. The front gateway must route `/demo` to Next.js, not back to that static file.
 
 ## Tests
 Reproducible, disposable PostgreSQL (needs Docker and `psql` on PATH):

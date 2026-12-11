@@ -119,6 +119,10 @@ ENABLE_BANKING_ENABLED=false
 
 # Frontend
 NEXT_PUBLIC_API_URL=http://localhost:3001
+
+# Server-only URL used by Next.js for /api/demo/* (never expose it as NEXT_PUBLIC_*).
+# Point it at the isolated demo proxy from docker-compose.demo.yml.
+DEMO_BACKEND_URL=http://127.0.0.1:3101
 ```
 
 ---
@@ -248,9 +252,12 @@ Behaviour to know:
 
 ## 🏠 Landing and public demo
 
-- `/` is a public landing page. **Se connecter** opens the sign-in form at `/login`; **Essayer la démo** opens `/demo`. A signed-in visitor is redirected to `/dashboard`.
-- `/demo` is a read-only dashboard preview with fictional data. It requires no account and makes no API calls. It does not expose the full dashboard navigation or allow changes to the demo data.
-- The full interactive demo is not implemented. The proposed scope is to reuse the signed-in screens with one resettable fictional workspace per visitor, including CSV imports, budgets and scenarios. Banking and invitations would be simulated, without real bank calls or emails.
+- `/` is the public landing page. **Se connecter** opens `/login`; **Essayer la démo** opens `/demo`. A signed-in visitor is redirected to `/dashboard`.
+- `/demo` is the interactive, anonymous dashboard: it reuses all ten signed-in screens with one isolated fictional workspace per browser session. Changes survive reloads and the persistent banner can restore the initial sample data after confirmation.
+- A demo workspace expires 24 hours after creation; browsing and resetting do not extend that deadline. Returning after expiry creates a fresh workspace and displays an expiry notice. The demo database is ephemeral, so a runtime restart can also replace a workspace and is reported separately.
+- CSV upload is disabled in public demo mode. **Importer l’exemple Fricly** imports only the bundled sample through the normal transaction import path. Banking is forced to the mock adapter and invitations remain database-only; no bank request or email is sent.
+- The Next.js deployment must expose `/demo` and `/api/demo/*` on the same public origin. Set the server-only `DEMO_BACKEND_URL` to the loopback demo proxy; never publish that proxy directly or put its URL in `NEXT_PUBLIC_*`. The legacy standalone entry at `landing/demo/index.html` redirects to the deployed public route `https://fricly.com/demo`.
+- Run the isolated services separately with `docker compose -f docker-compose.demo.yml`; do not merge them with the production Compose project. See `docs/demo-runtime.md` for topology, disposable credentials, limits and verification.
 
 ### Brand assets
 

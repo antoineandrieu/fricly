@@ -63,6 +63,11 @@ export class DemoApiClient extends ApiClient {
     return this.request<{ id: string; name: string }>('/demo/me');
   }
 
+  /** Restores this workspace's seed data. The server keeps the session and its expiry. */
+  async resetDemo() {
+    await this.request<void>('/demo/reset', { method: 'POST', body: JSON.stringify({ confirm: true }) });
+  }
+
   /** Demo equivalent of the CSV import: the fixed sample file bundled with the demo backend. */
   async importDemoExample() {
     return this.request<CsvImportResult>('/demo/import-example', { method: 'POST', body: '{}' });
