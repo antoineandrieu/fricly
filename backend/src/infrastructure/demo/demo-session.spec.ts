@@ -3,6 +3,8 @@ import { Controller, Get, Headers, INestApplication, Module, Post, Request, UseG
 import { AuthGuard } from '@nestjs/passport';
 import { NestFactory } from '@nestjs/core';
 import { PrismaClient } from '@prisma/client';
+import { existsSync, readFileSync } from 'fs';
+import { join } from 'path';
 import { demoModules, isDemoRuntime } from './demo.config';
 
 /**
@@ -35,7 +37,7 @@ describe('demo runtime flag', () => {
   });
 });
 
-@Controller('accounts')
+@Controller('assets/__whoami')
 @UseGuards(AuthGuard('jwt'))
 class EchoController {
   @Get()
@@ -69,7 +71,7 @@ describeDb('demo sessions (real PostgreSQL)', () => {
   const open = (ip = '10.0.0.1', cookie?: string) =>
     fetch(`${base}/demo/session`, { method: 'POST', headers: { 'x-forwarded-for': ip, ...(cookie ? { cookie } : {}) } });
   const who = (cookie?: string, headers: Record<string, string> = {}) =>
-    fetch(`${base}/accounts`, { headers: { ...(cookie ? { cookie } : {}), ...headers } });
+    fetch(`${base}/assets/__whoami`, { headers: { ...(cookie ? { cookie } : {}), ...headers } });
 
   beforeAll(async () => {
     const dbName = new URL(databaseUrl!).pathname.slice(1);
@@ -108,12 +110,12 @@ describeDb('demo sessions (real PostgreSQL)', () => {
     const res = await open();
     expect(res.status).toBe(201);
     const body = await res.json();
-    expect(body).toEqual({ expiresAt: '2026-12-12T10:00:00.000Z', replacedExpiredSession: false });
+    expect(body).toEqual({ expiresAt: '2026-12-12T10:00:00.000Z', replacedExpiredSession: false, replacedLostSession: false });
     const { raw, pair } = cookieOf(res);
     expect(raw).toMatch(/HttpOnly/i);
     expect(raw).toMatch(/SameSite=Lax/i);
     expect(raw).not.toMatch(/Secure/i);
-    expect(pair).toMatch(/^fricly_demo=[A-Za-z0-9_-]{43,}$/);
+    expect(pair).toMatch(/^fricly_demo=[A-Za-z0-9_-]{43,}\.\d+\.[A-Za-z0-9_-]+$/);
 
     clock = new Date('2026-12-11T20:00:00Z');
     const again = await open('10.0.0.1', pair);
@@ -199,5 +201,105 @@ describeDb('demo sessions (real PostgreSQL)', () => {
     expect(await db.household.findUnique({ where: { id: live.householdId } })).not.toBeNull();
     expect(await db.user.findUnique({ where: { id: live.userId } })).not.toBeNull();
     expect(await db.demoSession.count()).toBe(1);
+  });
+
+  it('tells a lost session (valid token, workspace gone) from an expired one', async () => {
+    const { pair } = cookieOf(await open('10.0.0.1'));
+    // Simulates a database restart on tmpfs: the workspace disappears while the cookie is still in date.
+    await db.demoSession.deleteMany();
+    const lost = await (await open('10.0.0.1', pair)).json();
+    expect(lost).toMatchObject({ replacedExpiredSession: false, replacedLostSession: true });
+
+    const second = cookieOf(await open('10.0.0.2')).pair;
+    clock = new Date('2026-12-12T10:00:01Z');
+    await service.cleanupExpired(); // row gone, cookie must still be reported as expired
+    const expired = await (await open('10.0.0.2', second)).json();
+    expect(expired).toMatchObject({ replacedExpiredSession: true, replacedLostSession: false });
+
+    const forged = await (await open('10.0.0.3', 'fricly_demo=AAAA.1.deadbeef')).json();
+    expect(forged).toMatchObject({ replacedExpiredSession: false, replacedLostSession: false });
+  });
+
+  describe('real controllers keep workspaces apart', () => {
+    let a: string;
+    let b: string;
+    let rb: any;
+    let accountB: string;
+    let txB: string;
+
+    beforeEach(async () => {
+      a = cookieOf(await open('10.1.0.1')).pair;
+      b = cookieOf(await open('10.1.0.2')).pair;
+      rb = await service.resolve(b.split('=')[1]);
+      const conn = await db.bankConnection.create({ data: { householdId: rb.householdId, connectionId: 'c-b' } });
+      const acct = await db.account.create({ data: { householdId: rb.householdId, bankConnectionId: conn.id, name: 'B private' } });
+      accountB = acct.id;
+      await db.accountAccess.create({ data: { accountId: acct.id, userId: rb.userId, role: 'OWNER' } });
+      txB = (await db.transaction.create({ data: { accountId: acct.id, householdId: rb.householdId, amount: -5, description: 'B only', date: clock } })).id;
+    });
+
+    const get = (path: string, cookie?: string, headers: Record<string, string> = {}) =>
+      fetch(`${base}${path}`, { headers: { ...(cookie ? { cookie } : {}), ...headers } });
+
+    it('owner reads its own data through the real AppModule', async () => {
+      const res = await get('/accounts', b);
+      expect(res.status).toBe(200);
+      expect(JSON.stringify(await res.json())).toContain('B private');
+    });
+
+    it('another session cannot list, read or reach B data, with or without a forged household header', async () => {
+      for (const headers of [{}, { 'x-household-id': rb.householdId }]) {
+        const list = await get('/accounts', a, headers);
+        expect(JSON.stringify(await list.json())).not.toContain('B private');
+        expect((await get(`/accounts/${accountB}`, a, headers)).status).toBe(404);
+        expect((await get(`/transactions/${txB}`, a, headers)).status).toBe(404);
+        const txs = await get('/transactions', a, headers);
+        expect(JSON.stringify(await txs.json().catch(() => ''))).not.toContain('B only');
+      }
+    });
+
+    it('anonymous callers get 401 on every allowlisted data route', async () => {
+      for (const p of ['/accounts', '/transactions', '/budgets', '/households', '/forecast', '/assets']) {
+        expect((await get(p, undefined, { 'x-household-id': rb.householdId })).status).toBe(401);
+      }
+    });
+
+    it('cannot create extra households or sign in through the demo runtime', async () => {
+      const mk = await fetch(`${base}/households`, { method: 'POST', headers: { cookie: a, 'content-type': 'application/json' }, body: '{"name":"x"}' });
+      expect(mk.status).toBe(404);
+      const login = await fetch(`${base}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      expect(login.status).toBe(404);
+    });
+  });
+});
+
+describe('demo build and deploy hygiene', () => {
+  const root = join(__dirname, '../../../..');
+  it('backend .dockerignore is an allowlist that excludes secrets and dev artefacts', () => {
+    const file = join(root, 'backend/.dockerignore');
+    expect(existsSync(file)).toBe(true);
+    const lines = readFileSync(file, 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+    expect(lines[0]).toBe('*');
+    for (const needed of ['!package.json', '!package-lock.json', '!tsconfig.json', '!nest-cli.json', '!prisma/**', '!src/**']) {
+      expect(lines).toContain(needed);
+    }
+    expect(lines.join('\n')).not.toMatch(/!\.env|!node_modules|!dist/);
+  });
+
+  it('demo compose publishes only the proxy, keeps backend and db internal, and bounds resources', () => {
+    const doc: any = require('js-yaml').load(readFileSync(join(root, 'docker-compose.demo.yml'), 'utf8'));
+    const s = doc.services;
+    expect(doc.networks.demo_internal.internal).toBe(true);
+    for (const name of ['demo-db', 'demo-backend']) {
+      expect(s[name].networks).toEqual(['demo_internal']);
+      expect(s[name].ports).toBeUndefined();
+    }
+    expect(s['demo-proxy'].ports).toEqual([expect.stringMatching(/^127\.0\.0\.1:/)]);
+    for (const name of ['demo-db', 'demo-backend', 'demo-proxy']) {
+      expect(s[name].mem_limit).toBeDefined();
+      expect(s[name].cpus).toBeDefined();
+      expect(s[name].pids_limit).toBeDefined();
+    }
+    expect(JSON.stringify(s['demo-db'].tmpfs)).toMatch(/size=/);
   });
 });

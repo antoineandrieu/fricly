@@ -21,9 +21,11 @@ export class DemoSessionController {
     const current = readDemoCookie(req);
     const existing = current ? await this.sessions.resolve(current) : null;
     if (existing) {
-      return { expiresAt: existing.expiresAt.toISOString(), replacedExpiredSession: false };
+      return { expiresAt: existing.expiresAt.toISOString(), replacedExpiredSession: false, replacedLostSession: false };
     }
-    const replacedExpiredSession = current ? await this.sessions.isExpired(current) : false;
+    const state = current ? await this.sessions.classify(current) : 'unknown';
+    const replacedExpiredSession = state === 'expired';
+    const replacedLostSession = state === 'lost';
     const { token, expiresAt } = await this.sessions.create(req.ip ?? 'unknown');
     res.cookie(DEMO_COOKIE, token, {
       httpOnly: true,
@@ -32,6 +34,6 @@ export class DemoSessionController {
       path: '/',
       expires: expiresAt,
     });
-    return { expiresAt: expiresAt.toISOString(), replacedExpiredSession };
+    return { expiresAt: expiresAt.toISOString(), replacedExpiredSession, replacedLostSession };
   }
 }

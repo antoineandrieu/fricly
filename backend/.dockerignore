@@ -1,0 +1,11 @@
+# Allowlist: nothing enters the build context unless named here (no .env, node_modules, dist, tests, keys).
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!nest-cli.json
+!prisma/**
+!src/**
+# Tests never ship in the image.
+**/*.spec.ts
+src/test-utils

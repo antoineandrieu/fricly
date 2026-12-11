@@ -1,5 +1,5 @@
 import { Injectable, OnModuleDestroy, OnModuleInit, ServiceUnavailableException, HttpException, HttpStatus } from '@nestjs/common';
-import { createHash, randomBytes, randomUUID } from 'crypto';
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEMO_TTL_MS } from './demo.config';
 
@@ -10,6 +10,19 @@ export interface ResolvedDemoSession {
 }
 
 const RATE_WINDOW_MS = 60 * 60 * 1000;
+const secret = () => process.env.JWT_SECRET || 'default-secret';
+const sign = (payload: string) => createHmac('sha256', secret()).update(`demo-session:${payload}`).digest('base64url');
+/** Token layout: random.expirySeconds.hmac. The client sees an opaque string; the HMAC lets the
+ *  server tell a token it issued (expired or lost) from garbage without any stored state. */
+function parseToken(token: string): { expiresAtMs: number } | null {
+  const [rand, exp, sig, extra] = token.split('.');
+  if (!rand || !exp || !sig || extra !== undefined || !/^\d{1,12}$/.test(exp)) return null;
+  const want = Buffer.from(sign(`${rand}.${exp}`));
+  const got = Buffer.from(sig);
+  if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
+  return { expiresAtMs: Number(exp) * 1000 };
+}
+export type DemoTokenState = 'active' | 'expired' | 'lost' | 'unknown';
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 
 @Injectable()
@@ -56,9 +69,11 @@ export class DemoSessionService implements OnModuleInit, OnModuleDestroy {
     if ((await this.prisma.demoSession.count()) >= maxActive) {
       throw new ServiceUnavailableException('La démo est momentanément complète.');
     }
-    const token = randomBytes(32).toString('base64url');
     const now = this.now();
-    const expiresAt = new Date(now.getTime() + DEMO_TTL_MS);
+    const expiresAt = new Date(Math.floor((now.getTime() + DEMO_TTL_MS) / 1000) * 1000);
+    const rand = randomBytes(32).toString('base64url');
+    const exp = String(expiresAt.getTime() / 1000);
+    const token = `${rand}.${exp}.${sign(`${rand}.${exp}`)}`;
     const id = randomUUID();
     await this.prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
@@ -75,17 +90,25 @@ export class DemoSessionService implements OnModuleInit, OnModuleDestroy {
   }
 
   async resolve(token: string): Promise<ResolvedDemoSession | null> {
-    if (!token || token.length > 128) return null;
+    if (!token || token.length > 128 || !parseToken(token)) return null;
     const row = await this.prisma.demoSession.findUnique({ where: { tokenHash: hash(token) } });
     if (!row || row.expiresAt.getTime() <= this.now().getTime()) return null;
     return { userId: row.userId, householdId: row.householdId, expiresAt: row.expiresAt };
   }
 
-  /** True when the token names a session that existed but has expired. */
-  async isExpired(token: string): Promise<boolean> {
-    if (!token || token.length > 128) return false;
+  /**
+   * Why a presented cookie is not usable: 'expired' (past its signed expiry, even if cleanup already
+   * removed the row), 'lost' (validly issued and still in date, but the workspace is gone, e.g. the
+   * demo database restarted), or 'unknown' (not issued by this server).
+   */
+  async classify(token: string): Promise<DemoTokenState> {
+    if (!token || token.length > 128) return 'unknown';
+    const parsed = parseToken(token);
+    if (!parsed) return 'unknown';
     const row = await this.prisma.demoSession.findUnique({ where: { tokenHash: hash(token) } });
-    return !!row && row.expiresAt.getTime() <= this.now().getTime();
+    const expiresAtMs = row ? row.expiresAt.getTime() : parsed.expiresAtMs;
+    if (expiresAtMs <= this.now().getTime()) return 'expired';
+    return row ? 'active' : 'lost';
   }
 
   /** Deletes only expired workspaces (sessions, data, household, user). Returns how many. */

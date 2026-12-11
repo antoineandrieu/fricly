@@ -11,7 +11,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "ts-node prisma/seed.ts",
     "test": "jest --runInBand",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "test:demo": "bash scripts/test-demo-db.sh"
   },
   "dependencies": {
     "@nestjs/common": "^10.3.0",
