@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { useApi } from '@/contexts/dashboard-context';
+import type { api as appApi } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 import { alertClass, fieldClass, PageHeader, PageLoading } from '@/components/ui/chrome';
 
-type Suggestions = Awaited<ReturnType<typeof api.getScenarioSuggestions>>;
+type Suggestions = Awaited<ReturnType<typeof appApi.getScenarioSuggestions>>;
 type Suggestion = Suggestions['suggestions'][number];
-type Projection = Awaited<ReturnType<typeof api.previewScenario>>;
+type Projection = Awaited<ReturnType<typeof appApi.previewScenario>>;
 
 const inputClass = fieldClass;
 
@@ -32,6 +33,7 @@ function monthLabel(offset: number) {
 }
 
 export default function ScenarioPage() {
+  const api = useApi();
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [currency, setCurrency] = useState('EUR');
   const [income, setIncome] = useState('');

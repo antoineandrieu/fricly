@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { useApi } from '@/contexts/dashboard-context';
+import type { api as appApi } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 import { alertClass, PageHeader, PageLoading } from '@/components/ui/chrome';
 
-type RecurringView = Awaited<ReturnType<typeof api.getRecurring>>;
+type RecurringView = Awaited<ReturnType<typeof appApi.getRecurring>>;
 type Series = RecurringView['series'][number];
 type Occurrence = RecurringView['agenda'][number];
 type Unusual = RecurringView['unusual'][number];
@@ -35,6 +36,7 @@ function overdue(iso: string) {
 }
 
 export default function RecurringPage() {
+  const api = useApi();
   const [data, setData] = useState<RecurringView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');

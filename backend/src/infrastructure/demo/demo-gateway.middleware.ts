@@ -11,6 +11,7 @@ const DENIED = [/^\/auth(\/|$)/, /^\/invites(\/|$)/, /^\/transactions\/import(\/
 /** Explicit gateway allowlist: path -> permitted methods. Everything else is a 404. */
 const ALLOWED: Array<[RegExp, string[] | '*']> = [
   [/^\/demo\/session$/, ['POST']],
+  [/^\/demo\/me$/, ['GET']],
   [/^\/demo\/(reset|import-example)$/, ['POST']],
   [/^\/households$/, ['GET']],
   [/^\/households\/[^/]+(\/(members|invites|guardians))?$/, ['GET']],

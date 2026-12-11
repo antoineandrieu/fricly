@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { api } from '@/lib/api';
+import { useApi } from '@/contexts/dashboard-context';
 import type { Account, HouseholdMember } from '@/types';
 import { alertClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
 
@@ -14,6 +14,7 @@ export function ShareDialog({ account, members, onClose, onSaved, onChanged }: {
   onSaved: () => void;
   onChanged: () => void;
 }) {
+  const api = useApi();
   const access = account.access ?? [];
   const ownerIds = new Set(access.filter((entry) => entry.role === 'OWNER').map((entry) => entry.userId));
   const candidates = members.filter((member) => !ownerIds.has(member.userId));

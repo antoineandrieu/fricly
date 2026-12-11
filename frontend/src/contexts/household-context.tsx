@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api } from '@/lib/api';
+import { useApi } from '@/contexts/dashboard-context';
 import type { HouseholdSummary } from '@/types';
 
 const STORAGE_KEY = 'activeHouseholdId';
@@ -26,6 +26,9 @@ function readStoredId(): string | null {
 }
 
 export function HouseholdProvider({ children }: { children: ReactNode }) {
+  const api = useApi();
+  // The demo derives its household from the server session: nothing is read from or written to localStorage.
+  const persist = api.mode !== 'demo';
   const [households, setHouseholds] = useState<HouseholdSummary[]>([]);
   const [activeHouseholdId, setActiveId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -33,17 +36,19 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
 
   const select = useCallback((id: string | null) => {
     api.setHouseholdId(id);
-    if (id) localStorage.setItem(STORAGE_KEY, id);
-    else localStorage.removeItem(STORAGE_KEY);
+    if (persist) {
+      if (id) localStorage.setItem(STORAGE_KEY, id);
+      else localStorage.removeItem(STORAGE_KEY);
+    }
     setActiveId(id);
-  }, []);
+  }, [api, persist]);
 
   const refreshHouseholds = useCallback(async (preferredId?: string) => {
     try {
       const fresh = await api.getHouseholds();
       setHouseholds(fresh);
       setError(null);
-      const stored = readStoredId();
+      const stored = persist ? readStoredId() : null;
       const pick = (id: string | null | undefined) => fresh.find((household) => household.id === id)?.id;
       select(pick(preferredId) ?? pick(stored) ?? fresh[0]?.id ?? null);
     } catch (err) {
@@ -52,7 +57,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [select]);
+  }, [api, persist, select]);
 
   useEffect(() => {
     refreshHouseholds();
@@ -61,7 +66,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     api.setHouseholdNotFoundHandler(() => { refreshHouseholds(); });
     return () => api.setHouseholdNotFoundHandler(null);
-  }, [refreshHouseholds]);
+  }, [api, refreshHouseholds]);
 
   const setActiveHouseholdId = useCallback((id: string) => {
     if (households.some((household) => household.id === id)) select(id);

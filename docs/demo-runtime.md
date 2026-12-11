@@ -54,6 +54,21 @@ The backend runs `prisma migrate deploy` on every start.
 - Forged or foreign cookies report neither flag and get a fresh workspace.
 - Replicas are not supported: the rate limiter is in memory per process.
 
+## Frontend (Task 3)
+- `/demo` and `/demo/*` render the real dashboard screens (shared route manifest `src/lib/dashboard-routes.ts`, shared
+  shell). `/dashboard` and `/demo` differ only by the explicit client given through `ApiProvider`: the demo's
+  `DemoApiClient` talks to `/api/demo/*` only, stores nothing, and sends no token or household header. The signed-in
+  app keeps the `api` singleton. `AuthProvider` does not read the stored token under `/demo`.
+- The same-origin proxy `src/app/api/demo/[...path]/route.ts` forwards to the server-only `DEMO_BACKEND_URL`
+  (e.g. `http://127.0.0.1:3101`, the loopback demo proxy; unset = demo closed, 503). It enforces the same method/path
+  allowlist as the backend gateway, forwards only the `fricly_demo` cookie, strips auth/household/client-address
+  headers, caps bodies at 256 KiB, answers `Cache-Control: no-store` and never reveals upstream errors.
+- Demo equivalents of features that cannot run for real: "Importer l’exemple Fricly" replaces CSV upload
+  (`POST /demo/import-example`), bank connection is labelled simulated, invitations show "simulée, aucun e-mail".
+- Rate limiting sees the Next server's address (one shared bucket) unless that address is listed in `trusted-front.conf`
+  and the proxy route forwards a client address; it does not today. This is a global limit, not a per-visitor one.
+- Banner and reset UX arrive with Task 4; the layout only shows the expiry/lost notice.
+
 ## Tests
 Reproducible, disposable PostgreSQL (needs Docker and `psql` on PATH):
 ```

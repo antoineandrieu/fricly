@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Headers, HttpCode, Post, Req, Request, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Post, Req, Request, Res, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import type { Request as ExpressRequest, Response } from 'express';
 import { DemoSessionService } from './demo-session.service';
@@ -40,6 +40,13 @@ export class DemoSessionController {
       expires: expiresAt,
     });
     return { expiresAt: expiresAt.toISOString(), replacedExpiredSession, replacedLostSession };
+  }
+
+  /** Who the session is: lets the shared screens know the caller's own member row. */
+  @Get('me')
+  @UseGuards(AuthGuard('jwt'))
+  me(@Request() req: any) {
+    return { id: req.user.userId, name: 'Démo' };
   }
 
   /** Identity and household come from the gateway (session cookie), never from the caller. */

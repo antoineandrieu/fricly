@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '@/lib/api';
+import { useApi, useDashboardHref } from '@/contexts/dashboard-context';
 import { useHousehold } from '@/contexts/household-context';
 import { Account, HouseholdMember } from '@/types';
 import { Wallet, RefreshCw, Plus, Loader2, Building2, Share2 } from 'lucide-react';
@@ -29,6 +29,8 @@ function visibilityOf(account: Account, members: HouseholdMember[]): Visibility 
 }
 
 export default function AccountsPage() {
+  const api = useApi();
+  const dashboardHref = useDashboardHref();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [connections, setConnections] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,7 +88,7 @@ export default function AccountsPage() {
     setConnectNotice('');
     api.completeConnection(code, state)
       .then(async (result) => {
-        window.history.replaceState({}, '', '/dashboard/accounts');
+        window.history.replaceState({}, '', dashboardHref('/accounts'));
         await loadAccounts();
         if ((result.accountsCreated ?? 0) === 0 && (result.accountsSkipped ?? 0) > 0) {
           setConnectNotice('Ce compte est déjà connecté.');
@@ -97,7 +99,7 @@ export default function AccountsPage() {
         setConnectError('La connexion à la banque a échoué. Réessayez.');
       })
       .finally(() => setConnecting(false));
-  }, [activeHouseholdId, loadAccounts]);
+  }, [activeHouseholdId, loadAccounts, api, dashboardHref]);
 
   const handleConnect = async () => {
     setConnecting(true);
@@ -153,6 +155,7 @@ export default function AccountsPage() {
       />
       {connectError && <p role="alert" className={alertClass}>{connectError}</p>}
       {connectNotice && <p role="status" className="text-sm text-fricly-ink/70">{connectNotice}</p>}
+      {api.mode === 'demo' && <p role="note" className="text-sm text-fricly-ink/70">Connexion bancaire simulée : aucune banque réelle n’est contactée.</p>}
 
       {accountsError && accounts.length === 0 ? (
         <div role="alert" className={alertClass}>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { api } from '@/lib/api';
+import { useApi } from '@/contexts/dashboard-context';
 import { balanceFreshnessLabel, formatMoney, formatMonth, monthVerdict } from '@/lib/format';
 import { buildDemoSnapshot } from '@/lib/demo-dashboard';
 import type { DashboardSnapshot } from '@/types';
@@ -42,6 +42,7 @@ function TrendTip({ active, payload }: { active?: boolean; payload?: Array<{ pay
 }
 
 export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
+  const api = useApi();
   const maxPeriod = currentPeriod();
   const [period, setPeriod] = useState(maxPeriod);
   const [data, setData] = useState<DashboardSnapshot | null>(null);
@@ -90,7 +91,7 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
           <p>Mode démo : données fictives, rien n’est enregistré.</p>
           {!demoOnly && <button type="button" onClick={() => setDemo(false)} className="min-h-11 rounded-full bg-fricly-ink px-4 font-semibold text-fricly-canvas">Revenir à mes données</button>}
         </div>
-      ) : (
+      ) : api.mode === 'demo' ? null : (
         <button type="button" onClick={() => setDemo(true)} className="min-h-11 rounded-full border border-fricly-ink/30 px-4 text-sm font-semibold hover:bg-fricly-lilac">Voir un exemple</button>
       )}
 

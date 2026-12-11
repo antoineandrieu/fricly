@@ -1,13 +1,15 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { useApi } from '@/contexts/dashboard-context';
+import type { api as appApi } from '@/lib/api';
 import Image from 'next/image';
 import { alertClass, fieldClass, PageHeader, PageLoading, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
 
-type SavingsView = Awaited<ReturnType<typeof api.getSavings>>;
+type SavingsView = Awaited<ReturnType<typeof appApi.getSavings>>;
 
 export default function SavingsPage() {
+  const api = useApi();
   const [data, setData] = useState<SavingsView | null>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);

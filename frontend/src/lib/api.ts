@@ -5,6 +5,8 @@ import type {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
+export type ApiMode = 'app' | 'demo';
+
 export class ApiError extends Error {
   constructor(message: string, public readonly status: number) {
     super(message);
@@ -12,10 +14,18 @@ export class ApiError extends Error {
   }
 }
 
-class ApiClient {
-  private token: string | null = null;
-  private householdId: string | null = null;
+/**
+ * One instance per transport. The signed-in app uses the shared `api` singleton (token in
+ * localStorage, absolute API URL). The public demo creates its own DemoApiClient (see demo-api.ts)
+ * and hands it to the screens through ApiProvider, so neither mode can leak into the other.
+ */
+export class ApiClient {
+  readonly mode: ApiMode = 'app';
+  protected token: string | null = null;
+  protected householdId: string | null = null;
   private householdNotFoundHandler: (() => void) | null = null;
+
+  constructor(protected readonly baseUrl: string = API_URL) {}
 
   setHouseholdNotFoundHandler(handler: (() => void) | null) {
     this.householdNotFoundHandler = handler;
@@ -26,7 +36,7 @@ class ApiClient {
     this.householdId = id;
   }
 
-  private needsHousehold(endpoint: string) {
+  protected needsHousehold(endpoint: string) {
     return !/^\/(auth|households|invites)(\/|\?|$)/.test(endpoint);
   }
 
@@ -54,7 +64,7 @@ class ApiClient {
     this.householdId = null;
   }
 
-  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  protected async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const token = this.getToken();
     const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData;
     const headers: HeadersInit = {
@@ -65,7 +75,7 @@ class ApiClient {
       ...options.headers,
     };
 
-    const response = await fetch(`${API_URL}${endpoint}`, {
+    const response = await fetch(`${this.baseUrl}${endpoint}`, {
       ...options,
       headers,
     });

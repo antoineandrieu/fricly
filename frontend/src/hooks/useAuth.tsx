@@ -1,10 +1,11 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import { api } from '@/lib/api';
 import { User } from '@/types';
 
-interface AuthContextType {
+export interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
@@ -12,13 +13,20 @@ interface AuthContextType {
   logout: () => void;
 }
 
-const AuthContext = createContext<AuthContextType | null>(null);
+export const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  // The public demo is anonymous and isolated: it never reads the stored token or calls /auth/me.
+  const pathname = usePathname();
+  const inDemo = pathname === '/demo' || pathname?.startsWith('/demo/');
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (inDemo) {
+      setLoading(false);
+      return;
+    }
     const token = api.getToken();
     if (token) {
       api.me()
@@ -28,7 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } else {
       setLoading(false);
     }
-  }, []);
+  }, [inDemo]);
 
   const login = async (email: string, password: string) => {
     const result = await api.login(email, password);

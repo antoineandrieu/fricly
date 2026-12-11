@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { api } from '@/lib/api';
+import { useApi } from '@/contexts/dashboard-context';
 import type { Account, ConfirmCsvRow, CsvColumnMapping, CsvPreview, CsvPreviewRow } from '@/types';
 import { alertClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
 
@@ -36,6 +36,7 @@ export function ImportDialog({ accounts, onImported, onClose }: {
   onImported: () => void;
   onClose: () => void;
 }) {
+  const api = useApi();
   const [step, setStep] = useState<Step>('file');
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? '');
   const [file, setFile] = useState<File | null>(null);

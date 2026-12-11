@@ -2,11 +2,12 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { api } from '@/lib/api';
+import { useApi } from '@/contexts/dashboard-context';
+import type { api as appApi } from '@/lib/api';
 import { WalletMascot } from '@/components/ui/wallet-mascot';
 import { alertClass, fieldClass, PageHeader, PageLoading, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
 
-type PatrimoineView = Awaited<ReturnType<typeof api.getPatrimoine>>;
+type PatrimoineView = Awaited<ReturnType<typeof appApi.getPatrimoine>>;
 type Asset = PatrimoineView['assets'][number];
 
 const KINDS = [
@@ -126,6 +127,7 @@ function WorthTip({ active, payload, formatCurrency }: { active?: boolean; paylo
 }
 
 export default function PatrimoinePage() {
+  const api = useApi();
   const [data, setData] = useState<PatrimoineView | null>(null);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);

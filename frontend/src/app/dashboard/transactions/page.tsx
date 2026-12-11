@@ -4,16 +4,22 @@ import Image from 'next/image';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { api } from '@/lib/api';
+import { useApi } from '@/contexts/dashboard-context';
 import { Transaction, Category, Account } from '@/types';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Upload } from 'lucide-react';
 import { ImportDialog } from './import-dialog';
+import { useDashboardHref } from '@/contexts/dashboard-context';
 import { TransactionsList } from '@/components/transactions-list';
 import { alertClass, fieldClass, PageHeader, PageLoading, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
 
 export default function TransactionsPage() {
+  const api = useApi();
+  const dashboardHref = useDashboardHref();
+  const demo = api.mode === 'demo';
+  const [sampleBusy, setSampleBusy] = useState(false);
+  const [sampleMessage, setSampleMessage] = useState('');
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -60,6 +66,22 @@ export default function TransactionsPage() {
     }
   };
 
+  const importSample = async () => {
+    const demoApi = api as unknown as { importDemoExample?: () => Promise<{ imported: number }> };
+    if (!demoApi.importDemoExample) return;
+    setSampleBusy(true);
+    setSampleMessage('');
+    try {
+      const result = await demoApi.importDemoExample();
+      setSampleMessage(result.imported > 0 ? `${result.imported} opérations d’exemple importées.` : 'L’exemple est déjà importé.');
+      await loadData();
+    } catch (err) {
+      setSampleMessage(err instanceof Error ? err.message : 'Import impossible.');
+    } finally {
+      setSampleBusy(false);
+    }
+  };
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-FR', {
       style: 'currency',
@@ -74,15 +96,22 @@ export default function TransactionsPage() {
       <PageHeader
         title="Opérations"
         description={loadError ? 'Chargement impossible' : total === 0 ? 'Aucune opération' : `${total} opération${total > 1 ? 's' : ''}`}
-        action={importableAccounts.length > 0 ? (
+        action={importableAccounts.length > 0 ? (demo ? (
+          <button type="button" onClick={importSample} disabled={sampleBusy} className={primaryButtonClass}>
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            Importer l’exemple Fricly
+          </button>
+        ) : (
           <button type="button" onClick={() => setImporting(true)} className={primaryButtonClass}>
             <Upload className="h-4 w-4" aria-hidden="true" />
             Importer un CSV
           </button>
-        ) : undefined}
+        )) : undefined}
       />
 
-      {importing && (
+      {sampleMessage && <p role="status" className="text-sm text-fricly-ink/70">{sampleMessage}</p>}
+
+      {importing && !demo && (
         <ImportDialog
           accounts={importableAccounts}
           onImported={loadData}
@@ -124,7 +153,7 @@ export default function TransactionsPage() {
           ) : accounts.length === 0 ? (
             <p className="mt-2 text-fricly-ink/70">
               Ajoutez d’abord un compte.{' '}
-              <Link href="/dashboard/accounts" className="font-semibold text-fricly-ink underline underline-offset-4">Ajouter un compte</Link>
+              <Link href={dashboardHref('/accounts')} className="font-semibold text-fricly-ink underline underline-offset-4">Ajouter un compte</Link>
             </p>
           ) : (
             <p className="mt-2 text-fricly-ink/70">Une personne autorisée sur le compte peut importer le relevé de la banque.</p>

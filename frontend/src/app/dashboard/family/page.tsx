@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Mail, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
-import { api } from '@/lib/api';
+import { useApi } from '@/contexts/dashboard-context';
 import { alertClass, fieldClass, PageHeader, PageLoading, primaryButtonClass } from '@/components/ui/chrome';
 import { useAuth } from '@/hooks/useAuth';
 import { useHousehold } from '@/contexts/household-context';
@@ -15,9 +15,10 @@ const ROLE_LABELS: Record<HouseholdRole, string> = {
   CHILD: 'Enfant',
 };
 
-type Notice = { kind: 'link'; link: string; email: string } | { kind: 'added'; name: string } | { kind: 'error'; message: string };
+type Notice = { kind: 'link'; link: string; email: string } | { kind: 'simulated'; email: string } | { kind: 'added'; name: string } | { kind: 'error'; message: string };
 
 export default function FamilyPage() {
+  const api = useApi();
   const { user } = useAuth();
   const { activeHouseholdId, loading: householdLoading } = useHousehold();
   const [members, setMembers] = useState<HouseholdMember[]>([]);
@@ -73,7 +74,10 @@ export default function FamilyPage() {
     if (!activeHouseholdId || !email.trim()) return;
     try {
       const result = await api.createHouseholdInvite(activeHouseholdId, { email: email.trim(), role });
-      if ('token' in result) {
+      if ('token' in result && api.mode === 'demo') {
+        // Demo invitations only exist inside the fictional workspace: there is no usable link and no e-mail.
+        setNotice({ kind: 'simulated', email: result.email });
+      } else if ('token' in result) {
         setNotice({ kind: 'link', email: result.email, link: `${window.location.origin}/invite/${result.token}` });
       } else {
         setNotice({ kind: 'added', name: result.user.name });
@@ -182,6 +186,7 @@ export default function FamilyPage() {
           </form>
 
           {notice?.kind === 'added' && <p className="text-sm font-semibold text-fricly-ink">{notice.name} a été ajouté à la famille.</p>}
+          {notice?.kind === 'simulated' && <p role="status" className="rounded-xl bg-fricly-lilac p-3 text-sm text-fricly-ink">Invitation simulée pour {notice.email} : aucun e-mail n’est envoyé.</p>}
           {notice?.kind === 'link' && (
             <div className="rounded-xl bg-fricly-lilac p-3 text-sm text-fricly-ink space-y-2">
               <p>Invitation pour {notice.email}. Copiez ce lien maintenant : il ne sera plus affiché.</p>

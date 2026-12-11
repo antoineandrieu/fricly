@@ -362,6 +362,13 @@ describeDb('demo workspaces (real AppModule, PostgreSQL)', () => {
     expect((await counts(a.householdId)).members).toBeGreaterThanOrEqual(2);
   });
 
+  it('reports the caller identity so shared screens can find their own member row', async () => {
+    const a = await open();
+    const me = await json('GET', '/demo/me', a.cookie);
+    expect(me.body).toEqual({ id: a.userId, name: 'Démo' });
+    expect((await call('GET', '/demo/me')).status).toBe(401);
+  });
+
   it('an expired session can neither reset nor import', async () => {
     const a = await open();
     await db.demoSession.update({ where: { userId: a.userId }, data: { expiresAt: new Date(Date.now() - 1000) } });

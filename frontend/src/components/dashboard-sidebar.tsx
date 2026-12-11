@@ -1,53 +1,25 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeftRight, CalendarDays, GitCompare, Landmark, LayoutDashboard, LogOut, PieChart, PiggyBank, Repeat, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { LogOut } from 'lucide-react';
+import { useDashboardBase } from '@/contexts/dashboard-context';
+import { DASHBOARD_GROUPS, type DashboardRoute } from '@/lib/dashboard-routes';
 import { HouseholdSelector } from '@/components/household-selector';
-
-interface NavItem { href: string; label: string; icon: LucideIcon }
-
-const groups: { label: string; items: NavItem[] }[] = [
-  {
-    label: 'Quotidien',
-    items: [
-      { href: '/dashboard', label: 'Vue d’ensemble', icon: LayoutDashboard },
-      { href: '/dashboard/transactions', label: 'Opérations', icon: ArrowLeftRight },
-    ],
-  },
-  {
-    label: 'Le mois',
-    items: [
-      { href: '/dashboard/budgets', label: 'Budgets', icon: PieChart },
-      { href: '/dashboard/recurring', label: 'Dépenses régulières', icon: Repeat },
-      { href: '/dashboard/forecast', label: 'Prévision', icon: CalendarDays },
-      { href: '/dashboard/scenarios', label: 'Scénario', icon: GitCompare },
-    ],
-  },
-  {
-    label: 'Avoirs',
-    items: [
-      { href: '/dashboard/savings', label: 'Épargne', icon: PiggyBank },
-      { href: '/dashboard/patrimoine', label: 'Patrimoine', icon: Landmark },
-      { href: '/dashboard/accounts', label: 'Comptes', icon: Wallet },
-    ],
-  },
-  {
-    label: 'Foyer',
-    items: [{ href: '/dashboard/family', label: 'Famille', icon: Users }],
-  },
-];
 
 interface Props {
   pathname: string;
   userName: string;
   onNavigate?: () => void;
-  onLogout: () => void;
+  /** Signed-in app only. The demo has no session to end: it offers a way out instead. */
+  onLogout?: () => void;
 }
 
-function NavLinks({ items, pathname, onNavigate }: { items: NavItem[]; pathname: string; onNavigate?: () => void }) {
+function NavLinks({ items, pathname, onNavigate }: { items: DashboardRoute[]; pathname: string; onNavigate?: () => void }) {
+  const base = useDashboardBase();
   return (
     <ul className="space-y-1">
-      {items.map(({ href, label, icon: Icon }) => {
+      {items.map(({ path, label, icon: Icon }) => {
+        const href = `${base}${path}`;
         const active = pathname === href;
         return (
           <li key={href}>
@@ -68,10 +40,11 @@ function NavLinks({ items, pathname, onNavigate }: { items: NavItem[]; pathname:
 }
 
 export function SidebarContent({ pathname, userName, onNavigate, onLogout }: Props) {
+  const base = useDashboardBase();
   const initial = userName.trim().charAt(0).toUpperCase() || '?';
   return (
     <div className="flex h-full flex-col gap-6 p-4">
-      <Link href="/dashboard" onClick={onNavigate} className="flex items-center gap-3 px-1">
+      <Link href={base} onClick={onNavigate} className="flex items-center gap-3 px-1">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/logos/fricly-clair-480.png" alt="Fricly" height={36} className="h-9 w-auto" />
       </Link>
@@ -79,7 +52,7 @@ export function SidebarContent({ pathname, userName, onNavigate, onLogout }: Pro
       <div className="rounded-2xl bg-fricly-lilac p-3"><HouseholdSelector /></div>
 
       <nav aria-label="Navigation principale" className="flex-1 space-y-4 overflow-y-auto">
-        {groups.map((group) => (
+        {DASHBOARD_GROUPS.map((group) => (
           <div key={group.label}>
             <p className="mb-1 px-3 text-xs font-bold uppercase tracking-wider text-fricly-ink/70">{group.label}</p>
             <NavLinks items={group.items} pathname={pathname} onNavigate={onNavigate} />
@@ -90,9 +63,15 @@ export function SidebarContent({ pathname, userName, onNavigate, onLogout }: Pro
       <div className="flex items-center gap-3 rounded-2xl border border-fricly-ink/10 p-3">
         <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-fricly-lilac font-black">{initial}</span>
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{userName}</p>
-        <button type="button" aria-label="Se déconnecter" title="Se déconnecter" onClick={onLogout} className="grid min-h-11 min-w-11 place-items-center rounded-full text-fricly-ink/80 hover:bg-fricly-lilac">
-          <LogOut aria-hidden="true" size={18} />
-        </button>
+        {onLogout ? (
+          <button type="button" aria-label="Se déconnecter" title="Se déconnecter" onClick={onLogout} className="grid min-h-11 min-w-11 place-items-center rounded-full text-fricly-ink/80 hover:bg-fricly-lilac">
+            <LogOut aria-hidden="true" size={18} />
+          </button>
+        ) : (
+          <Link href="/" aria-label="Quitter la démo" title="Quitter la démo" onClick={onNavigate} className="grid min-h-11 min-w-11 place-items-center rounded-full text-fricly-ink/80 hover:bg-fricly-lilac">
+            <LogOut aria-hidden="true" size={18} />
+          </Link>
+        )}
       </div>
     </div>
   );

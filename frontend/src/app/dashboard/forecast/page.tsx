@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { useApi } from '@/contexts/dashboard-context';
+import type { api as appApi } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 import { alertClass, PageHeader, PageLoading } from '@/components/ui/chrome';
 
-type ForecastView = Awaited<ReturnType<typeof api.getForecast>>;
+type ForecastView = Awaited<ReturnType<typeof appApi.getForecast>>;
 type Forecast = ForecastView['forecasts'][number];
 type Margin = ForecastView['margins'][number];
 
@@ -24,6 +25,7 @@ function formatMonths(months: number) {
 }
 
 export default function ForecastPage() {
+  const api = useApi();
   const [data, setData] = useState<ForecastView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
