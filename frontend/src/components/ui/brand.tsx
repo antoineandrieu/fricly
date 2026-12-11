@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { resolveCategoryAsset, type CategoryAssetInput } from '@/lib/category-assets';
 
 export function BrandWordmark({ dark = false, decorative = false, className = '' }: {
   dark?: boolean;
@@ -23,8 +24,12 @@ export function WelcomeMascot({ className, sizes }: { className: string; sizes: 
   );
 }
 
-export function CategoryIcon({ asset }: { asset: string }) {
+export function CategoryIcon({ asset, className = '' }: { asset: string; className?: string }) {
   return (
-    <Image src={`/brand/categories/${asset}.svg`} alt="" width={20} height={20} className="mr-1 inline-block" />
+    <Image src={`/brand/categories/${asset}.svg`} alt="" width={20} height={20} className={`inline-block shrink-0 ${className}`} />
   );
+}
+
+export function CategoryMark({ category, className = '' }: { category?: CategoryAssetInput | null; className?: string }) {
+  return <CategoryIcon asset={resolveCategoryAsset(category)} className={className} />;
 }

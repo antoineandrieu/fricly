@@ -1,27 +1,29 @@
-import { ArrowLeftRight, CalendarDays, GitCompare, Landmark, LayoutDashboard, PieChart, PiggyBank, Repeat, Users, Wallet, type LucideIcon } from 'lucide-react';
-
 export type DashboardBase = '/dashboard' | '/demo';
 
-export interface DashboardRoute { path: string; label: string; icon: LucideIcon }
+export interface DashboardRoute {
+  path: string;
+  label: string;
+  asset: { kind: 'category' | 'project'; name: string };
+}
 
 /** The ten dashboard screens, relative to the base path. Drives both /dashboard and /demo. */
 export const DASHBOARD_GROUPS: { label: string; items: DashboardRoute[] }[] = [
   { label: 'Quotidien', items: [
-    { path: '', label: 'Vue d’ensemble', icon: LayoutDashboard },
-    { path: '/transactions', label: 'Opérations', icon: ArrowLeftRight },
+    { path: '', label: 'Vue d’ensemble', asset: { kind: 'category', name: 'home' } },
+    { path: '/transactions', label: 'Opérations', asset: { kind: 'category', name: 'transfers' } },
+    { path: '/budgets', label: 'Budgets', asset: { kind: 'category', name: 'administration' } },
+    { path: '/recurring', label: 'Dépenses régulières', asset: { kind: 'category', name: 'subscriptions' } },
   ] },
-  { label: 'Le mois', items: [
-    { path: '/budgets', label: 'Budgets', icon: PieChart },
-    { path: '/recurring', label: 'Dépenses régulières', icon: Repeat },
-    { path: '/forecast', label: 'Prévision', icon: CalendarDays },
-    { path: '/scenarios', label: 'Scénario', icon: GitCompare },
+  { label: 'Projets', items: [
+    { path: '/forecast', label: 'Prévision', asset: { kind: 'project', name: 'croissance' } },
+    { path: '/scenarios', label: 'Scénario', asset: { kind: 'project', name: 'lancement' } },
+    { path: '/savings', label: 'Épargne', asset: { kind: 'project', name: 'epargne' } },
+    { path: '/patrimoine', label: 'Patrimoine', asset: { kind: 'project', name: 'maison' } },
   ] },
-  { label: 'Avoirs', items: [
-    { path: '/savings', label: 'Épargne', icon: PiggyBank },
-    { path: '/patrimoine', label: 'Patrimoine', icon: Landmark },
-    { path: '/accounts', label: 'Comptes', icon: Wallet },
+  { label: 'Foyer', items: [
+    { path: '/accounts', label: 'Comptes', asset: { kind: 'category', name: 'banking' } },
+    { path: '/family', label: 'Famille', asset: { kind: 'category', name: 'family' } },
   ] },
-  { label: 'Foyer', items: [{ path: '/family', label: 'Famille', icon: Users }] },
 ];
 
 export const DASHBOARD_ROUTE_PATHS = DASHBOARD_GROUPS.flatMap((g) => g.items.map((i) => i.path));

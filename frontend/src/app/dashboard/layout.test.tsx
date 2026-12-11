@@ -30,6 +30,11 @@ describe('DashboardLayout sidebar', () => {
     expect(within(sidebar).getByRole('link', { name: /Famille/ })).toHaveAttribute('href', '/dashboard/family');
     expect(within(sidebar).getByRole('link', { name: /Budgets/ })).toHaveAttribute('aria-current', 'page');
     expect(within(sidebar).getByRole('link', { name: /Opérations/ })).not.toHaveAttribute('aria-current');
+    expect(within(sidebar).getByText('Quotidien')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Projets')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Foyer')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Le mois')).not.toBeInTheDocument();
+    expect(sidebar.querySelectorAll('img')).toHaveLength(10);
   });
 
   it('shows the signed-in user and logs out from the sidebar', () => {
@@ -49,9 +54,26 @@ describe('DashboardLayout sidebar', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: /navigation/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /ouvrir le menu/i })).toHaveFocus();
 
     fireEvent.click(screen.getByRole('button', { name: /ouvrir le menu/i }));
     fireEvent.click(within(screen.getByRole('dialog', { name: /navigation/i })).getByRole('link', { name: /Budgets/ }));
     expect(screen.queryByRole('dialog', { name: /navigation/i })).not.toBeInTheDocument();
+  });
+
+  it('keeps keyboard focus inside the open mobile navigation', () => {
+    render(<DashboardLayout><p>Contenu</p></DashboardLayout>);
+    fireEvent.click(screen.getByRole('button', { name: /ouvrir le menu/i }));
+    const drawer = screen.getByRole('dialog', { name: /navigation/i });
+    const close = within(drawer).getByRole('button', { name: /fermer le menu/i });
+    const exit = within(drawer).getByRole('button', { name: /se déconnecter/i });
+
+    close.focus();
+    fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
+    expect(exit).toHaveFocus();
+
+    exit.focus();
+    fireEvent.keyDown(window, { key: 'Tab' });
+    expect(close).toHaveFocus();
   });
 });

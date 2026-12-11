@@ -3,22 +3,7 @@
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Category, Transaction } from '@/types';
-import { CategoryIcon } from '@/components/ui/brand';
-import categoryAssets from '../../public/brand/categories/manifest.json';
-
-const categoryIconsById = new Map(categoryAssets.icons.map(({ id }) => [id, id]));
-const categoryIconsByLabel = new Map(categoryAssets.icons.flatMap(({ id, labels }) =>
-  [labels.fr, labels.en].map((label) => [label.toLowerCase(), id] as const),
-));
-
-function CategoryMark({ category }: { category: Pick<Category, 'id' | 'icon' | 'name'> & { isDefault?: boolean } }) {
-  const asset = categoryIconsById.get(category.id)
-    ?? (category.isDefault ? categoryIconsByLabel.get(category.name.trim().toLowerCase()) : undefined);
-
-  if (!asset) return <span aria-hidden="true">{category.icon} </span>;
-
-  return <CategoryIcon asset={asset} />;
-}
+import { CategoryMark } from '@/components/ui/brand';
 
 interface Props {
   transactions: Transaction[];
@@ -54,30 +39,28 @@ export function TransactionsList({ transactions, categories, onCategoryChange, f
                 </p>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <select
-                  aria-label={`Catégorie de ${tx.merchantName || tx.description || 'la transaction'}`}
-                  value={tx.categoryId || ''}
-                  onChange={(e) => onCategoryChange(tx.id, e.target.value)}
-                  className="min-h-11 flex-1 rounded-xl border border-fricly-ink/20 bg-white px-3 py-2 text-sm focus:border-fricly-ink focus:outline-none focus:ring-2 focus:ring-fricly-ink/30"
-                >
-                  <option value="">Non classée</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
-                  ))}
-                </select>
+                <div className="relative min-w-48 flex-1">
+                  <CategoryMark category={cat} className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2" />
+                  <select
+                    aria-label={`Catégorie de ${tx.merchantName || tx.description || 'la transaction'}`}
+                    value={tx.categoryId || ''}
+                    onChange={(e) => onCategoryChange(tx.id, e.target.value)}
+                    className="min-h-11 w-full rounded-xl border border-fricly-ink/20 bg-white py-2 pl-10 pr-3 text-sm focus:border-fricly-ink focus:outline-none focus:ring-2 focus:ring-fricly-ink/30"
+                  >
+                    <option value="">Non classée</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
+                    ))}
+                  </select>
+                </div>
                 {suggested && (
                   <button
                     type="button"
                     onClick={() => onCategoryChange(tx.id, suggested.id)}
                     className="min-h-11 rounded-xl border border-fricly-ink/20 bg-fricly-lilac px-3 text-sm font-semibold text-fricly-ink hover:bg-fricly-lilac/70"
                   >
-                    <CategoryMark category={suggested} />{suggested.name}
+                    <CategoryMark category={suggested} className="mr-1" />{suggested.name}
                   </button>
-                )}
-                {cat && !suggested && (
-                  <span className="inline-flex min-h-11 items-center rounded-xl bg-fricly-lilac px-3 text-sm font-semibold text-fricly-ink">
-                    <CategoryMark category={cat} />{cat.name}
-                  </span>
                 )}
               </div>
             </li>
@@ -112,20 +95,20 @@ export function TransactionsList({ transactions, categories, onCategoryChange, f
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    {categories.filter((category) => category.id === tx.categoryId).map((category) => (
-                      <CategoryMark key={category.id} category={category} />
-                    ))}
-                    <select
-                      aria-label={`Catégorie de ${tx.merchantName || tx.description || 'la transaction'}`}
-                      value={tx.categoryId || ''}
-                      onChange={(e) => onCategoryChange(tx.id, e.target.value)}
-                      className="rounded-md border border-fricly-ink/30 px-2 py-1 text-sm focus:ring-2 focus:ring-fricly-ink"
-                    >
-                      <option value="">Non classée</option>
-                      {categories.map((c) => (
-                        <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
-                      ))}
-                    </select>
+                    <div className="flex items-center gap-2">
+                      <CategoryMark category={categories.find((category) => category.id === tx.categoryId)} />
+                      <select
+                        aria-label={`Catégorie de ${tx.merchantName || tx.description || 'la transaction'}`}
+                        value={tx.categoryId || ''}
+                        onChange={(e) => onCategoryChange(tx.id, e.target.value)}
+                        className="rounded-md border border-fricly-ink/30 px-2 py-1 text-sm focus:ring-2 focus:ring-fricly-ink"
+                      >
+                        <option value="">Non classée</option>
+                        {categories.map((c) => (
+                          <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
+                        ))}
+                      </select>
+                    </div>
                     {!tx.categoryId && tx.suggestedCategory && (
                       <button
                         type="button"

@@ -9,7 +9,7 @@ import { buildDemoSnapshot } from '@/lib/demo-dashboard';
 import type { DashboardSnapshot } from '@/types';
 import { DataState, type DataStatus } from '@/components/ui/data-state';
 import { PeriodPicker } from '@/components/ui/period-picker';
-import { CategoryIcon, WelcomeMascot } from '@/components/ui/brand';
+import { CategoryMark, WelcomeMascot } from '@/components/ui/brand';
 
 const BUDGET_LABELS = { ON_TRACK: 'Dans le budget', NEAR_LIMIT: 'Proche de la limite', OVER_LIMIT: 'Budget dépassé' } as const;
 const BUDGET_BAR = { ON_TRACK: 'bg-fricly-ink', NEAR_LIMIT: 'bg-fricly-apricot', OVER_LIMIT: 'bg-fricly-ink' } as const;
@@ -165,7 +165,7 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
                 <ul className="space-y-4">
                   {data?.budgets.map((budget) => (
                     <li key={budget.id}>
-                      <div className="flex justify-between gap-2 text-sm"><p className="font-semibold">{demo && <CategoryIcon asset={budget.categoryId} />}{budget.categoryName}</p><p className="tabular-nums">{formatMoney(budget.spent, budget.currency)} / {formatMoney(budget.limit, budget.currency)}</p></div>
+                      <div className="flex justify-between gap-2 text-sm"><p className="flex items-center font-semibold"><CategoryMark category={{ id: budget.categoryId, name: budget.categoryName }} className="mr-2" />{budget.categoryName}</p><p className="tabular-nums">{formatMoney(budget.spent, budget.currency)} / {formatMoney(budget.limit, budget.currency)}</p></div>
                       <div className="mt-1 h-2 overflow-hidden rounded-full bg-white"><div className={`h-full rounded-full ${BUDGET_BAR[budget.status]}`} style={{ width: `${budget.limit > 0 ? Math.min(100, (budget.spent / budget.limit) * 100) : 0}%` }} /></div>
                       <p className="mt-1 text-xs font-semibold">{BUDGET_LABELS[budget.status]}</p>
                     </li>
@@ -182,7 +182,8 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
                 <ul className="divide-y divide-fricly-ink/10">
                   {data?.recentTransactions.map((transaction) => (
                     <li key={transaction.id} className="flex items-center justify-between gap-3 py-3">
-                      <div className="min-w-0"><p className="truncate font-semibold">{transaction.description ?? 'Sans libellé'}</p><p className="text-xs text-fricly-ink/70">{transaction.category?.name ?? 'Non classée'} · {new Date(transaction.date).toLocaleDateString('fr-FR')}</p></div>
+                      <CategoryMark category={transaction.category} className="h-6 w-6" />
+                      <div className="min-w-0 flex-1"><p className="truncate font-semibold">{transaction.description ?? 'Sans libellé'}</p><p className="text-xs text-fricly-ink/70">{transaction.category?.name ?? 'Non classée'} · {new Date(transaction.date).toLocaleDateString('fr-FR')}</p></div>
                       <p className="shrink-0 font-bold tabular-nums">{formatMoney(transaction.amount, transaction.currency)}</p>
                     </li>
                   ))}

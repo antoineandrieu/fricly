@@ -13,6 +13,7 @@ import { ImportDialog } from './import-dialog';
 import { useDashboardHref } from '@/contexts/dashboard-context';
 import { TransactionsList } from '@/components/transactions-list';
 import { alertClass, fieldClass, PageHeader, PageLoading, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
+import { CategoryMark } from '@/components/ui/brand';
 
 export default function TransactionsPage() {
   const api = useApi();
@@ -130,17 +131,20 @@ export default function TransactionsPage() {
       {/* Filters */}
       <div className="max-w-xs">
         <label htmlFor="transaction-category" className="mb-1 block text-sm font-semibold">Catégorie</label>
-        <select
-          id="transaction-category"
-          value={filterCategory}
-          onChange={(e) => { setPage(0); setFilterCategory(e.target.value); }}
-          className={fieldClass}
-        >
-          <option value="">Toutes les catégories</option>
-          {categories.map((cat) => (
-            <option key={cat.id} value={cat.id}>{cat.name}</option>
-          ))}
-        </select>
+        <div className="relative">
+          {filterCategory && <CategoryMark category={categories.find((category) => category.id === filterCategory)} className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2" />}
+          <select
+            id="transaction-category"
+            value={filterCategory}
+            onChange={(e) => { setPage(0); setFilterCategory(e.target.value); }}
+            className={`${fieldClass} ${filterCategory ? 'pl-10' : ''}`}
+          >
+            <option value="">Toutes les catégories</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>{cat.name}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* Transaction List — responsive: card list on mobile, table on desktop */}

@@ -7,6 +7,7 @@ import { format, startOfMonth } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Plus, Trash2 } from 'lucide-react';
 import { fieldClass, PageHeader, PageLoading, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
+import { CategoryMark } from '@/components/ui/brand';
 
 export default function BudgetsPage() {
   const api = useApi();
@@ -125,17 +126,20 @@ export default function BudgetsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-fricly-ink mb-2">Catégorie</label>
-                <select
-                  value={formData.categoryId}
-                  onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
-                  className={fieldClass}
-                  required
-                >
-                  <option value="">Choisir une catégorie</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>
-                  ))}
-                </select>
+                <div className="relative">
+                  {formData.categoryId && <CategoryMark category={categories.find((category) => category.id === formData.categoryId)} className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2" />}
+                  <select
+                    value={formData.categoryId}
+                    onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
+                    className={`${fieldClass} ${formData.categoryId ? 'pl-10' : ''}`}
+                    required
+                  >
+                    <option value="">Choisir une catégorie</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div>
                 <label className="block text-sm font-medium text-fricly-ink mb-2">Montant</label>
@@ -204,7 +208,7 @@ export default function BudgetsPage() {
             <div key={budget.id} className="bg-white p-6 rounded-3xl shadow-sm border border-fricly-ink/10">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl">{budget.category.icon}</span>
+                  <CategoryMark category={budget.category} className="h-8 w-8" />
                   <div>
                     <h3 className="font-semibold text-fricly-ink">{budget.category.name}</h3>
                     <p className="text-sm text-fricly-ink/70">{periodLabel(budget.period)}</p>

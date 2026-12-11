@@ -85,6 +85,19 @@ describe('TransactionsList', () => {
     // Mobile shows the suggested-category button when a tx has no category
     const suggested = container.querySelector('button');
     expect(suggested?.textContent).toContain('Courses');
+    expect(container.querySelector('img[src="/brand/categories/groceries.svg"]')).not.toBeNull();
+    expect(container.querySelector('img[src="/brand/categories/home.svg"]')).not.toBeNull();
+  });
+
+  it('keeps native selects and uses a safe icon for an unknown selected category', () => {
+    const unknownCategories = [{ ...categories[0], id: 'custom-id', name: 'Personnalisée' }];
+    const unknownTransactions = [{ ...transactions[0], categoryId: 'custom-id' }];
+    const { container } = render(
+      <TransactionsList transactions={unknownTransactions} categories={unknownCategories} onCategoryChange={vi.fn()} formatCurrency={fmt} />,
+    );
+
+    expect(container.querySelectorAll('select')).toHaveLength(2);
+    expect(container.querySelector('img[src="/brand/categories/uncategorized.svg"]')).not.toBeNull();
   });
 
   it('renders nothing when there are no transactions', () => {
