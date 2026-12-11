@@ -18,6 +18,11 @@ function setup() {
   const access = new AccessService(world.prisma);
   const accounts = new AccountsService(world.prisma, access);
   const provider: any = {
+    beginConnection: jest.fn().mockResolvedValue({
+      provider: 'mock',
+      providerConnectionId: 'new-provider-connection',
+      status: 'active',
+    }),
     sync: jest.fn().mockResolvedValue({
       accounts: [
         { externalId: 'xa', name: 'A', currency: 'EUR', type: 'CURRENT', balance: 1 },
@@ -25,6 +30,10 @@ function setup() {
       ],
       transactions: [],
     }),
+  };
+  world.prisma.bankConnection.create = async ({ data: connection }: any) => {
+    world.data.connections.push(connection);
+    return connection;
   };
   return {
     ...world,
@@ -134,17 +143,16 @@ describe('connection sync authorization', () => {
     expect(data.accounts.find((a) => a.bankConnectionId === 'c2')).toBeUndefined();
   });
 
-  it('account-less connection: non-admin members get 404, household ADMIN may sync', async () => {
+  it('account-less connection: non-admin members get 404, household ADMIN may refresh without attaching accounts', async () => {
     const { connC, provider, data } = setup();
     await expect(connC.sync('c5', as('carol'), H)).rejects.toBeInstanceOf(NotFoundException);
     await expect(connC.sync('c5', as('bob'), H)).rejects.toBeInstanceOf(NotFoundException);
     expect(provider.sync).not.toHaveBeenCalled();
-    await expect(connC.sync('c5', as('alice'), H)).resolves.toMatchObject({ status: 'synced' });
-    const created = data.accounts.filter((a) => a.bankConnectionId === 'c5');
-    expect(created.length).toBe(2);
-    for (const a of created) {
-      expect(data.access.filter((x) => x.accountId === a.id)).toEqual([expect.objectContaining({ userId: 'alice', role: 'OWNER' })]);
-    }
+    await expect(connC.sync('c5', as('alice'), H)).resolves.toMatchObject({
+      status: 'synced', accountsCreated: 0, accountsUpdated: 0,
+    });
+    expect(provider.sync).toHaveBeenCalledTimes(1);
+    expect(data.accounts.filter((a) => a.bankConnectionId === 'c5')).toEqual([]);
   });
 
   it('disconnect is atomic: a failure while flagging the connection keeps the accounts', async () => {
@@ -186,14 +194,17 @@ describe('connection sync authorization', () => {
     expect(JSON.stringify(data.access.filter((x) => x.accountId === 'A'))).toBe(before);
   });
 
-  it('a newly discovered account gets exactly one OWNER row for the initiator', async () => {
-    const { connC, data } = setup();
-    await connC.sync('c1', as('alice'), H);
-    await connC.sync('c1', as('alice'), H);
-    const fresh = data.accounts.find((a) => a.externalId === 'new')!;
-    expect(data.access.filter((x) => x.accountId === fresh.id)).toEqual([
-      expect.objectContaining({ userId: 'alice', role: 'OWNER' }),
-    ]);
+  it('initial connection discovery imports accounts with exactly one OWNER row for the initiator', async () => {
+    const { connC, provider, data } = setup();
+    const started = await connC.start(as('alice'), H);
+    expect(provider.beginConnection).toHaveBeenCalledWith({ householdId: H, state: started.id });
+    const discovered = data.accounts.filter((a) => a.bankConnectionId === started.id);
+    expect(discovered.map((a) => a.externalId)).toEqual(['xa', 'new']);
+    for (const account of discovered) {
+      expect(data.access.filter((x) => x.accountId === account.id)).toEqual([
+        expect.objectContaining({ userId: 'alice', role: 'OWNER' }),
+      ]);
+    }
   });
 
   it('a guardian syncing a child connection becomes owner of new accounts only for themselves, not of existing ones', async () => {
