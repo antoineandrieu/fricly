@@ -71,6 +71,7 @@ services:
       - /tmp:size=16m
     volumes:
       - ./deploy/demo/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./deploy/demo/trusted-front.conf:/etc/nginx/demo/trusted-front.conf:ro
     ports:
       - "127.0.0.1:${DEMO_PROXY_PORT:-3101}:8080"
     mem_limit: 64m

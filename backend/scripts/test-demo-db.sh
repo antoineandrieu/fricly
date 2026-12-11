@@ -10,4 +10,4 @@ docker run -d --rm --name "$NAME" -e POSTGRES_PASSWORD="$PW" -e POSTGRES_DB=fric
 trap 'docker stop "$NAME" >/dev/null' EXIT
 for _ in $(seq 1 30); do docker exec "$NAME" pg_isready -U postgres -d fricly_demo_test >/dev/null 2>&1 && break; sleep 1; done
 sleep 2
-DEMO_TEST_DATABASE_URL="postgresql://postgres:$PW@127.0.0.1:$PORT/fricly_demo_test" npx jest --runInBand demo-session.spec.ts
+DEMO_TEST_DATABASE_URL="postgresql://postgres:$PW@127.0.0.1:$PORT/fricly_demo_test" npx jest --runInBand demo-

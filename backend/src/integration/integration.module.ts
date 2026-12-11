@@ -3,6 +3,7 @@ import { MockAdapter } from './adapters/mock.adapter';
 import { ConfigModule } from '../infrastructure/config/config.module';
 import { ConfigService } from '../infrastructure/config/config.service';
 import { BANKING_PROVIDER } from './interfaces/banking-provider.interface';
+import { isDemoRuntime } from '../infrastructure/demo/demo.config';
 import { EnableBankingProvider } from './adapters/enable-banking.provider';
 
 @Global()
@@ -12,7 +13,8 @@ import { EnableBankingProvider } from './adapters/enable-banking.provider';
     {
       provide: BANKING_PROVIDER,
       useFactory: (configService: ConfigService) => {
-        if (configService.bankingProvider === 'mock') return new MockAdapter();
+        // The public demo runtime never talks to a real bank, whatever the environment says.
+        if (isDemoRuntime() || configService.bankingProvider === 'mock') return new MockAdapter();
         if (configService.bankingProvider === 'enable-banking') {
           return new EnableBankingProvider({
             enabled: configService.enableBankingEnabled,

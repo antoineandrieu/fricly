@@ -2,6 +2,7 @@ import { Injectable, OnModuleDestroy, OnModuleInit, ServiceUnavailableException,
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEMO_TTL_MS } from './demo.config';
+import { DemoWorkspaceService } from './demo-workspace.service';
 
 export interface ResolvedDemoSession {
   userId: string;
@@ -32,7 +33,10 @@ export class DemoSessionService implements OnModuleInit, OnModuleDestroy {
   private hits = new Map<string, number[]>();
   private timer?: NodeJS.Timeout;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly workspaces: DemoWorkspaceService,
+  ) {}
 
   onModuleInit() {
     if (process.env.NODE_ENV === 'test') return;
@@ -85,7 +89,9 @@ export class DemoSessionService implements OnModuleInit, OnModuleDestroy {
       await tx.demoSession.create({
         data: { tokenHash: hash(token), userId: user.id, householdId: household.id, createdAt: now, expiresAt },
       });
-    });
+      // Same transaction: a failed seed leaves no session, user or household behind.
+      await this.workspaces.seed(tx, household.id, user.id);
+    }, { timeout: 20_000, maxWait: 10_000 });
     return { token, expiresAt };
   }
 
@@ -115,19 +121,12 @@ export class DemoSessionService implements OnModuleInit, OnModuleDestroy {
   async cleanupExpired(): Promise<number> {
     const expired = await this.prisma.demoSession.findMany({ where: { expiresAt: { lte: this.now() } } });
     for (const s of expired) {
-      const { householdId: h, userId, id } = s;
-      await this.prisma.$transaction([
-        this.prisma.budgetAlert.deleteMany({ where: { budget: { householdId: h } } }),
-        this.prisma.budget.deleteMany({ where: { householdId: h } }),
-        this.prisma.transaction.deleteMany({ where: { householdId: h } }),
-        this.prisma.account.deleteMany({ where: { householdId: h } }),
-        this.prisma.bankConnection.deleteMany({ where: { householdId: h } }),
-        this.prisma.tag.deleteMany({ where: { householdId: h } }),
-        this.prisma.householdMember.deleteMany({ where: { householdId: h } }),
-        this.prisma.household.deleteMany({ where: { id: h } }),
-        this.prisma.user.deleteMany({ where: { id: userId } }),
-        this.prisma.demoSession.deleteMany({ where: { id } }),
-      ]);
+      await this.prisma.$transaction(async (tx) => {
+        await this.workspaces.wipe(tx, s.householdId, null);
+        await tx.household.deleteMany({ where: { id: s.householdId } });
+        await tx.user.deleteMany({ where: { id: s.userId } });
+        await tx.demoSession.deleteMany({ where: { id: s.id } });
+      }, { timeout: 20_000 });
     }
     return expired.length;
   }

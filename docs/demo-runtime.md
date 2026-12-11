@@ -9,11 +9,33 @@ internet -> trusted front gateway (same host, TLS) -> 127.0.0.1:${DEMO_PROXY_POR
 - Only `demo-proxy` publishes a port, bound to loopback. It is also the only container on a routable
   network (`demo_edge`), because Docker cannot publish ports from an internal-only network.
 - `demo-backend` and `demo-db` sit solely on `demo_internal`: no outbound IP or DNS (verified, below).
-- The proxy forwards `X-Forwarded-For` only if it is a single clean IP (the front gateway must set it to
-  the client address); lists or junk are replaced by the connection address. The backend trusts one hop.
+- Client identity is the TCP connection. The proxy never copies a caller's `X-Forwarded-For`; it rebuilds the
+  header from `$remote_addr`. Consequence: behind a front gateway every visitor shares the gateway's bucket
+  (a global limit) until you list that gateway in `deploy/demo/trusted-front.conf` (`set_real_ip_from <addr>;`,
+  empty by default). Only add an address you operate that overwrites `X-Forwarded-For` itself; behind Docker's
+  published port it usually shows up as the bridge gateway address, so check it first. The backend trusts one hop.
 - Limits: db 384 MiB / 0.5 CPU / 256 MiB tmpfs; backend 512 MiB / 1 CPU; proxy 64 MiB / 0.25 CPU; PID caps;
   `no-new-privileges`; backend and proxy run read-only with caps dropped.
-- Per-workspace data quota is deferred to Task 2.
+- Request bodies are capped at 256 KiB at the proxy.
+
+## Workspaces (Task 2)
+- Creating a session seeds a fictional household in the same transaction (4 accounts, ~120 transactions with
+  relative dates, budgets, savings goal, assets, a second member, a pending invitation, tags). A failed seed
+  leaves no session, user or household.
+- `POST /demo/reset` with body `{"confirm":true}` -> 204. One transaction wipes and reseeds the caller's workspace
+  only; the session row, cookie and 24 h expiry are untouched. Anything else is 400.
+- `POST /demo/import-example` imports the fixed bundled CSV (8 rows, relative dates) through the normal confirmed
+  import; it takes no file or body content. Repeating it imports 0 (duplicates). `/transactions/import/*` is 404.
+- Writes in one workspace are serialized by an in-process lock (so a reset never interleaves with a write).
+  Single process only; replicas are unsupported.
+- Banking uses the in-process mock adapter, forced whenever `DEMO_RUNTIME=true`, whatever `BANKING_PROVIDER`
+  says. Invitations only create database rows (no mail is ever sent). `/auth`, `/invites/:token`, member
+  addition and household creation are not routable; categories are read-only because they are shared.
+- Storage bounds: each workspace may hold at most `DEMO_MAX_ROWS_PER_WORKSPACE` (default 1500) rows across
+  transactions, accounts, connections, budgets, assets, tags, invitations and members; further writes return 413
+  until a reset. Global bounds: `DEMO_MAX_ACTIVE_SESSIONS` (1000), 256 MiB tmpfs, 256 KiB request bodies.
+  Remaining gaps: the cap is checked before a request, so one request can overshoot by its own size; text field
+  lengths rely on the existing DTO validation; there is no per-session request-rate limit beyond creation.
 
 ## Run (disposable values only)
 ```
@@ -38,7 +60,7 @@ Reproducible, disposable PostgreSQL (needs Docker and `psql` on PATH):
 npm run test:demo --prefix backend
 ```
 Starts a throwaway `postgres:16-alpine` on 127.0.0.1:55433 with a random password, drops/recreates its
-`public` schema (the name must contain `demo_test`), runs `demo-session.spec.ts` against the real `AppModule`,
+`public` schema (the name must contain `demo_test`), runs the `demo-*.spec.ts` suites against the real `AppModule`,
 and removes the container. Without `DEMO_TEST_DATABASE_URL` the DB cases are skipped.
 
 ## Verifying a running stack has no outbound path

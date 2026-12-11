@@ -171,7 +171,7 @@ describeDb('demo sessions (real PostgreSQL)', () => {
 
   it('blocks routes outside the allowlist, even with a valid session', async () => {
     const a = cookieOf(await open()).pair;
-    for (const path of ['/auth/login', '/connections', '/invites/x']) {
+    for (const path of ['/auth/login', '/invites/x', '/transactions/import/preview']) {
       const res = await fetch(`${base}${path}`, { method: 'POST', headers: { cookie: a } });
       expect(res.status).toBe(404);
     }
