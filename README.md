@@ -104,6 +104,11 @@ DATABASE_URL=postgresql://fricly:fricly@postgres:5432/fricly
 JWT_SECRET=your-super-secret-jwt-key
 JWT_EXPIRES_IN=7d
 
+# Public signup is closed by default (POST /auth/register returns 403).
+# Login and invite acceptance for existing accounts are unaffected.
+# Reopen it explicitly on the backend with exactly:
+# PUBLIC_SIGNUP_ENABLED=true
+
 # Experimental Enable Banking provider (server-only)
 BANKING_PROVIDER=mock
 ENABLE_BANKING_ENABLED=false

@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, UseGuards, Request } from '@nestjs/common';
+import { Controller, ForbiddenException, Post, Get, Body, UseGuards, Request } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { IsEmail, IsString, MinLength } from 'class-validator';
 import { Transform } from 'class-transformer';
@@ -31,7 +31,11 @@ export class AuthController {
   constructor(private authService: AuthService) {}
 
   @Post('register')
-  async register(@Body() dto: RegisterDto) {
+  register(@Body() dto: RegisterDto) {
+    // Public signup is closed unless PUBLIC_SIGNUP_ENABLED is exactly "true".
+    if (process.env.PUBLIC_SIGNUP_ENABLED !== 'true') {
+      throw new ForbiddenException('Les inscriptions ne sont pas encore ouvertes.');
+    }
     return this.authService.register(dto.email, dto.password, dto.name);
   }
 
