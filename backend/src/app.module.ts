@@ -6,6 +6,7 @@ import { ApiModule } from './api/api.module';
 import { DomainModule } from './domain/domain.module';
 import { IntegrationModule } from './integration/integration.module';
 import { ApplicationModule } from './application/application.module';
+import { demoModules } from './infrastructure/demo/demo.config';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { ApplicationModule } from './application/application.module';
     IntegrationModule,
     ApplicationModule,
     ApiModule,
+    ...demoModules(),
   ],
 })
 export class AppModule {}

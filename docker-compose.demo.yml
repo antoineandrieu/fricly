@@ -1,0 +1,60 @@
+# Isolated public-demo runtime. Standalone: run with `docker compose -f docker-compose.demo.yml`,
+# never merged with docker-compose.yml. Own database, own network, no production volumes,
+# credentials, bank or mail providers. Required secrets must be fresh, demo-only values.
+name: fricly-demo
+
+services:
+  demo-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD:?set a demo-only database password}
+      POSTGRES_DB: fricly_demo
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks: [demo_internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d fricly_demo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  demo-migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: npx prisma migrate deploy
+    environment:
+      DATABASE_URL: postgresql://demo:${DEMO_DB_PASSWORD}@demo-db:5432/fricly_demo
+    networks: [demo_internal]
+    depends_on:
+      demo-db:
+        condition: service_healthy
+
+  demo-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      DEMO_RUNTIME: "true"
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://demo:${DEMO_DB_PASSWORD}@demo-db:5432/fricly_demo
+      JWT_SECRET: ${DEMO_JWT_SECRET:?set a demo-only JWT secret, distinct from production}
+      BANKING_PROVIDER: mock
+      ENABLE_BANKING_ENABLED: "false"
+      DEMO_SESSION_RATE_LIMIT: ${DEMO_SESSION_RATE_LIMIT:-20}
+      DEMO_MAX_ACTIVE_SESSIONS: ${DEMO_MAX_ACTIVE_SESSIONS:-1000}
+    # Loopback only: the same-origin gateway/proxy reaches it here; nothing is exposed publicly.
+    ports:
+      - "127.0.0.1:${DEMO_BACKEND_PORT:-3101}:3001"
+    networks: [demo_internal, demo_edge]
+    depends_on:
+      demo-migrate:
+        condition: service_completed_successfully
+
+networks:
+  # The database is reachable from the demo backend only and has no route out.
+  demo_internal:
+    internal: true
+  demo_edge: {}

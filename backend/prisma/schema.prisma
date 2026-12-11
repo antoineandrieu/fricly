@@ -311,3 +311,15 @@ model BudgetAlert {
 
   budget Budget @relation(fields: [budgetId], references: [id])
 }
+
+/// Public demo runtime only: an opaque session bound to one fictional user and household.
+model DemoSession {
+  id          String   @id @default(uuid())
+  tokenHash   String   @unique
+  userId      String   @unique
+  householdId String   @unique
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+}
