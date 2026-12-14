@@ -11,7 +11,7 @@ export const DASHBOARD_GROUPS: { label: string; items: DashboardRoute[] }[] = [
   { label: 'Quotidien', items: [
     { path: '', label: 'Vue d’ensemble', asset: { kind: 'category', name: 'home' } },
     { path: '/transactions', label: 'Opérations', asset: { kind: 'category', name: 'transfers' } },
-    { path: '/budgets', label: 'Budgets', asset: { kind: 'category', name: 'administration' } },
+    { path: '/budgets', label: 'Budgets', asset: { kind: 'category', name: 'budgets' } },
     { path: '/recurring', label: 'Dépenses régulières', asset: { kind: 'category', name: 'subscriptions' } },
   ] },
   { label: 'Projets', items: [
