@@ -28,11 +28,11 @@ function NavLinks({ items, pathname, onNavigate }: { items: DashboardRoute[]; pa
               href={href}
               onClick={onNavigate}
               aria-current={active ? 'page' : undefined}
-              className={`group relative flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm font-semibold transition-colors focus-visible:outline-fricly-lime ${active ? 'bg-fricly-lilac text-fricly-ink' : 'text-fricly-canvas/85 hover:bg-white/10 hover:text-fricly-canvas'}`}
+              className={`motion-press group relative flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm font-semibold transition-colors focus-visible:outline-fricly-lime ${active ? 'bg-fricly-lilac text-fricly-ink' : 'text-fricly-canvas/85 hover:bg-white/10 hover:text-fricly-canvas'}`}
             >
-              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${active ? 'bg-white/70' : 'bg-white/10'}`} aria-hidden="true">
+              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl transition-colors ${active ? 'bg-white/70' : 'bg-white/10 group-hover:bg-white/15'}`} aria-hidden="true">
                 <Image
-                  src={asset.kind === 'category' ? `/brand/categories/${asset.name}.svg` : `/brand/projects/${asset.name}.png`}
+                  src={asset.kind === 'category' ? `/brand/categories/${asset.name}.svg` : `/brand/projects/${asset.name}.svg`}
                   alt=""
                   width={28}
                   height={28}
@@ -40,7 +40,7 @@ function NavLinks({ items, pathname, onNavigate }: { items: DashboardRoute[]; pa
                 />
               </span>
               <span className="min-w-0 flex-1">{label}</span>
-              {active && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-fricly-lime" aria-hidden="true" />}
+              {active && <span className="motion-pop h-2.5 w-2.5 shrink-0 rounded-full bg-fricly-lime" aria-hidden="true" />}
             </Link>
           </li>
         );

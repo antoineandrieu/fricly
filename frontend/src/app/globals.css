@@ -29,9 +29,11 @@ table { font-variant-numeric: tabular-nums; }
   .motion-press:active:not(:disabled):not([aria-disabled='true']) { transform: scale(0.98); }
   .motion-enter { animation: motion-fade var(--motion-transition) var(--motion-enter) both; }
   .motion-from-left { animation: motion-slide-left var(--motion-transition) var(--motion-enter) both; }
+  .motion-pop { animation: motion-pop var(--motion-feedback) var(--motion-enter) both; }
 }
 
 @keyframes motion-fade { from { opacity: 0; } }
+@keyframes motion-pop { from { transform: scale(0.4); opacity: 0; } }
 @keyframes celebration-hop { 0% { transform: translateY(0) rotate(0); } 35% { transform: translateY(-14px) rotate(-6deg); } 65% { transform: translateY(0) rotate(4deg); } 100% { transform: none; } }
 @keyframes celebration-spark { from { transform: scale(0); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
 .savings-celebration-mascot { animation: celebration-hop 440ms var(--motion-enter) 1; }

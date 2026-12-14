@@ -15,10 +15,10 @@ export const DASHBOARD_GROUPS: { label: string; items: DashboardRoute[] }[] = [
     { path: '/recurring', label: 'Dépenses régulières', asset: { kind: 'category', name: 'subscriptions' } },
   ] },
   { label: 'Projets', items: [
-    { path: '/forecast', label: 'Prévision', asset: { kind: 'project', name: 'croissance' } },
-    { path: '/scenarios', label: 'Scénario', asset: { kind: 'project', name: 'lancement' } },
+    { path: '/forecast', label: 'Prévision', asset: { kind: 'project', name: 'prevision' } },
+    { path: '/scenarios', label: 'Scénario', asset: { kind: 'project', name: 'scenario' } },
     { path: '/savings', label: 'Épargne', asset: { kind: 'project', name: 'epargne' } },
-    { path: '/patrimoine', label: 'Patrimoine', asset: { kind: 'project', name: 'maison' } },
+    { path: '/patrimoine', label: 'Patrimoine', asset: { kind: 'project', name: 'patrimoine' } },
   ] },
   { label: 'Foyer', items: [
     { path: '/accounts', label: 'Comptes', asset: { kind: 'category', name: 'banking' } },
