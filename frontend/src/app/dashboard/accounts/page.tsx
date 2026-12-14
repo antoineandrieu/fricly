@@ -120,13 +120,16 @@ export default function AccountsPage() {
 
   const handleSync = async (accountId: string) => {
     const connection = connections.find((item) => item.status === 'active' && item.accounts?.some((account: Account) => account.id === accountId));
-    if (!connection) return;
+    if (!connection || syncing) return;
+    setConnectError('');
+    setConnectNotice('');
     setSyncing(connection.id);
     try {
       await api.syncConnection(connection.id);
       await loadAccounts();
-    } catch (err) {
-      console.error(err);
+      setConnectNotice('Synchronisation terminée.');
+    } catch {
+      setConnectError('La synchronisation a échoué. Réessayez.');
     } finally {
       setSyncing(null);
     }
@@ -155,6 +158,7 @@ export default function AccountsPage() {
       />
       {connectError && <p role="alert" className={alertClass}>{connectError}</p>}
       {connectNotice && <p role="status" className="text-sm text-fricly-ink/70">{connectNotice}</p>}
+      {syncing && <p role="status" className="text-sm text-fricly-ink/70">Synchronisation en cours…</p>}
       {api.mode === 'demo' && <p role="note" className="text-sm text-fricly-ink/70">Connexion bancaire simulée : aucune banque réelle n’est contactée.</p>}
 
       {accountsError && accounts.length === 0 ? (
@@ -197,11 +201,11 @@ export default function AccountsPage() {
 
               <button
                 onClick={() => handleSync(account.id)}
-                disabled={syncing === account.id}
+                disabled={Boolean(syncing)}
                 className={`${secondaryButtonClass} w-full`}
               >
-                <RefreshCw className={`w-4 h-4 ${syncing === account.id ? 'animate-spin' : ''}`} />
-                {syncing === account.id ? 'Synchronisation…' : 'Synchroniser'}
+                <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                Synchroniser
               </button>
               {account.myRole === 'OWNER' && (
                 <button

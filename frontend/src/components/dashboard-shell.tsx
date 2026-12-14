@@ -73,7 +73,7 @@ export function DashboardShell({ userName, onLogout, banner, notice, children }:
         {menuOpen && (
           <div className="fixed inset-0 z-50 lg:hidden">
             <div className="absolute inset-0 bg-fricly-ink/40" onClick={() => setMenuOpen(false)} aria-hidden="true" />
-            <div ref={dialogRef} id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Navigation mobile" className="absolute inset-y-0 left-0 w-[min(20rem,calc(100vw-3rem))] overflow-y-auto bg-fricly-ink pt-[env(safe-area-inset-top)] shadow-xl">
+            <div ref={dialogRef} id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Navigation mobile" className="motion-from-left absolute inset-y-0 left-0 w-[min(20rem,calc(100vw-3rem))] overflow-y-auto bg-fricly-ink pt-[env(safe-area-inset-top)] shadow-xl">
               <button type="button" aria-label="Fermer le menu" autoFocus onClick={() => setMenuOpen(false)} className="absolute right-2 top-2 z-10 grid min-h-11 min-w-11 place-items-center rounded-full text-fricly-canvas hover:bg-white/10 focus-visible:outline-fricly-lime"><X aria-hidden="true" /></button>
               <SidebarContent pathname={pathname} userName={userName} onNavigate={() => setMenuOpen(false)} onLogout={onLogout} />
             </div>

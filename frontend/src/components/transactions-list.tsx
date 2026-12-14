@@ -9,10 +9,11 @@ interface Props {
   transactions: Transaction[];
   categories: Category[];
   onCategoryChange: (txId: string, categoryId: string) => void;
+  pendingIds?: string[];
   formatCurrency: (amount: number) => string;
 }
 
-export function TransactionsList({ transactions, categories, onCategoryChange, formatCurrency }: Props) {
+export function TransactionsList({ transactions, categories, onCategoryChange, formatCurrency, pendingIds = [] }: Props) {
   if (transactions.length === 0) return null;
 
   return (
@@ -23,7 +24,7 @@ export function TransactionsList({ transactions, categories, onCategoryChange, f
           const cat = categories.find((c) => c.id === tx.categoryId);
           const suggested = !tx.categoryId ? tx.suggestedCategory : null;
           return (
-            <li key={tx.id} className="rounded-2xl border border-fricly-ink/10 bg-white p-4">
+            <li key={tx.id} data-transaction-id={tx.id} className="rounded-2xl border border-fricly-ink/10 bg-white p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-fricly-ink truncate">{tx.merchantName || tx.description || 'Sans libellé'}</p>
@@ -40,10 +41,11 @@ export function TransactionsList({ transactions, categories, onCategoryChange, f
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <div className="relative min-w-48 flex-1">
-                  <CategoryMark category={cat} className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2" />
+                  <CategoryMark key={tx.categoryId ?? 'unclassified'} category={cat} className={`${pendingIds.includes(tx.id) ? 'motion-enter ' : ''}pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2`} />
                   <select
                     aria-label={`Catégorie de ${tx.merchantName || tx.description || 'la transaction'}`}
                     value={tx.categoryId || ''}
+                    aria-busy={pendingIds.includes(tx.id)}
                     onChange={(e) => onCategoryChange(tx.id, e.target.value)}
                     className="min-h-11 w-full rounded-xl border border-fricly-ink/20 bg-white py-2 pl-10 pr-3 text-sm focus:border-fricly-ink focus:outline-none focus:ring-2 focus:ring-fricly-ink/30"
                   >
@@ -82,7 +84,7 @@ export function TransactionsList({ transactions, categories, onCategoryChange, f
             </thead>
             <tbody className="divide-y divide-fricly-ink/10">
               {transactions.map((tx) => (
-                <tr key={tx.id} className="hover:bg-fricly-lilac/40">
+                <tr key={tx.id} data-transaction-id={tx.id} className="hover:bg-fricly-lilac/40">
                   <td className="px-6 py-4 text-sm text-fricly-ink/70">
                     {tx.date ? format(new Date(tx.date), 'd MMM yyyy', { locale: fr }) : 'Date inconnue'}
                   </td>
@@ -96,10 +98,11 @@ export function TransactionsList({ transactions, categories, onCategoryChange, f
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
-                      <CategoryMark category={categories.find((category) => category.id === tx.categoryId)} />
+                      <CategoryMark key={tx.categoryId ?? 'unclassified'} category={categories.find((category) => category.id === tx.categoryId)} className={pendingIds.includes(tx.id) ? 'motion-enter' : undefined} />
                       <select
                         aria-label={`Catégorie de ${tx.merchantName || tx.description || 'la transaction'}`}
                         value={tx.categoryId || ''}
+                        aria-busy={pendingIds.includes(tx.id)}
                         onChange={(e) => onCategoryChange(tx.id, e.target.value)}
                         className="rounded-md border border-fricly-ink/30 px-2 py-1 text-sm focus:ring-2 focus:ring-fricly-ink"
                       >

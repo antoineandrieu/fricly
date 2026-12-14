@@ -8,6 +8,7 @@ import { fr } from 'date-fns/locale';
 import { Plus, Trash2 } from 'lucide-react';
 import { fieldClass, PageHeader, PageLoading, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
 import { CategoryMark } from '@/components/ui/brand';
+import { ActionStatus, type ActionPhase } from '@/components/ui/action-status';
 
 export default function BudgetsPage() {
   const api = useApi();
@@ -15,6 +16,7 @@ export default function BudgetsPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [action, setAction] = useState<{ phase: ActionPhase; message?: string }>({ phase: 'idle' });
   const [formData, setFormData] = useState({
     categoryId: '',
     amount: '',
@@ -64,6 +66,8 @@ export default function BudgetsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (action.phase === 'pending') return;
+    setAction({ phase: 'pending', message: 'Enregistrement du budget…' });
     try {
       await api.createBudget({
         categoryId: formData.categoryId,
@@ -78,19 +82,22 @@ export default function BudgetsPage() {
         period: 'MONTHLY',
         startDate: format(startOfMonth(new Date()), 'yyyy-MM-dd'),
       });
-      loadData();
-    } catch (err) {
-      console.error(err);
+      await loadData();
+      setAction({ phase: 'success', message: 'Budget enregistré.' });
+    } catch {
+      setAction({ phase: 'error', message: 'Le budget n’a pas été enregistré. Réessayez.' });
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Supprimer ce budget ?')) return;
+    if (action.phase === 'pending' || !confirm('Supprimer ce budget ?')) return;
+    setAction({ phase: 'pending', message: 'Suppression du budget…' });
     try {
       await api.deleteBudget(id);
-      loadData();
-    } catch (err) {
-      console.error(err);
+      await loadData();
+      setAction({ phase: 'success', message: 'Budget supprimé.' });
+    } catch {
+      setAction({ phase: 'error', message: 'Le budget n’a pas été supprimé. Réessayez.' });
     }
   };
 
@@ -118,7 +125,7 @@ export default function BudgetsPage() {
         )}
       />
 
-      {/* Ajouter un budget Form */}
+      <ActionStatus {...action} />
       {showForm && (
         <div className="bg-white p-6 rounded-3xl shadow-sm border border-fricly-ink/10">
           <h2 className="text-lg font-semibold mb-4">Créer un budget</h2>
@@ -186,8 +193,8 @@ export default function BudgetsPage() {
               </div>
             </div>
             <div className="flex gap-2">
-              <button type="submit" className={primaryButtonClass}>Créer le budget</button>
-              <button type="button" onClick={() => setShowForm(false)} className={secondaryButtonClass}>Annuler</button>
+              <button type="submit" disabled={action.phase === 'pending'} className={primaryButtonClass}>Créer le budget</button>
+              <button type="button" disabled={action.phase === 'pending'} onClick={() => setShowForm(false)} className={secondaryButtonClass}>Annuler</button>
             </div>
           </form>
         </div>

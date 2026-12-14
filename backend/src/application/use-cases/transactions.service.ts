@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { Optional } from '@nestjs/common';
+import { SavingsMilestoneService } from './savings-milestone.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { CategorizerService, merchantKey, suggestCategory } from '../../domain/services/categorizer.service';
 import {
@@ -46,7 +48,12 @@ export class TransactionsService {
     private prisma: PrismaService,
     private categorizer: CategorizerService,
     private csvImport: CsvImportService = new CsvImportService(),
+    @Optional() private milestones?: SavingsMilestoneService,
   ) {}
+
+  private write<R>(householdId: string, run: (db: any) => Promise<R>): Promise<R> {
+    return this.milestones ? this.milestones.capture(householdId, run) : run(this.prisma);
+  }
 
   async list(accountWhere: Prisma.AccountWhereInput, filters?: {
     accountId?: string;
@@ -117,7 +124,7 @@ export class TransactionsService {
     const tagIds = data.tagIds ? [...new Set(data.tagIds)] : undefined;
     if (tagIds?.length) await this.requireTags(tagIds, account.householdId);
 
-    return this.prisma.transaction.create({
+    return this.write(account.householdId, (db) => db.transaction.create({
       data: {
         accountId: data.accountId,
         householdId: account.householdId,
@@ -130,7 +137,7 @@ export class TransactionsService {
         tags: tagIds ? { connect: tagIds.map(id => ({ id })) } : undefined,
       },
       include: { category: true, tags: true },
-    });
+    }));
   }
 
   async updateCategory(transactionId: string, categoryId: string | null, accountWhere: Prisma.AccountWhereInput) {
@@ -220,7 +227,7 @@ export class TransactionsService {
       throw new BadRequestException('Une opération synchronisée ne peut pas être supprimée.');
     }
 
-    return this.prisma.transaction.delete({ where: { id } });
+    return this.write(tx.householdId, (db) => db.transaction.delete({ where: { id } }));
   }
 
   /** 404s unless the caller may write to the account; call before touching any uploaded content. */
@@ -301,11 +308,14 @@ export class TransactionsService {
 
     // Batches keep each INSERT under PostgreSQL's bind-parameter limit; the array form runs them in one transaction.
     const data = [...byFingerprint.values()];
-    const batches = [];
-    for (let i = 0; i < data.length; i += IMPORT_BATCH_SIZE) {
-      batches.push(this.prisma.transaction.createMany({ data: data.slice(i, i + IMPORT_BATCH_SIZE), skipDuplicates: true }));
-    }
-    const results = await this.prisma.$transaction(batches);
+    const slices = Array.from({ length: Math.ceil(data.length / IMPORT_BATCH_SIZE) }, (_, index) => data.slice(index * IMPORT_BATCH_SIZE, (index + 1) * IMPORT_BATCH_SIZE));
+    const results = this.milestones
+      ? await this.milestones.capture(account.householdId, async (db) => {
+        const counts = [];
+        for (const slice of slices) counts.push(await db.transaction.createMany({ data: slice, skipDuplicates: true }));
+        return counts;
+      })
+      : await this.prisma.$transaction(slices.map((slice) => this.prisma.transaction.createMany({ data: slice, skipDuplicates: true })));
     const count = results.reduce((total, result) => total + result.count, 0);
     return { imported: count, skippedDuplicates: rows.length - count, errors: [] };
   }

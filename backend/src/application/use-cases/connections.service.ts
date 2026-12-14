@@ -1,6 +1,8 @@
 import { randomUUID } from 'crypto';
 import { Injectable, NotFoundException, BadRequestException, Inject } from '@nestjs/common';
 import { AccountAccessRole, Prisma } from '@prisma/client';
+import { Optional } from '@nestjs/common';
+import { SavingsMilestoneService } from './savings-milestone.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { AccessService } from './access.service';
 import { BANKING_PROVIDER, BankingProvider } from '../../integration/interfaces/banking-provider.interface';
@@ -18,6 +20,7 @@ export class ConnectionsService {
     private prisma: PrismaService,
     @Inject(BANKING_PROVIDER) private bankingProvider: BankingProvider,
     private accessService: AccessService,
+    @Optional() private milestones?: SavingsMilestoneService,
   ) {}
 
   async list(accountWhere: Prisma.AccountWhereInput) {
@@ -150,6 +153,7 @@ export class ConnectionsService {
       where: { householdId: connection.householdId },
       select: { merchantKey: true, categoryId: true },
     }) ?? [];
+    const apply = async (db: any) => {
     let accountsCreated = 0;
     let accountsUpdated = 0;
     let accountsSkipped = 0;
@@ -172,7 +176,7 @@ export class ConnectionsService {
       // A refresh only updates accounts already on this connection, so a bank session that includes more accounts cannot recreate one the household removed.
       if (mode === 'refresh' && !linked) continue;
       if (mode === 'import' && !linked && iban) {
-        const duplicate = await (this.prisma.account as any).findFirst?.({
+        const duplicate = await (db.account as any).findFirst?.({
           where: { householdId: connection.householdId, iban },
         });
         if (duplicate && duplicate.bankConnectionId !== connection.id) {
@@ -181,16 +185,16 @@ export class ConnectionsService {
         }
       }
 
-      const existing = linked ?? await (this.prisma.account as any).findUnique?.({
+      const existing = linked ?? await (db.account as any).findUnique?.({
         where: { bankConnectionId_externalId: { bankConnectionId: connection.id, externalId: account.externalId } },
       });
       const externalIdChanged = Boolean(existing?.externalId) && existing.externalId !== account.externalId;
       const stored = existing?.id && externalIdChanged
-        ? await (this.prisma.account as any).update({
+        ? await (db.account as any).update({
           where: { id: existing.id },
           data: { ...accountData, lastSyncAt: new Date() },
         })
-        : await (this.prisma.account as any).upsert({
+        : await (db.account as any).upsert({
           where: { bankConnectionId_externalId: { bankConnectionId: connection.id, externalId: account.externalId } },
           create: {
             ...accountData,
@@ -214,7 +218,7 @@ export class ConnectionsService {
           bankTransactionCode: transaction.bankTransactionCode ?? null,
           date: transaction.date,
         };
-        const transactionExisting = await (this.prisma.transaction as any).findUnique?.({
+        const transactionExisting = await (db.transaction as any).findUnique?.({
           where: { accountId_externalId: { accountId: stored.id, externalId: transaction.externalId } },
         });
         const keptByHand = transactionExisting?.categorySource === 'manual';
@@ -228,7 +232,7 @@ export class ConnectionsService {
         const categorized = keptByHand
           ? transactionData
           : { ...transactionData, categoryId: decision?.categoryId ?? null, categorySource: decision?.source ?? null };
-        await (this.prisma.transaction as any).upsert({
+        await (db.transaction as any).upsert({
           where: { accountId_externalId: { accountId: stored.id, externalId: transaction.externalId } },
           create: { ...categorized, accountId: stored.id, householdId: connection.householdId },
           update: categorized,
@@ -237,6 +241,11 @@ export class ConnectionsService {
         else transactionsCreated++;
       }
     }
+
+      return { accountsCreated, accountsUpdated, accountsSkipped, transactionsCreated, transactionsUpdated };
+    };
+    const applied = this.milestones ? await this.milestones.capture(connection.householdId, apply) : await apply(this.prisma);
+    const { accountsCreated, accountsUpdated, accountsSkipped, transactionsCreated, transactionsUpdated } = applied;
 
     // Nothing new was attached to this consent: drop the empty connection instead of keeping a second copy of the bank.
     if (mode === 'import' && accountsCreated === 0 && accountsSkipped > 0 && linkedAccounts.length === 0) {

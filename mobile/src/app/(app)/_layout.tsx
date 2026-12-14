@@ -31,6 +31,13 @@ function Icon({ name, color, size = 22 }: { name: string } & IconProps) {
           <View style={[styles.iconBarNarrow, { backgroundColor: color }]} />
         </View>
       );
+    case 'savings':
+      return (
+        <View style={[styles.iconFrame, { width: size, height: size, borderColor: color }]}>
+          <View style={[styles.iconCircle, { borderColor: color }]} />
+          <View style={[styles.iconDot, { backgroundColor: color }]} />
+        </View>
+      );
     case 'accounts':
       return (
         <View style={[styles.iconFrame, { width: size, height: size, borderColor: color }]}>
@@ -90,6 +97,14 @@ export default function TabsLayout() {
           title: 'Budgets',
           tabBarIcon: ({ color, size }) => <Icon name="budgets" color={color} size={size} />,
           tabBarAccessibilityLabel: 'Budgets',
+        }}
+      />
+      <Tabs.Screen
+        name="savings"
+        options={{
+          title: 'Épargne',
+          tabBarIcon: ({ color, size }) => <Icon name="savings" color={color} size={size} />,
+          tabBarAccessibilityLabel: 'Épargne',
         }}
       />
       <Tabs.Screen

@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-import type { DashboardSnapshot } from '@/types';
+import type { DashboardSnapshot, SavingsSnapshot } from '@/types';
 
 const TOKEN_KEY = 'fricly.token';
 
@@ -74,4 +74,12 @@ export function getHouseholds() {
 
 export function getDashboard(month: string, householdId: string) {
   return request<DashboardSnapshot>(`/insights/dashboard?month=${encodeURIComponent(month)}`, {}, householdId);
+}
+
+export function getSavings(householdId: string) {
+  return request<SavingsSnapshot>('/savings', {}, householdId);
+}
+
+export function saveSavingsGoal(householdId: string, goal: { name: string; targetAmount: number }) {
+  return request<SavingsSnapshot['goal']>('/savings', { method: 'PUT', body: JSON.stringify(goal) }, householdId);
 }

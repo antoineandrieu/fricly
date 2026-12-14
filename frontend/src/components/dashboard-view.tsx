@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApi } from '@/contexts/dashboard-context';
@@ -9,6 +9,7 @@ import { buildDemoSnapshot } from '@/lib/demo-dashboard';
 import type { DashboardSnapshot } from '@/types';
 import { DataState, type DataStatus } from '@/components/ui/data-state';
 import { PeriodPicker } from '@/components/ui/period-picker';
+import { chartDomain, type ChartDomain } from '@/components/ui/chart-domain';
 import { CategoryMark, WelcomeMascot } from '@/components/ui/brand';
 
 const BUDGET_LABELS = { ON_TRACK: 'Dans le budget', NEAR_LIMIT: 'Proche de la limite', OVER_LIMIT: 'Budget dépassé' } as const;
@@ -45,41 +46,61 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
   const api = useApi();
   const maxPeriod = currentPeriod();
   const [period, setPeriod] = useState(maxPeriod);
-  const [data, setData] = useState<DashboardSnapshot | null>(null);
-  const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
   const [demoToggle, setDemo] = useState(false);
   const demo = demoOnly || demoToggle;
+  const [committed, setCommitted] = useState<{ snapshot: DashboardSnapshot; demo: boolean } | null>(null);
+  const data = committed?.demo === demo ? committed.snapshot : null;
+  const [displayPeriod, setDisplayPeriod] = useState<string | null>(null);
+  const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
+  const request = useRef(0);
+  const previousDomain = useRef<{ range: ChartDomain; context: 'demo' | 'live' | null; currency: string | null }>({ range: [0, 1], context: null, currency: null });
 
   const load = useCallback(async () => {
+    const current = ++request.current;
     if (demo) {
-      setData(buildDemoSnapshot(period));
+      setCommitted({ snapshot: buildDemoSnapshot(period), demo });
+      setDisplayPeriod(period);
       setStatus('ready');
       return;
     }
     setStatus('loading');
     try {
-      setData(await api.getDashboard(period));
+      const next = await api.getDashboard(period);
+      if (current !== request.current) return;
+      setCommitted({ snapshot: next, demo });
+      setDisplayPeriod(period);
       setStatus('ready');
     } catch {
+      if (current !== request.current) return;
       setStatus('error');
     }
   }, [period, demo]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    void load();
+    return () => { ++request.current; };
+  }, [load]);
 
-  const part = (availability: 'available' | 'unavailable'): DataStatus => (status !== 'ready' ? status : availability === 'available' ? 'ready' : 'unavailable');
+  const part = (availability: 'available' | 'unavailable'): DataStatus => (!data ? status : availability === 'available' ? 'ready' : 'unavailable');
   const balanceStatus = part(data?.availability.balance ?? 'unavailable');
   const flowsStatus = part(data?.availability.flows ?? 'unavailable');
-  const budgetsStatus: DataStatus = status !== 'ready' ? status : data!.availability.budgets === 'unavailable' ? 'unavailable' : data!.budgets.length === 0 ? 'empty' : 'ready';
-  const recentStatus: DataStatus = status !== 'ready' ? status : data!.recentTransactions.length === 0 ? 'empty' : 'ready';
+  const budgetsStatus: DataStatus = !data ? status : data.availability.budgets === 'unavailable' ? 'unavailable' : data.budgets.length === 0 ? 'empty' : 'ready';
+  const recentStatus: DataStatus = !data ? status : data.recentTransactions.length === 0 ? 'empty' : 'ready';
+  const context = demo ? 'demo' : 'live';
+  const currency = data?.flows.currency ?? null;
+  const previous = previousDomain.current;
+  const domain = data?.trends ? chartDomain(previous.range, data.trends.flatMap((row) => [row.income, row.expenses]), previous.context === context && previous.currency === currency) : [0, 1] as [number, number];
+  if (data?.trends) previousDomain.current = { range: domain, context, currency };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Vue d’ensemble</h1>
-          <p className="mt-1 text-sm capitalize text-fricly-ink/70">{formatMonth(period)}</p>
-          {status === 'ready' && data && data.availability.flows === 'available' && (
+          <p className="mt-1 text-sm capitalize text-fricly-ink/70">{formatMonth(displayPeriod ?? period)}</p>
+          {status === 'loading' && data && <p role="status" className="text-sm text-fricly-ink/70">Chargement de {formatMonth(period)}… Les données de {formatMonth(displayPeriod ?? period)} restent affichées.</p>}
+          {status === 'error' && data && <div role="alert" className="mt-2 text-sm text-fricly-ink"><p>Impossible de charger {formatMonth(period)}. Les données de {formatMonth(displayPeriod ?? period)} restent affichées.</p><button type="button" onClick={() => void load()} className="motion-press mt-2 min-h-11 rounded-full border border-fricly-ink px-4">Réessayer</button></div>}
+          {data && data.availability.flows === 'available' && (
             <p className="mt-2 max-w-xl text-lg font-semibold">{monthVerdict(data.flows.income, data.flows.expenses, data.flows.currency)}</p>
           )}
         </div>
@@ -95,7 +116,7 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
         <button type="button" onClick={() => setDemo(true)} className="min-h-11 rounded-full border border-fricly-ink/30 px-4 text-sm font-semibold hover:bg-fricly-lilac">Voir un exemple</button>
       )}
 
-      {status === 'error' ? (
+      {status === 'error' && !data ? (
         <section className={`${card} bg-white`}><DataState status="error" loadingText="Chargement du foyer…" label="Vue d’ensemble" onRetry={load}>{null}</DataState></section>
       ) : (
       <div className="grid gap-5 lg:grid-cols-3">
@@ -116,7 +137,7 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
           <section aria-labelledby="trend-title" className={`${card} bg-white`}>
             <h2 id="trend-title" className="text-lg font-bold">Revenus et dépenses</h2>
             <p className="text-sm text-fricly-ink/70">Six derniers mois</p>
-            <DataState status={flowsStatus === 'unavailable' ? 'unavailable' : status === 'ready' && data!.trends.length === 0 ? 'empty' : flowsStatus} loadingText="Chargement du foyer…" label="Graphique" emptyText="Pas encore assez d’opérations pour comparer les mois." onRetry={load}>
+            <DataState status={flowsStatus === 'unavailable' ? 'unavailable' : data && data.trends.length === 0 ? 'empty' : flowsStatus} loadingText="Chargement du foyer…" label="Graphique" emptyText="Pas encore assez d’opérations pour comparer les mois." onRetry={load}>
               {data && (
                 <>
                   <ul className="mt-3 flex flex-wrap gap-4 text-sm font-semibold">
@@ -128,10 +149,10 @@ export function DashboardView({ demoOnly = false }: { demoOnly?: boolean }) {
                       <BarChart data={data.trends}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#231B2C22" vertical={false} />
                         <XAxis dataKey="month" tickFormatter={shortMonth} tick={{ fontSize: 12 }} stroke="#231B2C" />
-                        <YAxis tick={{ fontSize: 12 }} stroke="#231B2C" width={48} />
+                        <YAxis domain={domain} tick={{ fontSize: 12 }} stroke="#231B2C" width={48} />
                         <Tooltip content={<TrendTip />} />
-                        <Bar dataKey="income" name="Revenus" fill="#D8F781" stroke="#231B2C" radius={[6, 6, 0, 0]} />
-                        <Bar dataKey="expenses" name="Dépenses" fill="#F7B58F" stroke="#231B2C" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="income" name="Revenus" fill="#D8F781" stroke="#231B2C" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                        <Bar dataKey="expenses" name="Dépenses" fill="#F7B58F" stroke="#231B2C" radius={[6, 6, 0, 0]} isAnimationActive={false} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>

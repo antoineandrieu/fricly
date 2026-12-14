@@ -64,6 +64,15 @@ describe('DashboardPage', () => {
     await waitFor(() => expect(screen.getByText('Boulangerie')).toBeInTheDocument());
   });
 
+  it('keeps the previous data visible while the next requested month loads', async () => {
+    api.getDashboard.mockResolvedValueOnce(snapshot()).mockImplementationOnce(() => new Promise(() => {}));
+    render(<DashboardPage />);
+    await screen.findByText('Boulangerie');
+    fireEvent.click(screen.getByRole('button', { name: 'Mois précédent' }));
+    expect(screen.getByText('Boulangerie')).toBeInTheDocument();
+    expect(screen.getByText(/chargement de novembre 2026/i)).toHaveAttribute('role', 'status');
+  });
+
   it('requests the selected month', async () => {
     api.getDashboard.mockResolvedValue(snapshot());
     render(<DashboardPage />);

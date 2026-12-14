@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef } from 'react';
 
 import { WalletMascot } from '@/components/wallet-mascot';
 import { balanceFreshnessLabel, formatMoney, formatMonth, formatMonthShort, monthVerdict } from '@/lib/format';
@@ -22,7 +23,10 @@ export function DashboardView({
   onNext: () => void;
   nextDisabled: boolean;
 }) {
-  const peak = Math.max(...snapshot.trends.flatMap((row) => [row.income, row.expenses]), 1);
+  const previousPeak = useRef(1);
+  const currentPeak = Math.max(...snapshot.trends.flatMap((row) => [row.income, row.expenses]), 1);
+  const peak = Math.max(previousPeak.current, currentPeak);
+  previousPeak.current = peak;
   const flowsUnavailable = snapshot.availability.flows === 'unavailable' || snapshot.flows.unavailable;
   const budgetsUnavailable = snapshot.availability.budgets === 'unavailable';
 
@@ -31,10 +35,10 @@ export function DashboardView({
       <View style={styles.periodRow}>
         <Text style={styles.period}>{formatMonth(snapshot.period)}</Text>
         <View style={styles.periodActions}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Mois précédent" onPress={onPrevious} style={styles.periodButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Mois précédent" onPress={onPrevious} style={({ pressed }) => [styles.periodButton, pressed && styles.pressed]}>
             <Text style={styles.periodButtonText}>Précédent</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Mois suivant" disabled={nextDisabled} onPress={onNext} style={[styles.periodButton, nextDisabled && styles.disabled]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Mois suivant" disabled={nextDisabled} onPress={onNext} style={({ pressed }) => [styles.periodButton, nextDisabled && styles.disabled, pressed && styles.pressed]}>
             <Text style={styles.periodButtonText}>Suivant</Text>
           </Pressable>
         </View>
@@ -142,6 +146,7 @@ const styles = StyleSheet.create({
   verdict: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24, color: colors.ink },
   periodActions: { flexDirection: 'row', gap: 8 },
   periodButton: { minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(35,27,44,0.3)', alignItems: 'center', justifyContent: 'center' },
+  pressed: { backgroundColor: colors.lilac },
   periodButtonText: { fontFamily: fonts.semibold, color: colors.ink },
   disabled: { opacity: 0.4 },
   balance: { backgroundColor: colors.lime, borderRadius: 28, padding: 20, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },

@@ -50,6 +50,7 @@ describe('DashboardLayout sidebar', () => {
     render(<DashboardLayout><p>Contenu</p></DashboardLayout>);
     fireEvent.click(screen.getByRole('button', { name: /ouvrir le menu/i }));
     const drawer = screen.getByRole('dialog', { name: /navigation/i });
+    expect(drawer).toHaveClass('motion-from-left');
     expect(within(drawer).getByRole('link', { name: /Comptes/ })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -65,6 +66,7 @@ describe('DashboardLayout sidebar', () => {
     render(<DashboardLayout><p>Contenu</p></DashboardLayout>);
     fireEvent.click(screen.getByRole('button', { name: /ouvrir le menu/i }));
     const drawer = screen.getByRole('dialog', { name: /navigation/i });
+    expect(drawer).toHaveClass('motion-from-left');
     const close = within(drawer).getByRole('button', { name: /fermer le menu/i });
     const exit = within(drawer).getByRole('button', { name: /se déconnecter/i });
 

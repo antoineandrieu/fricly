@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { useApi } from '@/contexts/dashboard-context';
 import type { api as appApi } from '@/lib/api';
 import Image from 'next/image';
+import { SavingsCelebration } from '@/components/ui/savings-celebration';
 import { alertClass, fieldClass, PageHeader, PageLoading, primaryButtonClass, secondaryButtonClass } from '@/components/ui/chrome';
 
 type SavingsView = Awaited<ReturnType<typeof appApi.getSavings>>;
@@ -72,6 +73,8 @@ export default function SavingsPage() {
           <button type="button" onClick={() => setEditing(true)} className={secondaryButtonClass}>Modifier l’objectif</button>
         ) : undefined}
       />
+
+      {data.goal && !editing ? <SavingsCelebration achievementId={data.achievement?.id} goalName={data.goal.name} /> : null}
 
       {error && <p role="alert" className={alertClass}>{error}</p>}
 

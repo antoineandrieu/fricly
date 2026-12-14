@@ -54,6 +54,7 @@ enum AssetKind {
 }
 
 model User {
+  savingsAchievements SavingsAchievement[]
   id           String   @id @default(uuid())
   email        String   @unique
   passwordHash String
@@ -259,7 +260,18 @@ model Transaction {
   @@index([categoryId])
 }
 
+model SavingsAchievement {
+  id       String @id @default(uuid())
+  goalId   String
+  viewerId String
+  goal     SavingsGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  viewer   User @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@unique([goalId, viewerId])
+}
+
 model SavingsGoal {
+  achievements SavingsAchievement[]
   id           String   @id @default(uuid())
   householdId  String   @unique
   name         String

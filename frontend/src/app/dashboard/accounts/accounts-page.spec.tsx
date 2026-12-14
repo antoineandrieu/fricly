@@ -29,6 +29,7 @@ describe('AccountsPage', () => {
 
     await waitFor(() => expect(api.syncConnection).toHaveBeenCalledWith('connection-1'));
     expect(api.getAccounts).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText('Synchronisation terminée.')).toHaveAttribute('role', 'status');
   });
 
   it('starts a bank connection and reloads when no redirect is needed', async () => {

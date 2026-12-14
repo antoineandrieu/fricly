@@ -40,7 +40,7 @@ export class SavingsController {
   @Get()
   async get(@Request() req: any, @Headers('x-household-id') header?: string) {
     const householdId = await this.reader(req, header);
-    return this.savingsService.get(householdId, this.accessService.accessibleAccountWhere(req.user.userId, householdId));
+    return this.savingsService.get(householdId, this.accessService.accessibleAccountWhere(req.user.userId, householdId), req.user.userId);
   }
 
   @Put()

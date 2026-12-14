@@ -17,10 +17,10 @@ export function PageLoading({ label }: { label: string }) {
 }
 
 export const primaryButtonClass =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-fricly-lime px-5 text-sm font-semibold text-fricly-ink shadow-[inset_0_0_0_1.5px_#231B2C] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50';
+  'motion-press inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-fricly-lime px-5 text-sm font-semibold text-fricly-ink shadow-[inset_0_0_0_1.5px_#231B2C] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50';
 
 export const secondaryButtonClass =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-fricly-ink/30 bg-white px-5 text-sm font-semibold text-fricly-ink hover:bg-fricly-lilac disabled:cursor-not-allowed disabled:opacity-50';
+  'motion-press inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-fricly-ink/30 bg-white px-5 text-sm font-semibold text-fricly-ink hover:bg-fricly-lilac disabled:cursor-not-allowed disabled:opacity-50';
 
 export const fieldClass =
   'min-h-11 w-full rounded-2xl border border-fricly-ink/20 bg-white px-4 text-fricly-ink outline-none focus:ring-2 focus:ring-fricly-ink';

@@ -317,6 +317,7 @@ export class ApiClient {
   async getSavings() {
     return this.request<{
       goal: { id: string; name: string; targetAmount: number } | null;
+      achievement?: { id: string } | null;
       saved: number;
       transfers: Array<{ id: string; date: string; description: string | null; merchantName: string | null; amount: number; direction: 'in' | 'out' }>;
     }>('/savings');

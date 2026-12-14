@@ -1,11 +1,11 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useFocusEffect, useRouter } from 'expo-router';
 
 import { DashboardView } from '@/components/dashboard-view';
 import { Screen } from '@/components/screen';
 import { ApiError, clearToken, getDashboard, getHouseholds, readToken } from '@/lib/api';
-import { currentPeriod, shiftPeriod } from '@/lib/format';
+import { currentPeriod, formatMonth, shiftPeriod } from '@/lib/format';
 import { colors, fonts } from '@/theme';
 import type { DashboardSnapshot } from '@/types';
 
@@ -13,44 +13,50 @@ export default function OverviewScreen() {
   const router = useRouter();
   const maxPeriod = currentPeriod();
   const [period, setPeriod] = useState(maxPeriod);
-  const [householdId, setHouseholdId] = useState<string | null>(null);
+  const householdId = useRef<string | null>(null);
+  const latestRequest = useRef(0);
   const [householdName, setHouseholdName] = useState('');
   const [snapshot, setSnapshot] = useState<DashboardSnapshot | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async (month: string, knownHousehold?: string | null) => {
+  const load = useCallback(async (month: string) => {
+    const request = ++latestRequest.current;
     setLoading(true);
     setError('');
     try {
       const token = await readToken();
+      if (request !== latestRequest.current) return;
       if (!token) {
         router.replace('/login');
         return;
       }
-      const household = knownHousehold ?? householdId;
-      let active = household;
+      let active = householdId.current;
       if (!active) {
         const households = await getHouseholds();
+        if (request !== latestRequest.current) return;
         if (households.length === 0) {
           setError('Ce compte n’a pas encore de maison. Créez-la sur le site, puis revenez ici.');
           setSnapshot(null);
           return;
         }
         active = households[0].id;
-        setHouseholdId(active);
+        householdId.current = active;
         setHouseholdName(households[0].name);
       }
-      setSnapshot(await getDashboard(month, active));
+      const next = await getDashboard(month, active);
+      if (request === latestRequest.current) setSnapshot(next);
     } catch (caught) {
+      if (request !== latestRequest.current) return;
       setError(caught instanceof ApiError ? caught.message : 'Impossible de charger la vue d’ensemble.');
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
-  }, [householdId, router]);
+  }, [router]);
 
   useFocusEffect(useCallback(() => {
     void load(period);
+    return () => { ++latestRequest.current; };
   }, [load, period]));
 
   async function signOut() {
@@ -63,7 +69,7 @@ export default function OverviewScreen() {
       <View style={styles.headRow}>
         <View style={styles.headLeft}>
           <Text style={styles.house}>{householdName || 'Maison'}</Text>
-          <Text style={styles.headMeta}>Solde du mois en cours</Text>
+          <Text style={styles.headMeta}>Solde et activité</Text>
         </View>
         <Pressable accessibilityRole="button" onPress={signOut} style={styles.signOut}>
           <Text style={styles.signOutText}>Se déconnecter</Text>
@@ -72,6 +78,11 @@ export default function OverviewScreen() {
 
       {loading && !snapshot ? (
         <Text style={styles.loading}>Chargement du foyer…</Text>
+      ) : null}
+      {loading && snapshot && period !== snapshot.period ? (
+        <Text accessibilityLiveRegion="polite" style={styles.loading}>
+          Chargement de {formatMonth(period)}… Les données de {formatMonth(snapshot.period)} restent affichées.
+        </Text>
       ) : null}
 
       {error ? (

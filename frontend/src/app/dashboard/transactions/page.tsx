@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useApi } from '@/contexts/dashboard-context';
 import { Transaction, Category, Account } from '@/types';
@@ -31,38 +31,69 @@ export default function TransactionsPage() {
   const [importing, setImporting] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [categoryError, setCategoryError] = useState('');
+  const [pendingRowIds, setPendingRowIds] = useState<string[]>([]);
+  const pendingCategories = useRef(new Set<string>());
+  const requestId = useRef(0);
+  const filterRef = useRef<HTMLSelectElement>(null);
+  const latestLoad = useRef<() => Promise<void>>(async () => {});
   // UX only: the backend remains the authority on who may import into an account.
   const importableAccounts = accounts.filter((account) => account.myRole === 'OWNER');
 
   useEffect(() => {
-    loadData();
+    latestLoad.current = loadData;
+    void loadData();
+    return () => {
+      ++requestId.current;
+      latestLoad.current = async () => {};
+    };
   }, [page, filterCategory]);
 
   const loadData = async () => {
+    const current = ++requestId.current;
     try {
       const [txData, catData, accData] = await Promise.all([
         api.getTransactions({ limit: 20, offset: page * 20, categoryId: filterCategory || undefined }),
         api.getCategories(),
         api.getAccounts(),
       ]);
-      setTransactions(txData.transactions);
+      if (current !== requestId.current) return;
+      const focusedRow = document.activeElement?.closest<HTMLElement>('[data-transaction-id]');
+      if (focusedRow && !txData.transactions.some((tx: Transaction) => tx.id === focusedRow.dataset.transactionId)) {
+        filterRef.current?.focus({ preventScroll: true });
+      }
+      setTransactions((previous) => txData.transactions.map((tx: Transaction) => {
+        if (pendingCategories.current.has(tx.id)) return previous.find((old) => old.id === tx.id) ?? tx;
+        return tx;
+      }));
       setTotal(txData.total);
       setCategories(catData);
       setAccounts(accData);
       setLoadError('');
     } catch {
+      if (current !== requestId.current) return;
       setLoadError('Impossible de charger les opérations.');
     } finally {
-      setLoading(false);
+      if (current === requestId.current) setLoading(false);
     }
   };
 
   const handleCategoryChange = async (txId: string, categoryId: string) => {
+    if (pendingCategories.current.has(txId)) return;
+    const original = transactions.find((tx) => tx.id === txId);
+    if (!original) return;
+    pendingCategories.current.add(txId);
+    setPendingRowIds((previous) => [...previous, txId]);
+    setCategoryError('');
+    setTransactions((previous) => previous.map((tx) => tx.id === txId ? { ...tx, categoryId: categoryId || null } : tx));
     try {
       await api.updateTransactionCategory(txId, categoryId || null);
-      setCategoryError('');
-      loadData();
+      pendingCategories.current.delete(txId);
+      setPendingRowIds((previous) => previous.filter((id) => id !== txId));
+      void latestLoad.current();
     } catch {
+      pendingCategories.current.delete(txId);
+      setPendingRowIds((previous) => previous.filter((id) => id !== txId));
+      setTransactions((previous) => previous.map((tx) => tx.id === txId ? { ...tx, categoryId: original.categoryId } : tx));
       setCategoryError('Le classement n’a pas été enregistré. Réessayez.');
     }
   };
@@ -127,6 +158,7 @@ export default function TransactionsPage() {
         </div>
       )}
       {categoryError && <p role="alert" className={alertClass}>{categoryError}</p>}
+      <p role="status" className={pendingRowIds.length ? 'text-sm text-fricly-ink/70' : 'sr-only'}>{pendingRowIds.length ? 'Enregistrement de la catégorie…' : ''}</p>
 
       {/* Filters */}
       <div className="max-w-xs">
@@ -135,6 +167,7 @@ export default function TransactionsPage() {
           {filterCategory && <CategoryMark category={categories.find((category) => category.id === filterCategory)} className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2" />}
           <select
             id="transaction-category"
+            ref={filterRef}
             value={filterCategory}
             onChange={(e) => { setPage(0); setFilterCategory(e.target.value); }}
             className={`${fieldClass} ${filterCategory ? 'pl-10' : ''}`}
@@ -168,6 +201,7 @@ export default function TransactionsPage() {
           transactions={transactions}
           categories={categories}
           onCategoryChange={handleCategoryChange}
+          pendingIds={pendingRowIds}
           formatCurrency={formatCurrency}
         />
       )}

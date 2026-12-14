@@ -1,5 +1,12 @@
 export type BudgetStatus = 'ON_TRACK' | 'NEAR_LIMIT' | 'OVER_LIMIT';
 
+export interface SavingsSnapshot {
+  goal: { id: string; name: string; targetAmount: number } | null;
+  achievement?: { id: string } | null;
+  saved: number;
+  transfers: Array<{ id: string; date: string; description: string | null; merchantName: string | null; amount: number; direction: 'in' | 'out' }>;
+}
+
 export interface Transaction {
   id: string;
   accountId: string;

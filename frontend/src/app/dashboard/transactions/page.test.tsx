@@ -48,6 +48,50 @@ describe('TransactionsPage CSV import', () => {
     api.previewCsvImport.mockResolvedValue(preview);
   });
 
+  it('shows the selected category immediately before the server responds', async () => {
+    let resolve!: () => void;
+    mockData([account('a1', 'Courant', 'OWNER')], [tx('t1', 'Coffee', -4.5)]);
+    api.getCategories.mockResolvedValue([{ id: 'food', name: 'Alimentation', icon: '', type: 'EXPENSE' }]);
+    api.updateTransactionCategory.mockImplementation(() => new Promise<void>((done) => { resolve = done; }));
+    render(<TransactionsPage />);
+    const selects = await screen.findAllByRole('combobox', { name: /catégorie/i });
+    const rowSelect = selects.find((select) => select !== screen.getByLabelText('Catégorie'))!;
+    fireEvent.change(rowSelect, { target: { value: 'food' } });
+    expect(rowSelect).toHaveValue('food');
+    resolve();
+  });
+
+  it('restores the original category and preserves focus on a failed save', async () => {
+    mockData([account('a1', 'Courant', 'OWNER')], [{ ...tx('t1', 'Coffee', -4.5), categoryId: 'food' }]);
+    api.getCategories.mockResolvedValue([{ id: 'food', name: 'Alimentation' }, { id: 'other', name: 'Autre' }]);
+    api.updateTransactionCategory.mockRejectedValueOnce(new Error('Offline'));
+    render(<TransactionsPage />);
+    const [row] = await screen.findAllByLabelText('Catégorie de Coffee');
+    row.focus();
+    fireEvent.change(row, { target: { value: 'other' } });
+    expect(row).toHaveValue('other');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Le classement n’a pas été enregistré.');
+    expect(row).toHaveValue('food');
+    expect(row).toHaveFocus();
+  });
+
+  it('moves focus to the filter when recategorizing removes the focused row', async () => {
+    const coffee = { ...tx('t1', 'Coffee', -4.5), categoryId: 'food' };
+    mockData([account('a1', 'Courant', 'OWNER')], [coffee]);
+    api.getCategories.mockResolvedValue([{ id: 'food', name: 'Alimentation' }, { id: 'other', name: 'Autre' }]);
+    api.updateTransactionCategory.mockResolvedValue(undefined);
+    render(<TransactionsPage />);
+    const filter = await screen.findByLabelText('Catégorie', { exact: true });
+    fireEvent.change(filter, { target: { value: 'food' } });
+    await waitFor(() => expect(api.getTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ categoryId: 'food' })));
+    const [row] = screen.getAllByLabelText('Catégorie de Coffee');
+    row.focus();
+    api.getTransactions.mockResolvedValue({ transactions: [], total: 0 });
+    fireEvent.change(row, { target: { value: 'other' } });
+    await waitFor(() => expect(filter).toHaveFocus());
+    expect(screen.queryAllByLabelText('Catégorie de Coffee')).toHaveLength(0);
+  });
+
   it('hides the import button when no account is writable', async () => {
     mockData([account('a1', 'Compte de Bob', 'VIEWER')]);
     render(<TransactionsPage />);

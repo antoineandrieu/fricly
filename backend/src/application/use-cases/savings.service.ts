@@ -7,7 +7,7 @@ import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 export class SavingsService {
   constructor(private prisma: PrismaService) {}
 
-  async get(householdId: string, accountWhere: Prisma.AccountWhereInput) {
+  async get(householdId: string, accountWhere: Prisma.AccountWhereInput, viewerId?: string) {
     const [goal, transactions] = await Promise.all([
       this.prisma.savingsGoal.findUnique({ where: { householdId } }),
       this.prisma.transaction.findMany({
@@ -25,8 +25,13 @@ export class SavingsService {
       accountType: tx.account?.type,
     })));
     const byId = new Map(transactions.map((tx) => [tx.id, tx]));
+    const saved = savedAmount(movements);
+    const claim = goal && viewerId && saved >= goal.targetAmount
+      ? await this.prisma.savingsAchievement.findUnique({ where: { goalId_viewerId: { goalId: goal.id, viewerId } } })
+      : null;
     return {
       goal,
+      achievement: claim ? { id: claim.id } : null,
       saved: savedAmount(movements),
       transfers: movements.map((movement) => {
         const tx = byId.get(movement.id)!;
