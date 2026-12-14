@@ -7,12 +7,12 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard/budgets', use
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { name: 'Alice Martin' }, loading: false, logout }) }));
 vi.mock('@/components/household-selector', () => ({
   HouseholdGate: ({ children }: any) => children,
-  HouseholdSelector: () => <div><label htmlFor="household">Famille active</label><select id="household"><option>Famille Martin</option></select></div>,
+  HouseholdSelector: () => <button type="button" aria-label="Changer de famille">Famille Martin</button>,
 }));
 vi.mock('@/contexts/household-context', () => ({ HouseholdProvider: ({ children }: any) => children }));
 
 describe('DashboardLayout sidebar', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); });
 
   it('offers a labelled sidebar with every section, marking the current page', () => {
     render(<DashboardLayout><p>Contenu</p></DashboardLayout>);
@@ -34,41 +34,64 @@ describe('DashboardLayout sidebar', () => {
     expect(within(sidebar).getByText('Projets')).toBeInTheDocument();
     expect(within(sidebar).getByText('Foyer')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Le mois')).not.toBeInTheDocument();
-    expect(sidebar.querySelectorAll('img')).toHaveLength(10);
+    expect(sidebar.querySelectorAll('img.nav-icon-ink')).toHaveLength(10);
+    expect(sidebar.querySelectorAll('img.nav-icon-paper')).toHaveLength(10);
   });
 
   it('shows the signed-in user and logs out from the sidebar', () => {
     render(<DashboardLayout><p>Contenu</p></DashboardLayout>);
 
     expect(screen.getByText('Alice Martin')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Menu du compte de Alice Martin' }));
+    const accountMenu = screen.getByRole('menu', { name: 'Compte' });
+    fireEvent.click(within(accountMenu).getByRole('menuitem', { name: 'Se déconnecter' }));
     expect(logout).toHaveBeenCalledOnce();
     expect(push).toHaveBeenCalledWith('/login');
   });
 
-  it('opens the same navigation in a mobile drawer and closes it with Escape or a link', () => {
+  it('persists navigation appearance and applies it to the navigation only', () => {
     render(<DashboardLayout><p>Contenu</p></DashboardLayout>);
-    fireEvent.click(screen.getByRole('button', { name: /ouvrir le menu/i }));
-    const drawer = screen.getByRole('dialog', { name: /navigation/i });
-    expect(drawer).toHaveClass('motion-from-left');
-    expect(within(drawer).getByRole('link', { name: /Comptes/ })).toBeInTheDocument();
 
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: /navigation/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /ouvrir le menu/i })).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Menu du compte de Alice Martin' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Sombre' }));
 
-    fireEvent.click(screen.getByRole('button', { name: /ouvrir le menu/i }));
-    fireEvent.click(within(screen.getByRole('dialog', { name: /navigation/i })).getByRole('link', { name: /Budgets/ }));
-    expect(screen.queryByRole('dialog', { name: /navigation/i })).not.toBeInTheDocument();
+    expect(localStorage.getItem('fricly-navigation-appearance')).toBe('dark');
+    expect(screen.getByRole('complementary', { name: 'Navigation du tableau de bord' })).toHaveAttribute('data-navigation-theme', 'dark');
   });
 
-  it('keeps keyboard focus inside the open mobile navigation', () => {
+  it('collapses the desktop navigation into a labelled icon rail', () => {
     render(<DashboardLayout><p>Contenu</p></DashboardLayout>);
-    fireEvent.click(screen.getByRole('button', { name: /ouvrir le menu/i }));
-    const drawer = screen.getByRole('dialog', { name: /navigation/i });
-    expect(drawer).toHaveClass('motion-from-left');
-    const close = within(drawer).getByRole('button', { name: /fermer le menu/i });
-    const exit = within(drawer).getByRole('button', { name: /se déconnecter/i });
+
+    const collapse = screen.getByRole('button', { name: 'Réduire la navigation' });
+    fireEvent.click(collapse);
+
+    expect(screen.getByRole('complementary', { name: 'Navigation du tableau de bord' })).toHaveAttribute('data-collapsed', 'true');
+    expect(screen.getByRole('button', { name: 'Déployer la navigation' })).toBeInTheDocument();
+    const rail = screen.getByRole('complementary', { name: 'Navigation du tableau de bord' });
+    expect(within(rail).getByRole('link', { name: 'Budgets' })).toHaveAttribute('data-tooltip', 'Budgets');
+    expect(screen.getByRole('button', { name: 'Changer de famille' })).toBeInTheDocument();
+    expect(screen.queryByText('Quotidien')).not.toBeInTheDocument();
+  });
+
+  it('uses a distinct mobile bottom navigation with an accessible More sheet', () => {
+    render(<DashboardLayout><p>Contenu</p></DashboardLayout>);
+    const mobileNav = screen.getByRole('navigation', { name: 'Navigation mobile' });
+    expect(within(mobileNav).getByRole('link', { name: 'Vue d’ensemble' })).toBeInTheDocument();
+    fireEvent.click(within(mobileNav).getByRole('button', { name: 'Plus' }));
+    const sheet = screen.getByRole('dialog', { name: 'Plus de destinations' });
+    expect(within(sheet).getByRole('link', { name: /Comptes/ })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Plus de destinations' })).not.toBeInTheDocument();
+    expect(within(mobileNav).getByRole('button', { name: 'Plus' })).toHaveFocus();
+  });
+
+  it('keeps keyboard focus inside the open mobile sheet', () => {
+    render(<DashboardLayout><p>Contenu</p></DashboardLayout>);
+    fireEvent.click(screen.getByRole('button', { name: 'Plus' }));
+    const sheet = screen.getByRole('dialog', { name: 'Plus de destinations' });
+    const close = within(sheet).getByRole('button', { name: /fermer/i });
+    const exit = within(sheet).getByRole('button', { name: /menu du compte/i });
 
     close.focus();
     fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });

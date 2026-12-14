@@ -15,6 +15,11 @@ const config: Config = {
           lime: '#D8F781',
           lilac: '#EEE7FC',
           apricot: '#F7B58F',
+          nav: '#F5F0E8',
+        },
+        nav: {
+          surface: 'var(--nav-surface)', foreground: 'var(--nav-foreground)', muted: 'var(--nav-muted)', hover: 'var(--nav-hover)',
+          selected: 'var(--nav-selected)', 'selected-foreground': 'var(--nav-selected-foreground)', focus: 'var(--nav-focus)', border: 'var(--nav-border)',
         },
       },
     },

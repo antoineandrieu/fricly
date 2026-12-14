@@ -47,7 +47,8 @@ describe('HouseholdProvider', () => {
     render(<HouseholdProvider><HouseholdSelector /><Probe /></HouseholdProvider>);
     await waitFor(() => expect(screen.getByTestId('active')).toHaveTextContent('h1'));
 
-    fireEvent.change(screen.getByLabelText(/famille active/i), { target: { value: 'h2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Changer de famille' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Coloc' }));
 
     await waitFor(() => expect(screen.getByTestId('active')).toHaveTextContent('h2'));
     expect(api.setHouseholdId).toHaveBeenLastCalledWith('h2');

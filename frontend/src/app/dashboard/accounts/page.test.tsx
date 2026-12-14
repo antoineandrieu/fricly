@@ -100,7 +100,8 @@ describe('AccountsPage family sharing', () => {
     renderPage();
     await screen.findByText('Livret A');
     expect(api.getAccounts).toHaveBeenCalledTimes(1);
-    fireEvent.change(screen.getByLabelText(/famille active/i), { target: { value: 'h2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Changer de famille' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Coloc' }));
     await waitFor(() => expect(api.getAccounts).toHaveBeenCalledTimes(2));
     expect(api.setHouseholdId).toHaveBeenLastCalledWith('h2');
     expect(api.getHouseholdMembers).toHaveBeenLastCalledWith('h2');
